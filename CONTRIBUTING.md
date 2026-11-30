@@ -102,6 +102,8 @@ whole site, a folder for each version branch, as GitHub publishes it.
   can't tell it from the card's.
 - `@requires 0.5.28` or newer for a `chart`'s `marks` or `goal`: an older Kolahal refuses them. The
   check looks for each in a script whose `@widget` line names `chart`.
+- `@requires 0.5.28` or newer for a `list` row's `image` or the list's `avatars`: an older Kolahal
+  refuses them. The check looks for each in a script whose `@widget` line names `list`.
 - No syntax errors, at most 64 KB, and no line longer than 300 characters.
 
 ## What a reviewer looks for

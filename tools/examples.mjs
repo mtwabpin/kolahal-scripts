@@ -154,6 +154,58 @@ widget.show({ kind: "chart", points: [100, 250, 400], goal: { value: 1000 }, mar
     library: [],
   },
   {
+    about: 'A list row\'s image and the list\'s avatars in a script for an older Kolahal, which refuses them',
+    name: 'headlines',
+    lang: 'lua',
+    code: `-- @title Headlines
+-- @desc Today's headlines with their pictures
+-- @author Kolahal
+-- @version 1.0
+-- @requires 0.5.23
+-- @widget list 4x2
+widget.show{
+  kind = "list", avatars = false,
+  items = {
+    { title = "Rail line opens", image = "https://example.com/rail.jpg" },
+  },
+}
+`,
+    kolahal: [],
+    library: [
+      '5: It uses a list row\'s image, a list\'s avatars, so it needs `-- @requires 0.5.28` or newer',
+    ],
+  },
+  {
+    about: 'The same with @requires 0.5.28: nothing to say; an image card\'s image needs no 0.5.28',
+    name: 'up-next',
+    lang: 'js',
+    code: `// @title Up next
+// @desc The next episodes, with their hosts
+// @author Kolahal
+// @version 1.0
+// @requires 0.5.28
+// @widget list 2x2
+widget.show({ kind: "list", avatars: true, items: [{ title: "Slow mornings", image: "https://example.com/a.jpg" }] });
+`,
+    kolahal: [],
+    library: [],
+  },
+  {
+    about: 'An image card\'s image is no list field: nothing to say for an older Kolahal',
+    name: 'daily-picture',
+    lang: 'js',
+    code: `// @title Daily picture
+// @desc A picture a day
+// @author Kolahal
+// @version 1.0
+// @requires 0.5.23
+// @widget image 2x2
+widget.show({ kind: "image", image: "https://example.com/today.jpg", alt: "Today's picture" });
+`,
+    kolahal: [],
+    library: [],
+  },
+  {
     about: 'device.unlockLimit in a script for an older Kolahal, which has no such call',
     name: 'unlock-left',
     lang: 'js',
