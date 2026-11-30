@@ -100,6 +100,8 @@ whole site, a folder for each version branch, as GitHub publishes it.
 - `@requires 0.5.23` or newer for a `versus` side's `clock` or `lines`. The check looks for each in a
   script whose `@widget` line names `versus`. A side's own `score` needs it too, though the check
   can't tell it from the card's.
+- `@requires 0.5.28` or newer for a `chart`'s `marks` or `goal`: an older Kolahal refuses them. The
+  check looks for each in a script whose `@widget` line names `chart`.
 - No syntax errors, at most 64 KB, and no line longer than 300 characters.
 
 ## What a reviewer looks for

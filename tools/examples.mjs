@@ -117,6 +117,60 @@ log(r.body);
     library: [],
   },
   {
+    about: 'A chart\'s marks and goal in a script for an older Kolahal, which refuses them',
+    name: 'spending',
+    lang: 'lua',
+    code: `-- @title Spending
+-- @desc This month's spending against a budget
+-- @author Kolahal
+-- @version 1.0
+-- @requires 0.5.23
+-- @widget chart 4x2
+local goal = 1500
+widget.show{
+  kind = "chart", points = { 0, 610, 690, 1240 }, value = "1,240",
+  goal = { value = goal, label = "Budget" },
+  marks = { { at = 2, label = "Rent" } },
+}
+`,
+    kolahal: [],
+    library: [
+      '5: It uses a chart\'s marks, a chart\'s goal, so it needs `-- @requires 0.5.28` or newer',
+    ],
+  },
+  {
+    about: 'The same with @requires 0.5.28: nothing to say',
+    name: 'savings',
+    lang: 'js',
+    code: `// @title Savings
+// @desc Saved this year against a goal
+// @author Kolahal
+// @version 1.0
+// @requires 0.5.28
+// @widget chart 2x2
+widget.show({ kind: "chart", points: [100, 250, 400], goal: { value: 1000 }, marks: [{ at: 2 }] });
+`,
+    kolahal: [],
+    library: [],
+  },
+  {
+    about: 'A list widget whose code sets a goal: not a chart\'s field, so no @requires is asked for',
+    name: 'targets',
+    lang: 'lua',
+    code: `-- @title Targets
+-- @desc This week's targets
+-- @author Kolahal
+-- @version 1.0
+-- @requires 0.5.8
+-- @widget list 4x2
+local t = {}
+t.goal = 5
+widget.show{ kind = "list", items = { { title = "Run", trailing = t.goal } } }
+`,
+    kolahal: [],
+    library: [],
+  },
+  {
     about: 'A call that isn\'t in the API, when the API\'s names are given (the website has them; check.mjs doesn\'t)',
     name: 'typo',
     lang: 'lua',
