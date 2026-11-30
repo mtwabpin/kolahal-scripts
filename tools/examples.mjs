@@ -154,6 +154,23 @@ widget.show({ kind: "chart", points: [100, 250, 400], goal: { value: 1000 }, mar
     library: [],
   },
   {
+    about: 'device.unlockLimit in a script for an older Kolahal, which has no such call',
+    name: 'unlock-left',
+    lang: 'js',
+    code: `// @title Unlocks left
+// @desc How many unlocks are left today
+// @author Kolahal
+// @version 1.0
+// @requires 0.5.8
+const limit = device.unlockLimit();
+log(limit === null ? "No limit" : \`\${limit - device.unlocks()} left\`);
+`,
+    kolahal: [],
+    library: [
+      '5: It calls device.unlockLimit, so it needs \`// @requires 0.5.28\` or newer',
+    ],
+  },
+  {
     about: 'A list widget whose code sets a goal: not a chart\'s field, so no @requires is asked for',
     name: 'targets',
     lang: 'lua',
