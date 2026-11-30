@@ -154,6 +154,29 @@ widget.show({ kind: "chart", points: [100, 250, 400], goal: { value: 1000 }, mar
     library: [],
   },
   {
+    about: 'A chart\'s series in a script for an older Kolahal, which says points is needed',
+    name: 'steps-weeks',
+    lang: 'lua',
+    code: `-- @title Steps by week
+-- @desc This week's steps against last week's
+-- @author Kolahal
+-- @version 1.0
+-- @requires 0.5.27
+-- @widget chart 4x2
+widget.show{
+  kind = "chart", value = "8,210", label = "Steps today",
+  series = {
+    { label = "This week", points = { 6100, 7400, 5200, 8210 } },
+    { label = "Last week", color = "info", points = { 5800, 6900, 7000, 6400 } },
+  },
+}
+`,
+    kolahal: [],
+    library: [
+      '5: It uses a chart\'s series, so it needs \`-- @requires 0.5.28\` or newer',
+    ],
+  },
+  {
     about: 'A list row\'s image and the list\'s avatars in a script for an older Kolahal, which refuses them',
     name: 'headlines',
     lang: 'lua',

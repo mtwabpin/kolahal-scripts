@@ -158,13 +158,15 @@ const VERSUS_FIELDS_NEW = [
   [new RegExp(`${NOT_DECLARED}clock["']?\\s*[:=](?!=)`), 'a versus side\'s clock', ['versus']],
   [new RegExp(`${NOT_DECLARED}lines["']?\\s*[:=](?!=)`), 'a versus side\'s lines', ['versus']],
 ];
-// Widgets of Kolahal 0.5.28: a chart's marks (up to 3 `{ at, label }`, `at` from 1, label 12) and goal (`{ value,
-// label }`, label 16), each found in the code with its field, in a script whose @widget line names chart, as `goal`
-// is also a common word. An older Kolahal refuses them: "a chart widget has no field 'goal'". The limits are
-// Kolahal's to check when the script runs: the values are seldom written out in the code.
+// Widgets of Kolahal 0.5.28: a chart's marks (up to 3 `{ at, label }`, `at` from 1, label 12), goal (`{ value,
+// label }`, label 16) and series (2 or 3 `{ points, label, color }` in place of points, label 16 and needed), each
+// found in the code with its field, in a script whose @widget line names chart, as `goal` is also a common word. An
+// older Kolahal refuses them: "a chart widget has no field 'goal'"; for series it says points is needed. The limits
+// are Kolahal's to check when the script runs: the values are seldom written out in the code.
 const CHART_FIELDS_NEW = [
   [new RegExp(`${NOT_DECLARED}marks["']?\\s*[:=](?!=)`), 'a chart\'s marks', ['chart']],
   [new RegExp(`${NOT_DECLARED}goal["']?\\s*[:=](?!=)`), 'a chart\'s goal', ['chart']],
+  [new RegExp(`${NOT_DECLARED}series["']?\\s*[:=](?!=)`), 'a chart\'s series', ['chart']],
 ];
 // Widgets of Kolahal 0.5.28 too: a list row's image (an https link to a small picture at its start) and the
 // list's avatars (true: the pictures are round), each found in the code with its field, in a script whose
