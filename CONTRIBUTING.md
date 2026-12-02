@@ -68,7 +68,7 @@ whole site, a folder for each version branch, as GitHub publishes it.
 - An `@uses` line for everything that needs one: `apps` for `apps.list()`, `clipboard` for
   `clipboard.get()` and `.set()`, `notifications` for `notifications.recent()` and
   `@on notification`, `commands` for `launcher.run()`, `dnd` for `device.dnd()` and `.setDnd()`,
-  `work` for `device.work()` and `.setWork()`, `usage` for `usage.*`, `screen` for `tty.screen()`
+  `work` for `device.work()` and `.setWork()`, `usage` for `usage.*`, `tty` for `tty.screen()`
   and `effects` for `shader.play()`, as
   [What a script may use](https://mtwabpin.github.io/kolahal/scripting/overview/#what-a-script-may-use) lists them.
 - Known `@on` events, and `@every` / `@at` values Kolahal understands. `@on notification` may name
@@ -81,10 +81,10 @@ whole site, a folder for each version branch, as GitHub publishes it.
 - For a setting (a city, a feed's address, how many lines): `@option name default description`,
   an `@option` line for each name the code reads as `options.name`, and `@requires 0.4.7` or newer.
   [Options](https://mtwabpin.github.io/kolahal/scripting/overview/#options) explains them.
-- For a full screen of its own (`@uses screen`): no `@every`, `@at`, `@on` or `@widget`, as it runs
+- For a full screen of its own (`@uses tty`): no `@every`, `@at`, `@on` or `@widget`, as it runs
   only when you start it.
 - For values that shaders follow: a `@gives` line naming each value that `shader.give` gives, at most 8.
-- `@requires 0.5.17` or newer for `@uses screen`, `@uses effects` or `@gives`.
+- `@requires 0.5.29` or newer for `@uses tty`, and `@requires 0.5.17` for `@uses effects` or `@gives`.
 - A `@widget` line names a kind of widget and a size that Kolahal has, such as `@widget stat 2x1`.
   A size the kind isn't made for (`@widget sky 4x4`) is only a warning: Kolahal draws it all the same.
 - `@requires 0.5.17` or newer for a `versus` or `sky` widget, a `progress` widget's `gauge`, `rings`
