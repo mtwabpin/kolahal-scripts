@@ -13,7 +13,7 @@
    ```
 
    Then, as it needs them: `@command` and `@usage`, `@every` or `@at` and `@notify`, `@on`, `@uses`,
-   `@secret`, `@option`, `@widget`, `@gives`, `@tags`, and `@requires` with the oldest Kolahal it
+   `@secret`, `@option`, `@widget`, `@gives`, `@icon`, `@tags`, and `@requires` with the oldest Kolahal it
    works with.
    [Describing a script](https://mtwabpin.github.io/kolahal/scripting/overview/#describing-a-script)
    explains each one. [scripts/moon](scripts/moon/moon.lua) is a small example.
