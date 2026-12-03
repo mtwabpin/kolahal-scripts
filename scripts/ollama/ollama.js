@@ -1,8 +1,7 @@
 // @title Ollama
-// @icon chat
 // @desc Ask a model on your own Ollama server a question: ollama <question>
 // @author Kolahal
-// @version 1.1
+// @version 1.0
 // @command
 // @usage <question>
 // @option url http://localhost:11434 Your Ollama server's address
