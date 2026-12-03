@@ -1,7 +1,8 @@
 // @title Define
+// @icon dictionary
 // @desc Define an English word: define <word>
 // @author Kolahal
-// @version 1.1
+// @version 1.2
 // @command
 // @usage <word>
 // @tags dictionary, words

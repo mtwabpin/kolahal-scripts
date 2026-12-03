@@ -1,7 +1,8 @@
 -- @title Moon phase
+-- @icon moon
 -- @desc Today's moon phase and how much of it is lit; pins it in the header
 -- @author Kolahal
--- @version 1.3
+-- @version 1.4
 -- @command
 -- @usage
 -- @at 06:00

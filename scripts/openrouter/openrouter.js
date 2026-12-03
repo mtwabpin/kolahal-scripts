@@ -1,7 +1,8 @@
 // @title OpenRouter
+// @icon chat
 // @desc Ask any of OpenRouter's models a question with your own OpenRouter API key: openrouter <question>
 // @author Kolahal
-// @version 1.0
+// @version 1.1
 // @command
 // @usage <question>
 // @secret OPENROUTER_API_KEY openrouter.ai An OpenRouter API key: openrouter.ai → Keys

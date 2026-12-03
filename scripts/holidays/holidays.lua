@@ -1,7 +1,8 @@
 -- @title Public holidays
+-- @icon calendar
 -- @desc The next public holidays of a country: holidays [code], without one its country option
 -- @author Kolahal
--- @version 1.2
+-- @version 1.3
 -- @command
 -- @usage [<country code>]
 -- @at 07:00

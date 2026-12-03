@@ -1,7 +1,8 @@
 -- @title RSS digest
+-- @icon feed
 -- @desc New items from several feeds in one run, each line named after its feed
 -- @author Kolahal
--- @version 1.4
+-- @version 1.5
 -- @requires 0.4.7
 -- @every 1h
 -- @notify

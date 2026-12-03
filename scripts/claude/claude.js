@@ -1,7 +1,8 @@
 // @title Claude
+// @icon chat
 // @desc Ask Claude a question with your own Anthropic API key: claude <question>
 // @author Kolahal
-// @version 1.0
+// @version 1.1
 // @command
 // @usage <question>
 // @secret ANTHROPIC_API_KEY api.anthropic.com An Anthropic API key: platform.claude.com → API keys

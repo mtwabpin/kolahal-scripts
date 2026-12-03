@@ -1,7 +1,8 @@
 // @title Live chess
+// @icon chess_knight
 // @desc Live chess from Lichess broadcasts: the event option's game as its status line, to pin at the top of home; chess games lists the rounds
 // @author Kolahal
-// @version 2.0
+// @version 2.1
 // @command
 // @usage [now|games|board|live|<player>]
 // @widget versus 4x1
