@@ -49,6 +49,8 @@ local function noon(back)
 end
 local function day(back) return os.date("%Y-%m-%d", noon(back)) end
 local midnight = os.time({ year = today.year, month = today.month, day = today.day, hour = 0 })
+-- The next midnight. On the day of a clock change it is 23 or 25 hours after the last one.
+local tomorrow = os.time({ year = today.year, month = today.month, day = today.day + 1, hour = 0 })
 
 -- A time of day as "07:40".
 local function clock(t) return os.date("%H:%M", t) end
@@ -89,9 +91,10 @@ for d, m in (store.get("firsts") or ""):gmatch("(%d+%-%d+%-%d+)=(%d+)") do
 end
 
 -- An unlock: add it to the log. It is the day's first only when the log ran through the midnight
--- before it; otherwise an earlier unlock today may be missing.
+-- before it; otherwise an earlier unlock today may be missing. Its minutes are read off the clock,
+-- not counted from midnight: on the day of a clock change those differ by an hour.
 if started == "unlock" then
-  if #times == 0 and start < midnight then firsts[day(0)] = (now - midnight) // 60 end
+  if #times == 0 and start < midnight then firsts[day(0)] = today.hour * 60 + today.min end
   times[#times + 1] = now
   last = now
   local kept = {}
@@ -180,7 +183,7 @@ local function showFirst()
       value = first and minutesClock(first) or "–",
       label = startedToday and "First unlocks show from tomorrow" or "No unlock yet today",
       tap = tap,
-      staleAfter = math.max(60, 86400 - (now - midnight)),
+      staleAfter = math.max(60, tomorrow - now),
     }
     return
   end
@@ -208,7 +211,7 @@ local function showFirst()
       or nil,
     tap = tap,
     -- It changes only with a day's first unlock: a further card runs again after midnight.
-    staleAfter = math.max(60, 86400 - (now - midnight)),
+    staleAfter = math.max(60, tomorrow - now),
   }
 end
 
