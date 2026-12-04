@@ -32,6 +32,10 @@ off, then or later.
   `weather`, `hn`, `countdown` and `habit`, by Kolahal. They are the same files as in the app's
   **Add script → From the library**, and are updated here when the app's are. Those named `tty-…`,
   such as `tty-matrix`, draw a full screen as Kolahal's own screens do (Kolahal 0.5.17).
+- More widgets by Kolahal that don't come with the app: `days-since`, `app-time`, `unlock-times`,
+  `notifiers`, `unread-feeds`, `books`, `coin-dice`, `element`, `subscriptions`, `habits`, `mood`
+  and `weight` (Kolahal 0.5.32). They are kept here only, so they change without an update of the
+  app.
 - `shaders/<name>/<name>.agsl`: one folder per shader, an effect that Kolahal draws over home. See
   [Shaders](#shaders).
 - `index.json`, published at https://mtwabpin.github.io/kolahal-scripts/index.json, lists every
