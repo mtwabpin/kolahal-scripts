@@ -45,10 +45,13 @@ local today = os.time({ year = now.year, month = now.month, day = now.day, hour 
 local function trim(s) return ((s or ""):gsub("^%s+", ""):gsub("%s+$", "")) end
 local sign = trim(options.currency)
 
--- [s] cut to [n] characters, never in the middle of a letter.
+-- [s] cut to [n] characters, never in the middle of a letter. Text that isn't valid UTF-8 is
+-- measured in bytes, so it is cut in bytes too: Lua can't find its letters.
 local function cut(s, n)
   if (utf8.len(s) or #s) <= n then return s end
-  return s:sub(1, utf8.offset(s, n + 1) - 1)
+  local at = utf8.offset(s, n + 1)
+  if not utf8.len(s) or not at then at = n + 1 end
+  return s:sub(1, at - 1)
 end
 
 -- A price as people write it: "$10.99", "$1,250.00".

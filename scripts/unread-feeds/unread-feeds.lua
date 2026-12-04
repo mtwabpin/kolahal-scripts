@@ -32,10 +32,14 @@ local started = event and event.name
 -- The most unread items Kolahal gives a script.
 local MAX = 50
 
--- [s] cut to [n] characters, never in the middle of a letter, with "…" when it was longer.
+-- [s] cut to [n] characters, never in the middle of a letter, with "…" when it was longer. Text
+-- that isn't valid UTF-8, such as a title cut in the middle of an emoji, is measured in bytes, so
+-- it is cut in bytes too: Lua can't find its letters.
 local function cut(s, n)
   if (utf8.len(s) or #s) <= n then return s end
-  return s:sub(1, utf8.offset(s, n) - 1) .. "…"
+  local at = utf8.offset(s, n)
+  if not utf8.len(s) or not at then at = n end
+  return s:sub(1, at - 1) .. "…"
 end
 
 local function plural(n, one) return n .. " " .. one .. (n == 1 and "" or "s") end

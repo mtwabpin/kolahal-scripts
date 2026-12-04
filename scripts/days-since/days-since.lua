@@ -62,10 +62,13 @@ local function dayMonth(t)
   return text
 end
 
--- [s] cut to [n] characters, never in the middle of a letter.
+-- [s] cut to [n] characters, never in the middle of a letter. Text that isn't valid UTF-8 is
+-- measured in bytes, so it is cut in bytes too: Lua can't find its letters.
 local function cut(s, n)
   if (utf8.len(s) or #s) <= n then return s end
-  return s:sub(1, utf8.offset(s, n + 1) - 1)
+  local at = utf8.offset(s, n + 1)
+  if not utf8.len(s) or not at then at = n + 1 end
+  return s:sub(1, at - 1)
 end
 
 local function plural(n, one) return n .. " " .. one .. (n == 1 and "" or "s") end
