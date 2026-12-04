@@ -1,0 +1,268 @@
+-- subscriptions.lua — your subscriptions in renewal order, with their prices and the monthly total. No network.
+-- @command
+-- @desc Your subscriptions in renewal order, with the monthly total: a widget. subscriptions [add|rm]
+-- @usage [add <price> <day> [monthly|yearly] <name>|rm <n>]
+-- @title Subscriptions
+-- @icon calendar
+-- @author Kolahal
+-- @version 1.0
+-- @widget list 4x2
+-- @option currency $ The sign before each price, such as $, € or £
+-- @tags subscriptions, renewals, money, list
+-- @requires 0.5.32
+--
+-- Usage:
+--   subscriptions                                  the list, soonest renewal first, and the totals
+--   subscriptions add 10.99 15 Music               renews on the 15th of every month
+--   subscriptions add 36 03-03 Password manager    renews every year on 3 March
+--   subscriptions add 120 2027-01-10 yearly Domain
+--                                                  every year, from that day
+--   subscriptions add 9.99 2026-12-20 monthly Video
+--                                                  every month, on the 20th
+--   subscriptions rm 2                             delete #2 of the list
+--
+-- The renewal day is a day of the month (15) for a monthly one, or a date (03-03, or 2027-03-03)
+-- for a yearly one. A month without that day (the 31st in April) renews on its last day. Monthly
+-- or yearly can be said after the day; without it, a day of the month is monthly and a date yearly.
+--
+-- Its widget, once you placed it on the widgets page, shows what they cost a month in all, large,
+-- over a row for each subscription, the next renewal first: its price, and the days until it
+-- renews, or its date from a week on. A yearly price counts a twelfth toward the monthly total.
+-- A renewal within 3 days is in the warning color. A tap on it logs the list.
+-- Its currency option is the sign written before each price ($). Nothing is fetched and nothing is
+-- paid: it is a list of dates, kept in its own store. It needs no access.
+
+-- At most this many subscriptions.
+local MAX = 40
+-- A renewal this many days away or nearer is in the warning color.
+local SOON = 3
+local DAY = 86400
+
+local now = os.date("*t")
+-- Today at local noon. Noon keeps clear of the hour that a clock change adds or removes.
+local today = os.time({ year = now.year, month = now.month, day = now.day, hour = 12 })
+
+local function trim(s) return ((s or ""):gsub("^%s+", ""):gsub("%s+$", "")) end
+local sign = trim(options.currency)
+
+-- [s] cut to [n] characters, never in the middle of a letter.
+local function cut(s, n)
+  if (utf8.len(s) or #s) <= n then return s end
+  return s:sub(1, utf8.offset(s, n + 1) - 1)
+end
+
+-- A price as people write it: "$10.99", "$1,250.00".
+local function money(amount)
+  local whole, cents = string.format("%.2f", amount):match("^(%d+)%.(%d+)$")
+  whole = whole:reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", "")
+  return sign .. whole .. "." .. cents
+end
+
+-- "10.99", "$10.99", "10,99" or "1,250" as a number; nil when it isn't a price.
+local function parsePrice(s)
+  s = (s or ""):gsub("^[^%d]+", "")
+  if s:match("^%d+,%d%d$") then s = s:gsub(",", ".") else s = s:gsub(",", "") end
+  local n = tonumber(s)
+  if not n or n < 0 or n > 1000000 or s:match("[^%d%.]") then return nil end
+  return math.floor(n * 100 + 0.5) / 100
+end
+
+local function daysIn(y, m) return os.date("*t", os.time({ year = y, month = m + 1, day = 0, hour = 12 })).day end
+
+-- The day [d] of a month, held to the month's last day: the 31st renews on 30 April.
+local function onDay(y, m, d)
+  return os.time({ year = y, month = m, day = math.min(d, daysIn(y, m)), hour = 12 })
+end
+
+-- The renewal as typed: "15" (a day of the month), "03-03", or "2027-03-03".
+-- → { month (nil for a day of the month), day, year (nil without one) }, or nil.
+local function parseDay(s)
+  local d = (s or ""):match("^(%d%d?)$")
+  if d then
+    d = tonumber(d)
+    if d >= 1 and d <= 31 then return { day = d } end
+    return nil
+  end
+  local y, m
+  y, m, d = (s or ""):match("^(%d%d%d%d)-(%d%d?)-(%d%d?)$")
+  if not y then m, d = (s or ""):match("^(%d%d?)-(%d%d?)$") end
+  if not m then return nil end
+  y, m, d = tonumber(y), tonumber(m), tonumber(d)
+  -- 2000 is a leap year, so 02-29 passes; 02-31 doesn't.
+  local back = os.date("*t", os.time({ year = y or 2000, month = m, day = d, hour = 12 }))
+  if back.month ~= m or back.day ~= d then return nil end
+  return { year = y, month = m, day = d }
+end
+
+-- The next renewal of [sub], today or later. A yearly one with a first year doesn't renew before it.
+local function nextRenewal(sub)
+  if sub.yearly then
+    local y = now.year
+    if sub.year and sub.year > y then y = sub.year end
+    local t = onDay(y, sub.month, sub.day)
+    if t < today then t = onDay(y + 1, sub.month, sub.day) end
+    return t
+  end
+  local t = onDay(now.year, now.month, sub.day)
+  if t < today then t = onDay(now.year, now.month + 1, sub.day) end
+  return t
+end
+
+local function daysUntil(t) return math.floor(os.difftime(t, today) / DAY + 0.5) end
+
+-- When it renews: "Today", "Tomorrow", "in 6 days", then its day, "18 Dec". A renewal is within a
+-- year, so its day needs no year; only a yearly one whose first renewal is further off has it.
+local function when(t)
+  local days = daysUntil(t)
+  if days == 0 then return "Today" end
+  if days == 1 then return "Tomorrow" end
+  if days < 7 then return "in " .. days .. " days" end
+  local text = tonumber(os.date("%d", t)) .. " " .. os.date("%b", t)
+  if days >= 365 then text = text .. " " .. os.date("%Y", t) end
+  return text
+end
+
+-- How it renews, in words: "on the 15th of each month", "each year on 3 Mar".
+local function ordinal(n)
+  local suffix = "th"
+  if n % 100 < 11 or n % 100 > 13 then suffix = ({ "st", "nd", "rd" })[n % 10] or "th" end
+  return n .. suffix
+end
+local function renews(sub)
+  if sub.yearly then
+    return "each year on " .. sub.day .. " " .. os.date("%b", os.time({ year = 2000, month = sub.month, day = sub.day, hour = 12 }))
+  end
+  return "on the " .. ordinal(sub.day) .. " of each month"
+end
+
+-- The list, kept as JSON: { name, price, day, month (yearly), year (yearly, from when), yearly }.
+local function load()
+  local raw = store.get("items")
+  if not raw then return {} end
+  local ok, list = pcall(json.decode, raw)
+  if ok and type(list) == "table" then return list end
+  return {}
+end
+
+local function save(list) store.set("items", #list > 0 and json.encode(list) or nil) end
+
+-- The list in renewal order, the soonest first; the same day by name. rm takes this order's number.
+local function sorted(list)
+  local at = {}
+  for _, sub in ipairs(list) do at[sub] = nextRenewal(sub) end
+  table.sort(list, function(a, b)
+    if at[a] ~= at[b] then return at[a] < at[b] end
+    return a.name < b.name
+  end)
+  return list, at
+end
+
+-- What they cost a month: a yearly price counts a twelfth.
+local function monthly(list)
+  local total = 0
+  for _, sub in ipairs(list) do total = total + (sub.yearly and sub.price / 12 or sub.price) end
+  return total
+end
+
+local function plural(n, one) return n .. " " .. one .. (n == 1 and "" or "s") end
+
+-- Its widget: the monthly total large, over a row for each subscription, the next renewal first.
+-- A renewal within 3 days is in the warning color. A tap anywhere logs the list. The content is
+-- old at midnight, when every count of days goes down.
+local function fillWidget(list, at)
+  if not widget then return end
+  local rows = {}
+  for i, sub in ipairs(list) do
+    rows[i] = {
+      title = sub.name,
+      detail = money(sub.price) .. (sub.yearly and " yearly" or " monthly"),
+      trailing = when(at[sub]),
+      color = daysUntil(at[sub]) <= SOON and "warn" or nil,
+    }
+  end
+  local midnight = os.time({ year = now.year, month = now.month, day = now.day + 1, hour = 0 })
+  widget.show{
+    title = "Subscriptions", icon = "calendar", color = "info",
+    lead = #list > 0 and { value = money(monthly(list)), label = "a month, " .. plural(#list, "service") } or nil,
+    items = rows,
+    empty = "To add one: subscriptions add 10.99 15 Music",
+    tap = { args = "", page = "log", label = "Show the list" },
+    staleAfter = math.max(60, midnight - os.time()),
+  }
+end
+
+local function usage()
+  log("Usage: subscriptions [<word> …]",
+    "add <price> <day> [monthly|yearly] <name>\nSuch as subscriptions add 10.99 15 Music\nrm <n>")
+end
+
+local cmd, rest = (argline or ""):match("^%s*(%S*)%s*(.-)%s*$")
+
+if cmd == "add" then
+  local priceText, dayText, after = rest:match("^(%S+)%s+(%S+)%s*(.*)$")
+  local price, day = parsePrice(priceText), parseDay(dayText)
+  if not price then return log("Not a price: " .. (priceText or "?"), "Such as subscriptions add 10.99 15 Music") end
+  if not day then return log("Not a renewal day: " .. (dayText or "?"), "A day of the month (15), or a date (03-03)") end
+  local period, name = after:match("^(%S+)%s*(.*)$")
+  if period == "monthly" or period == "yearly" then after = name else period = nil end
+  name = cut(trim(after), 80)
+  if name == "" then return usage() end
+  local yearly = period == "yearly" or (period == nil and day.month ~= nil)
+  if yearly and not day.month then
+    return log("A yearly renewal needs its date", "Such as subscriptions add 36 03-03 yearly " .. name)
+  end
+  local list = load()
+  if #list >= MAX then return log("The list has " .. MAX .. " subscriptions already", "'subscriptions rm <n>' deletes one") end
+  local sub = { name = name, price = price, day = day.day, yearly = yearly or nil }
+  if yearly then sub.month, sub.year = day.month, day.year end
+  list[#list + 1] = sub
+  save(list)
+  local at
+  list, at = sorted(list)
+  fillWidget(list, at)
+  local next = when(at[sub])
+  if next == "Today" or next == "Tomorrow" then next = next:lower() end
+  return log("Added " .. name .. ": " .. money(price) .. (yearly and " a year" or " a month"),
+    "Renews " .. renews(sub) .. ", next " .. next .. "\nMonthly total " .. money(monthly(list)))
+end
+
+if cmd == "rm" then
+  local n = tonumber(rest)
+  local list = sorted(load())
+  if not n or not list[n] then
+    return log("No subscription #" .. (rest ~= "" and rest or "?"), "'subscriptions' lists them", { copy = "subscriptions" })
+  end
+  local sub = table.remove(list, n)
+  save(list)
+  local at
+  list, at = sorted(list)
+  fillWidget(list, at)
+  -- What puts it back, as it would be typed: a date for a yearly one, else the day of the month.
+  local day = tostring(sub.day)
+  if sub.yearly then
+    day = (sub.year and (sub.year .. "-") or "") .. string.format("%02d-%02d", sub.month, sub.day)
+  end
+  local again = "subscriptions add " .. string.format("%.2f", sub.price) .. " " .. day ..
+    (sub.yearly and " yearly " or " monthly ") .. sub.name
+  return log("Removed " .. sub.name, "To add it back: " .. again, { copy = again })
+end
+
+if cmd ~= "" then return usage() end
+
+-- No words: the list in the log, and the card. A run the widgets page asked for logs nothing.
+local list, at = sorted(load())
+fillWidget(list, at)
+if event and event.name == "widget" then return end
+if #list == 0 then
+  return log("No subscriptions yet", "To add one: subscriptions add 10.99 15 Music", { copy = "subscriptions add 10.99 15 Music" })
+end
+local rows = { { "#", "Name", "Price", "Renews" } }
+local yearTotal = 0
+for i, sub in ipairs(list) do
+  local renewal = when(at[sub])
+  if daysUntil(at[sub]) <= SOON then renewal = fmt.color("warn", renewal) end
+  rows[#rows + 1] = { tostring(i), sub.name, money(sub.price) .. (sub.yearly and " a year" or " a month"), renewal }
+  yearTotal = yearTotal + (sub.yearly and sub.price or sub.price * 12)
+end
+log("Subscriptions", fmt.stats({ { money(monthly(list)), "a month" }, { money(yearTotal), "a year" } }) .. "\n" ..
+  fmt.table(rows, { header = true, align = "llrr" }))
