@@ -16,11 +16,12 @@
 --   coin-dice coin              flip a coin: heads or tails
 --   coin-dice die               roll the die: 1 to 6, or to its number of sides
 --
--- Its widget, once you placed it on the widgets page, has two buttons, Coin and Die, each with its
--- last result under its name. A tap on Coin flips a coin; a tap on Die rolls the die. When a result
--- is the same as the one before, it reads "Heads again", so a tap always shows that it worked. Its
--- sides option sets the die: 6 sides, or 4, 8, 10, 12 or 20, and then its button reads "D20".
--- Each widget keeps its own results. It needs no access.
+-- Its widget, once you placed it on the widgets page, has two buttons, Coin and Die. A tap on Coin
+-- flips a coin; a tap on Die rolls the die. From then on each button shows its last result as its
+-- name, "Heads" or "5", beside its icon, so it shows at every size. When a result is the same as
+-- the one before, it reads "Heads ×2", then "Heads ×3", so a tap always shows that it worked. Its
+-- sides option sets the die: 6 sides, or 4, 8, 10, 12 or 20, and then its button reads "D20"
+-- until the first roll. Each widget keeps its own results. It needs no access.
 
 -- What started this run: a tap ("action"), the widgets page ("widget"), or you (nil).
 local started = event and event.name
@@ -49,41 +50,48 @@ local function seed()
   store.set("seed", tostring(math.random(0)))
 end
 
--- The results are kept as text: "Heads" or "Tails" for the coin, and "5" for the die; "again"
--- marks one that is the same as the one before it.
+-- The results are kept as text: "Heads" or "Tails" for the coin, and "5" for the die. Beside each,
+-- how many times in a row it came: 1, or 2 when it is the same as the one before it.
 local coin = store.get("coin" .. slot)
 local die = store.get("die" .. slot)
-local coinAgain, dieAgain = false, false
+local coinRun = math.tointeger(tonumber(store.get("coinRun" .. slot) or "")) or 1
+local dieRun = math.tointeger(tonumber(store.get("dieRun" .. slot) or "")) or 1
 
 -- A die of other sides keeps no result: a 17 from a d20 isn't a roll of a d6.
-if die and (store.get("sides" .. slot) or "6") ~= tostring(sides) then die = nil end
+if die and (store.get("sides" .. slot) or "6") ~= tostring(sides) then die, dieRun = nil, 1 end
 
 if word == "coin" then
   seed()
   local result = math.random(2) == 1 and "Heads" or "Tails"
-  coinAgain, coin = result == coin, result
+  coinRun = result == coin and coinRun + 1 or 1
+  coin = result
   store.set("coin" .. slot, coin)
+  store.set("coinRun" .. slot, coinRun > 1 and tostring(coinRun) or nil)
 elseif word == "die" then
   seed()
   local result = tostring(math.random(sides))
-  dieAgain, die = result == die, result
+  dieRun = result == die and dieRun + 1 or 1
+  die = result
   store.set("die" .. slot, die)
+  store.set("dieRun" .. slot, dieRun > 1 and tostring(dieRun) or nil)
   store.set("sides" .. slot, tostring(sides))
 end
 
--- Its widget: two buttons, each with its last result under its name, or what a tap does before
--- the first. A tap runs this script again with "coin" or "die". Its content changes only by a tap,
--- so it counts as old only after a week.
+-- A result as its button shows it: "Heads", or "Heads ×2" for the second time in a row.
+local function shown(result, run) return run > 1 and (result .. " ×" .. run) or result end
+
+-- Its widget: two buttons, each with its last result as its name, or Coin and Die before the first.
+-- A button shows its value only where it has room for it beside its icon, and a 2x1 card on a phone
+-- has none: so the result is the name, which every size shows. A tap runs this script again with
+-- "coin" or "die". Its content changes only by a tap, so it counts as old only after a week.
 if widget then
   widget.show{
     title = "Coin and dice", icon = "casino",
     staleAfter = 7 * 86400,
     items = {
-      { label = "Coin", icon = "toll", color = "accent",
-        value = coin and (coinAgain and (coin .. " again") or coin) or "Tap to flip",
+      { label = coin and shown(coin, coinRun) or "Coin", icon = "toll", color = "accent",
         tap = { args = "coin", label = "Flip a coin" } },
-      { label = dieName, icon = "casino", color = "info",
-        value = die and (dieAgain and (die .. " again") or die) or "Tap to roll",
+      { label = die and shown(die, dieRun) or dieName, icon = "casino", color = "info",
         tap = { args = "die", label = "Roll the die" } },
     },
   }
