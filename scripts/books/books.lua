@@ -1,7 +1,7 @@
 -- books.lua — the books you finished this year, against a goal, and how far ahead of or behind the pace you are. No network.
 -- @command
--- @desc Books finished this year against a goal, with the pace: a widget. books [add|undo|<n>]
--- @usage [add|undo|<n>]
+-- @desc Books finished this year against a goal, with the pace: a widget. books [add|undo|<n>] [<card>]
+-- @usage [add|undo|<n>] [<card>]
 -- @title Books this year
 -- @icon book
 -- @author Kolahal
@@ -16,6 +16,7 @@
 --   books add                   add a book you finished
 --   books undo                  take one back
 --   books 12                    set this year's count to 12
+--   books undo 2                take one back from card 2 (books 2 in widgets ls)
 --
 -- Its widget, once you placed it on the widgets page, shows the books you finished this year as a
 -- ring toward your goal ("21/24"), and under it how far you are from the pace that reaches the
@@ -26,15 +27,21 @@
 --
 -- Its goal option is the number of books for the year (24); with 0 the widget shows the count
 -- alone. Each widget keeps its own count, so a second one, with a goal of its own, counts for
--- another reader. It needs no access.
+-- another reader. Typed words change the first card's count. A card's number after them, the one
+-- widgets ls shows after its name (books 2), changes that card's count instead, as in books undo 2
+-- or books 12 2; the card shows it within 15 minutes. It needs no access.
 
 -- What started this run: a tap ("action"), the widgets page ("widget"), or you (nil).
 local started = event and event.name
 
 local word = (args or {})[1]
 local set = word and word:match("^%d+$") and tonumber(word)
-if word ~= nil and word ~= "add" and word ~= "undo" and not set then
-  return log(fmt.color("muted", "Usage: books [add|undo|<n>]"))
+-- A card's number after the words: 2 for the card that widgets ls calls books 2, 1 for the first card.
+local cardWord = (args or {})[2]
+local card = cardWord and #cardWord <= 8 and cardWord:match("^%d+$") and tonumber(cardWord)
+if (word ~= nil and word ~= "add" and word ~= "undo" and not set)
+  or (cardWord ~= nil and not (card and card >= 1)) or (args or {})[3] ~= nil then
+  return log(fmt.color("muted", "Usage: books [add|undo|<n>] [<card>]"))
 end
 if set and set > 9999 then
   return log("A count can be 9999 at most")
@@ -44,8 +51,14 @@ local now = os.date("*t")
 local year = now.year
 
 -- Each widget of this script keeps its own count: event.instance is "2", "3"… in a run for a
--- second or later widget, and nil for the first one and for a run you start.
-local slot = (event and event.instance) or ""
+-- second or later widget, and nil for the first one and for a run you start. A card's number
+-- typed after the words picks that card's count instead.
+local own = (event and event.instance) or ""
+local slot = own
+if card then slot = card == 1 and "" or tostring(card) end
+-- Another card's count than the one this run fills: this run can't show it on that card, and
+-- that card's goal is its own option, which this run doesn't read.
+local other = slot ~= own
 
 -- The count is kept as "2026=21": the year it is for, and the books. Last year's is kept the same
 -- way, once a new year has started.
@@ -83,9 +96,10 @@ elseif set then
 end
 if changed then store.set("count" .. slot, count > 0 and (year .. "=" .. count) or nil) end
 
--- The goal from its option: 24 by default; 0, nothing or a word is no goal.
+-- The goal from its option: 24 by default; 0, nothing or a word is no goal. For another card's
+-- count it is left out: that card's goal may be its own.
 local goal = math.floor(tonumber(((options.goal or ""):gsub("%s", ""))) or 0)
-if goal <= 0 then goal = nil end
+if goal <= 0 or other then goal = nil end
 
 -- The pace: the share of the goal that the days gone by this year, today included, ask for.
 -- Rounded to whole books: 21 read where 22.2 are due is "1 behind".
@@ -111,10 +125,12 @@ local function books(n) return n == 1 and "1 book" or (n .. " books") end
 -- Before the first book of the year, it says how to start. Without a goal, the count alone, large.
 -- A tap runs this script again with "add". The pace moves each day and the count starts again on
 -- 1 January, so the content is old at midnight: the widgets page runs it again when it shows it.
-if widget then
+-- It is old after 15 minutes too: a count typed for a further card (books undo 2) reaches that
+-- card only when it runs again. A run for another card's count fills no card.
+if widget and not other then
   local midnight = os.time({ year = now.year, month = now.month, day = now.day + 1, hour = 0 })
   local tap = { args = "add", label = "Add a book" }
-  local staleAfter = math.max(60, midnight - os.time())
+  local staleAfter = math.max(60, math.min(900, midnight - os.time()))
   if goal then
     -- Before the first book, no color: the widget says how to start, not how far behind it is.
     local color = nil
@@ -145,14 +161,16 @@ end
 -- A run by hand, also books add, undo and a count typed: the count, the pace and last year's count.
 -- A run for the widgets page or for a tap logs nothing.
 if started == nil then
+  -- Another card's count is named by its card's number: "card 2".
+  local whose = other and ("card " .. (slot == "" and "1" or slot)) or nil
   local title
   if word == "add" then
-    title = "Added a book: " .. count .. (goal and (" of " .. goal) or "")
+    title = "Added a book" .. (whose and (" to " .. whose) or "") .. ": " .. count .. (goal and (" of " .. goal) or "")
   elseif word == "undo" then
-    title = changed and ("Took a book back: " .. count .. (goal and (" of " .. goal) or ""))
-      or "No book this year to take back"
+    title = changed and ("Took a book back" .. (whose and (" from " .. whose) or "") .. ": " .. count
+      .. (goal and (" of " .. goal) or "")) or ("No book this year" .. (whose and (" on " .. whose) or "") .. " to take back")
   elseif set then
-    title = "Books this year set to " .. count .. (goal and (" of " .. goal) or "")
+    title = (whose and ("Books on " .. whose) or "Books this year") .. " set to " .. count .. (goal and (" of " .. goal) or "")
   else
     title = "Books in " .. year .. ": " .. count .. (goal and (" of " .. goal) or "")
   end
