@@ -92,6 +92,10 @@ local function saveDays(pkg, days)
   store.set("days:" .. pkg, table.concat(kept, " "))
 end
 
+-- Its hourly timer with no app followed and no card placed has nothing to keep or fill: it stops
+-- before it reads the day's usage.
+if started == "every" and next(follows) == nil and not (widget and allowed("widget")) then return end
+
 -- Today's time in each app used a minute or more, the 30 used most. Nil without usage access.
 local today = usage.today(30)
 local function minutesOf(pkg)
