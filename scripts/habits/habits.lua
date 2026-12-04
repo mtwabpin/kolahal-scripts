@@ -112,7 +112,9 @@ local function fillWidget()
     color = (#list > 0 and ticked == #list) and "good" or nil,
     items = rows,
     empty = "Type habits add Floss to add a habit",
-    staleAfter = math.max(60, midnight - os.time()),
+    -- A change on another card, or typed, fills only that card or the first one. So the content
+    -- is old after 15 minutes, and at midnight at the latest: this card shows the change then.
+    staleAfter = math.max(60, math.min(900, midnight - os.time())),
   }
 end
 

@@ -112,7 +112,9 @@ local function fillWidget()
     style = "line",
     goal = goal and { value = goal, label = "Goal " .. short(goal) } or nil,
     tap = { args = "", page = "log", label = "Show the entries" },
-    staleAfter = math.max(60, midnight - os.time()),
+    -- A change on another card, or typed, fills only that card or the first one. So the content
+    -- is old after 15 minutes, and at midnight at the latest: this card shows the change then.
+    staleAfter = math.max(60, math.min(900, midnight - os.time())),
   }
   if #entries == 0 then
     card.points = {}

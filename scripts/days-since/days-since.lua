@@ -167,7 +167,9 @@ local function fillWidget()
     badge = due > 0 and (due .. " due") or nil,
     footer = (undo and undo.day == dayOf(today)) and "To take back the last change: days-since undo" or nil,
     tap = { args = "list", page = "log", label = "Show the list" },
-    staleAfter = math.max(60, midnight - os.time()),
+    -- A change on another card, or typed, fills only that card or the first one. So the content
+    -- is old after 15 minutes, and at midnight at the latest: this card shows the change then.
+    staleAfter = math.max(60, math.min(900, midnight - os.time())),
   }
 end
 
