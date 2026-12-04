@@ -1,0 +1,169 @@
+-- notifiers.lua — the apps that sent the most notifications today, with their counts. No network.
+-- @title Busiest notifiers
+-- @icon notifications_active
+-- @desc The apps that sent the most notifications today, as rings with their counts: a widget
+-- @author Kolahal
+-- @version 1.0
+-- @widget progress 4x2
+-- @every 30m
+-- @uses notifications
+-- @tags notifications, apps, rings
+-- @requires 0.5.32
+--
+-- Usage:
+--   script run notifiers     today's count for each app that sent notifications
+--
+-- Its widget, once you placed it on the widgets page, shows the four apps that sent the most
+-- notifications today as rings, each with its count, and the day's total under them. A tap on it
+-- logs every app's count and turns home to the log. Run by hand, it logs them too.
+--
+-- Every 30 minutes, and each time the card runs, it reads the 50 newest notifications Kolahal
+-- keeps and counts those newer than the last it counted, by app, for today. So a burst of more
+-- than 50 between two runs is counted short, and so are a chat's messages that replace one
+-- notification still showing: those count once a run. Notifications that Kolahal keeps from
+-- scripts (silent ones, ongoing ones such as music, those an app marks secret) aren't counted.
+-- Counting begins at the first run that reads a notification, with today's among the 50: on
+-- that day the card says since when it counts. Only today's counts are kept.
+-- It needs notification access for Kolahal (allow read-notifications) and its own "Your
+-- notifications" switch.
+
+-- What started this run: its timer ("every"), the widgets page ("widget"), a tap ("action"), or you (nil).
+local started = event and event.name
+local word = (args or {})[1]
+
+local nowSeconds = os.time()
+local now = os.date("*t", nowSeconds)
+local today = os.date("%Y-%m-%d", nowSeconds)
+local midnight = os.time({ year = now.year, month = now.month, day = now.day, hour = 0 })
+
+-- The newest notifications: empty without notification access or the switch.
+local recent = notifications.recent(50) or {}
+local access = allowed("notifications")
+
+-- When counting began, in seconds: set by the first run that reads any notification. That run
+-- counts today's among them, so it began at the oldest of them, or at midnight when the list
+-- reaches back into yesterday. Nil until then.
+local start = tonumber(store.get("start"))
+if not start and #recent > 0 then
+  start = nowSeconds
+  for _, n in ipairs(recent) do
+    local time = (tonumber(n.time) or 0) // 1000
+    if time > 0 and time < start then start = time end
+  end
+  start = math.max(start, midnight)
+  store.set("start", string.format("%d", start))
+end
+-- On the day counting began, the card says since when it counts.
+local startedToday = start ~= nil and start > midnight
+
+-- Today's counts, one app a line: "31<tab>com.google.android.apps.messaging<tab>Messages". Counts
+-- kept for another day are that day's, and start again.
+local counts, names = {}, {}
+if store.get("day") == today then
+  for n, pkg, app in (store.get("counts") or ""):gmatch("(%d+)\t([^\t\n]+)\t([^\n]*)") do
+    counts[pkg], names[pkg] = tonumber(n), app
+  end
+end
+-- The time of the newest notification counted, in milliseconds.
+local last = tonumber(store.get("last")) or 0
+
+local changed, newest = false, last
+for _, n in ipairs(recent) do
+  local time = tonumber(n.time) or 0
+  if time > last and time >= midnight * 1000 and n.pkg then
+    counts[n.pkg] = (counts[n.pkg] or 0) + 1
+    -- The app's name as the phone shows it; tabs and line breaks would break the stored lines.
+    names[n.pkg] = ((n.app and n.app ~= "") and n.app or n.pkg):gsub("[\t\n]", " ")
+    changed = true
+  end
+  if time > newest then newest = time end
+end
+if newest ~= last or store.get("day") ~= today then
+  local lines = {}
+  for pkg, n in pairs(counts) do lines[#lines + 1] = n .. "\t" .. pkg .. "\t" .. names[pkg] end
+  table.sort(lines)
+  store.set("day", today)
+  store.set("counts", table.concat(lines, "\n"))
+  store.set("last", string.format("%d", newest))
+end
+
+-- Its timer: with nothing counted, or no widget placed, there is nothing more to do.
+if started == "every" and not (changed and widget and allowed("widget")) then return end
+
+-- The apps, the most first, and the day's total.
+local apps, total = {}, 0
+for pkg, n in pairs(counts) do
+  apps[#apps + 1] = { pkg = pkg, app = names[pkg], n = n }
+  total = total + n
+end
+table.sort(apps, function(a, b)
+  if a.n ~= b.n then return a.n > b.n end
+  return a.app:lower() < b.app:lower()
+end)
+
+-- "84 notifications today", or "since 09:12" on the day counting began.
+local when = startedToday and (" since " .. os.date("%H:%M", start)) or " today"
+local headline = total .. (total == 1 and " notification" or " notifications") .. when
+
+-- A tap on the card runs this script with "today" and turns home to the log.
+local tap = { args = "today", page = "log", label = "Show today's counts" }
+local logging = started == nil or (started == "action" and word == "today")
+
+-- The script's "Your notifications" switch is off: the card says so, and a tap says what to do.
+if not access then
+  if widget then
+    widget.show{ kind = "stat", title = "Notifications today", icon = "bell", value = "–",
+      label = "Needs notification access", tap = { args = "today", page = "log", label = "Show what to do" } }
+  end
+  if logging then
+    log("Busiest notifiers needs notification access",
+      "Run allow read-notifications, and turn on \"Your notifications\" on this script's sheet")
+  end
+  return
+end
+
+if widget then
+  if total == 0 then
+    -- Nothing to draw as rings. With no notification at all to read, Kolahal most likely has no
+    -- notification access.
+    widget.show{
+      kind = "stat", title = "Notifications today", icon = "bell", color = "accent",
+      value = #recent == 0 and "–" or "0",
+      label = #recent == 0 and "None yet, or no notification access" or ("No notifications" .. when),
+      tap = tap,
+      staleAfter = 15 * 60,
+    }
+  else
+    -- The four busiest apps as rings, each out of the day's total.
+    local colors = { "accent", "info", "warn", "muted" }
+    local items = {}
+    for i = 1, math.min(4, #apps) do
+      local a = apps[i]
+      items[i] = { label = a.app, value = a.n, max = total, text = tostring(a.n), color = colors[i] }
+    end
+    widget.show{
+      kind = "progress", title = "Notifications today", icon = "bell", color = "accent",
+      style = "rings", items = items,
+      label = headline,
+      tap = tap,
+      -- A card counts again when it shows after 15 minutes.
+      staleAfter = 15 * 60,
+    }
+  end
+end
+
+-- A tap on the card, or a run by hand: every app's count in the log, each with its bar.
+if logging then
+  if total == 0 then
+    if #recent == 0 then
+      log("No notifications counted" .. when, "Without notification access, run allow read-notifications",
+        { copy = "allow read-notifications" })
+    else
+      log("No notifications counted" .. when)
+    end
+    return
+  end
+  local rows = {}
+  for i, a in ipairs(apps) do rows[i] = { a.app, a.n } end
+  log(headline, fmt.bars(rows))
+end
