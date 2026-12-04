@@ -242,7 +242,8 @@ local function showLongest()
   }
 end
 
--- Its widget: the card's view. In a run you start, Kolahal only checks it and fills no card.
+-- Its widget: the card's view. A run you start, like an unlock's run, fills the first card when one
+-- is placed.
 if widget then
   if view == "first" then showFirst() elseif view == "longest" then showLongest() else showHours() end
 end

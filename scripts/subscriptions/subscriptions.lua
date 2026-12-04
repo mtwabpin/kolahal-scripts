@@ -61,10 +61,25 @@ local function money(amount)
   return sign .. whole .. "." .. cents
 end
 
--- "10.99", "$10.99", "10,99" or "1,250" as a number; nil when it isn't a price.
+-- Whether [w] is digits in groups of three after the first, split by [sep]: "1.250", "12.345.678".
+local function grouped(w, sep)
+  local rest = w:match("^%d%d?%d?(.*)$")
+  return rest ~= nil and rest ~= "" and rest:gsub("%" .. sep .. "%d%d%d", "") == ""
+end
+
+-- "10.99", "$10.99", "1,250" or "1,250.00" as a number, and the way much of Europe writes them:
+-- "10,99", "1.250" or "1.250,00". A comma before one or two last digits is a decimal comma, and
+-- then points split the thousands. Nil when it isn't a price.
 local function parsePrice(s)
   s = (s or ""):gsub("^[^%d]+", "")
-  if s:match("^%d+,%d%d$") then s = s:gsub(",", ".") else s = s:gsub(",", "") end
+  local whole, cents = s:match("^([%d.]+),(%d%d?)$")
+  if whole and (not whole:find(".", 1, true) or grouped(whole, ".")) then
+    s = whole:gsub("%.", "") .. "." .. cents
+  elseif grouped(s, ".") then
+    s = s:gsub("%.", "")
+  else
+    s = s:gsub(",", "")
+  end
   local n = tonumber(s)
   if not n or n < 0 or n > 1000000 or s:match("[^%d%.]") then return nil end
   return math.floor(n * 100 + 0.5) / 100

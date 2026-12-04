@@ -196,8 +196,9 @@ local function usage()
     "add [YYYY-MM-DD] <what>\ndone <n>, set <n> YYYY-MM-DD\nevery <n> <days>|off\nrm <n>, undo")
 end
 
+-- With no number typed the word is empty: the line then reads "No thing #? in the list".
 local function noSuch(word)
-  log("No thing #" .. (word or "?") .. " in the list", "'days-since' lists them", { copy = "days-since" })
+  log("No thing #" .. ((word or "") ~= "" and word or "?") .. " in the list", "'days-since' lists them", { copy = "days-since" })
 end
 
 local cmd, rest = (argline or ""):match("^%s*(%S*)%s*(.-)%s*$")
