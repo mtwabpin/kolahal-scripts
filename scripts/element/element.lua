@@ -6,7 +6,6 @@
 -- @author Kolahal
 -- @version 1.0
 -- @widget stat 2x2
--- @at 00:00
 -- @tags element, chemistry, science, learning
 -- @requires 0.5.32
 --
@@ -16,15 +15,13 @@
 -- Its widget, once you placed it on the widgets page, shows today's element: its symbol large,
 -- its name and a short fact under it, and its atomic number. A tap on it logs the element and
 -- turns home to the log. Each day brings the next element of a fixed shuffled order, so every one
--- of the 118 comes round before any of them comes again. It runs at midnight, so the widget shows
--- the new day's element.
+-- of the 118 comes round before any of them comes again. The card's content is old at midnight,
+-- so the widgets page runs it for the new day's element when it next shows the card.
 --
 -- The table of elements is in the script. It needs no access.
 
--- What started this run: its daily time ("at"), the widgets page ("widget"), a tap ("action"), or you (nil).
+-- What started this run: the widgets page ("widget"), a tap ("action"), or you (nil).
 local started = event and event.name
--- Its daily time only moves the widget on to the new day. With no widget placed, there is nothing to do.
-if started == "at" and not (widget and allowed("widget")) then return end
 
 -- Every element by atomic number: its symbol, its name and a fact. A fact is short, so that the
 -- name, " · " and the fact fit the card's label of 60 characters.
@@ -199,7 +196,7 @@ if widget then
 end
 
 -- A run by hand or a tap: the element in the log, with its fact under it. A run for the widgets
--- page or at its daily time logs nothing.
+-- page logs nothing.
 if started == nil or started == "action" then
   log(name .. " (" .. symbol .. "), element " .. number, fact)
 end

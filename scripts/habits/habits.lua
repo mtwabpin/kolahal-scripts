@@ -7,7 +7,6 @@
 -- @author Kolahal
 -- @version 1.0
 -- @widget list 4x2
--- @at 00:01
 -- @tags habit, streak, checklist
 -- @requires 0.5.32
 --
@@ -22,16 +21,15 @@
 -- name and its streak, the days in a row that you did it. A tap on a row ticks it for today, and a
 -- second tap takes the tick away, as habits done and habits undo do. At midnight the ticks clear.
 -- A streak carries on while today is still open, and ends when a whole day goes by without a tick.
--- Once every habit is ticked, the widget is in the theme's good colour. It runs a minute after
--- midnight, so the widget starts the new day with no ticks.
+-- Once every habit is ticked, the widget is in the theme's good colour. Its content is old at
+-- midnight, so the widgets page runs it again when it next shows the card: the new day starts
+-- with no ticks.
 --
 -- The habits are kept in its own store, and every widget of it shows the same list. It needs no
 -- access. For one habit with a dot for each day, the habit script does that.
 
--- What started this run: its daily time ("at"), the widgets page ("widget"), a tap ("action"), or you (nil).
+-- What started this run: the widgets page ("widget"), a tap ("action"), or you (nil).
 local started = event and event.name
--- Its daily time only starts the widget's new day. With no widget placed, there is nothing to do.
-if started == "at" and not (widget and allowed("widget")) then return end
 
 -- A list card keeps 12 rows: more habits than that would not show.
 local MAX = 12
@@ -92,8 +90,8 @@ local list = load()
 
 -- Its widget: a row for each habit, with its checkbox, and its streak at the end. A tap on a row
 -- runs this script again with "done 2", or "undo 2" once it is ticked, so a tap by mistake is taken
--- back by a second one. Only the first widget gets the run at 00:01; each widget's content is old
--- at midnight, so the widgets page runs it for the new day as soon as it is seen.
+-- back by a second one. Each widget's content is old at midnight, so the widgets page runs it for
+-- the new day as soon as it is seen.
 local function fillWidget()
   if not widget then return end
   local rows, ticked = {}, 0
@@ -196,6 +194,6 @@ end
 
 if cmd ~= "" then return usage() end
 
--- No words: the list. A run for the widgets page or at its daily time fills the widget and logs nothing.
+-- No words: the list. A run for the widgets page fills the widget and logs nothing.
 fillWidget()
 if started == nil then logList() end

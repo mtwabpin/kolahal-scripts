@@ -7,7 +7,6 @@
 -- @author Kolahal
 -- @version 1.0
 -- @widget chart 2x2
--- @at 00:01
 -- @tags mood, diary, chart
 -- @requires 0.5.32
 --
@@ -22,15 +21,14 @@
 -- each of the last 30 days: the better the mood, the larger the dot. A day with no mood is the
 -- smallest dot of all. A tap on the widget moves today's mood one level down, from great to awful
 -- and round to great again, so the first tap of a day sets it to great. mood clear takes it away.
--- It runs a minute after midnight, so the widget starts the new day with no mood.
+-- Its content is old at midnight, so the widgets page runs it again when it next shows the card:
+-- the new day starts with no mood.
 --
 -- The last 30 days are kept in its own store, and every widget of it shows the same days. It needs
 -- no access.
 
--- What started this run: its daily time ("at"), the widgets page ("widget"), a tap ("action"), or you (nil).
+-- What started this run: the widgets page ("widget"), a tap ("action"), or you (nil).
 local started = event and event.name
--- Its daily time only starts the widget's new day. With no widget placed, there is nothing to do.
-if started == "at" and not (widget and allowed("widget")) then return end
 
 -- The days its widget shows, and the days it keeps.
 local DAYS = 30
@@ -130,7 +128,7 @@ if widget then
 end
 
 -- A run by hand, also mood good and mood clear typed: today's mood, then a bar for each of the last
--- 7 days. A run for the widgets page, for a tap or at its daily time logs nothing.
+-- 7 days. A run for the widgets page or for a tap logs nothing.
 if started == nil then
   if word == "clear" then return log(before and "Took today's mood away" or "No mood set today") end
   if set == 0 then
