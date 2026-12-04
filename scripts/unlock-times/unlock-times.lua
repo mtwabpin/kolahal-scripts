@@ -176,6 +176,11 @@ end
 
 local function showFirst()
   local first = firsts[day(0)]
+  -- The card changes only with a day's first unlock. Once today's is kept, or when the log began
+  -- today and has none to keep, the content is old at midnight. Until then it is old after 5
+  -- minutes: the unlock's run fills only the first card, so a further card asks again.
+  local life = math.max(60, tomorrow - now)
+  if not (first or startedToday) then life = math.min(300, life) end
   -- No first unlock kept for any day: the log began today. The card says when it starts.
   if #points == 0 then
     widget.show{
@@ -183,7 +188,7 @@ local function showFirst()
       value = first and minutesClock(first) or "–",
       label = startedToday and "First unlocks show from tomorrow" or "No unlock yet today",
       tap = tap,
-      staleAfter = math.max(60, tomorrow - now),
+      staleAfter = life,
     }
     return
   end
@@ -210,8 +215,7 @@ local function showFirst()
     footer = #points < DAYS and start >= noon(DAYS) and ("Unlock times kept since " .. os.date("%a %d %b", start))
       or nil,
     tap = tap,
-    -- It changes only with a day's first unlock: a further card runs again after midnight.
-    staleAfter = math.max(60, tomorrow - now),
+    staleAfter = life,
   }
 end
 
