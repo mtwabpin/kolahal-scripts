@@ -246,6 +246,48 @@ log(limit === null ? "No limit" : \`\${limit - device.unlocks()} left\`);
     ],
   },
   {
+    about: 'A form, a menu, a card\'s button and form.error in a script for an older Kolahal: said for the phone too',
+    name: 'days',
+    lang: 'lua',
+    code: `-- @title Days
+-- @desc Days to remember
+-- @author Kolahal
+-- @version 1.0
+-- @requires 0.5.28
+-- @widget list 4x2
+local names = {}
+if event and event.values then
+  if #names >= 12 then return form.error("The list is full") end
+end
+local add = { args = "add", label = "Add a day", form = { fields = { { name = "what", kind = "text" } } } }
+local rows = { { title = "Holidays", menu = { { label = "Remove", args = "rm 1", danger = true } } } }
+widget.show{ items = rows, button = { icon = "add", tap = add } }
+`,
+    kolahal: [
+      '9: form.error needs \`-- @requires 0.5.33\` or newer\nAn older Kolahal has no forms',
+      '11: A form needs \`-- @requires 0.5.33\` or newer\nAn older Kolahal has no forms',
+      '12: A menu needs \`-- @requires 0.5.33\` or newer\nAn older Kolahal has no menus on a card',
+      '13: A card\'s button needs \`-- @requires 0.5.33\` or newer\nAn older Kolahal has no button in a card\'s title row',
+    ],
+    library: [],
+  },
+  {
+    about: 'A log line\'s button with a form, with @requires 0.5.33: nothing to say',
+    name: 'snooze',
+    lang: 'js',
+    code: `// @title Snooze
+// @desc Asks how long to snooze for
+// @author Kolahal
+// @version 1.0
+// @requires 0.5.33
+// @command
+if (event && event.values) return log(\`Snoozed for \${event.values.minutes} min\`);
+log("Battery at 92%", { actions: [{ label: "Snooze", args: "snooze", form: { fields: [{ name: "minutes", kind: "number" }] } }] });
+`,
+    kolahal: [],
+    library: [],
+  },
+  {
     about: 'A list widget whose code sets a goal: not a chart\'s field, so no @requires is asked for',
     name: 'targets',
     lang: 'lua',
