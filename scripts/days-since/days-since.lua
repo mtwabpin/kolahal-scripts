@@ -1,14 +1,14 @@
 -- days-since.lua — the days since you last did things, such as watering the plants: a tap sets one to today. No network.
 -- @command
--- @desc The days since you last did things, such as watering the plants: a widget. days-since [add|done|set|every|rm|undo]
--- @usage [add [<YYYY-MM-DD>] <what>|done <n>|set <n> <YYYY-MM-DD>|every <n> <days>|rm <n>|undo]
+-- @desc The days since you last did things, such as watering the plants: a widget. days-since [add|done|set|every|rename|rm|undo]
+-- @usage [add [<YYYY-MM-DD>] <what>|done <n>|set <n> <YYYY-MM-DD>|every <n> <days>|rename <n> <what>|rm <n>|undo]
 -- @title Days since
 -- @icon check
 -- @author Kolahal
--- @version 1.1
+-- @version 1.2
 -- @widget list 4x2
 -- @tags days since, reminder, chores, list
--- @requires 0.5.32
+-- @requires 0.5.33
 --
 -- Usage:
 --   days-since                                the list, with the days since each
@@ -18,19 +18,30 @@
 --   days-since done 2                         set #2 to today
 --   days-since set 2 2026-11-20               set the day #2 was last done
 --   days-since every 2 60                     #2 is due every 60 days; every 2 off takes that away
+--   days-since rename 2 Haircut               give #2 another name
 --   days-since rm 2                           delete #2
 --   days-since undo                           take back the last change of a day, or the last rm
 --
 -- Its widget, once you placed it on the widgets page, shows a row for each thing, in the order you
--- added them, with the days since you last did it. The order stays the same when you tap, so a
--- row never moves out from under your finger. A tap on a row sets it to today, and the row turns
--- to the good color. A thing with "every 60 days" says when it is due, and its row is in the
--- warning color from the day it is due; the card's badge counts those. A tap by mistake is taken
--- back with days-since undo, which puts the day the tap replaced back. A tap on the card elsewhere
--- logs the list. It needs no access: the list is kept in its own store.
+-- added them, with the days since you last did it. Nothing needs typing there. The + at the end of
+-- the card's title adds a thing: what it is, the day you last did it (today unless you pick
+-- another), and how often it is due, if it is. On a small card the + is the first entry of the
+-- menu that a long-press on the card shows. The order stays the same when you tap, so a row never
+-- moves out from under your finger. A tap on a row sets it to today, and the row turns to the good
+-- color. A long-press on a row shows its menu: Set a day, Due every (empty takes it away), Rename,
+-- and Remove, which asks first. A thing that is due every 60 days says when it is due, and its row
+-- is in the warning color from the day it is due; the card's badge counts those. A long-press on
+-- the card outside the rows shows Undo the last change, which puts back the day that a tap or Set
+-- a day replaced, or the last thing removed. A tap on the card elsewhere logs the list. It needs no
+-- access: the list is kept in its own store.
 
--- What started this run: a tap ("action"), the widgets page ("widget"), or you (nil).
+-- What started this run: a tap, a menu entry or a form on the card ("action"), the widgets page
+-- ("widget"), or you (nil).
 local started = event and event.name
+-- A form's values, by field name: only in the run that a form's Save started.
+local values = event and event.values
+-- A change from the card logs nothing: the card shows it.
+local quiet = started == "action"
 
 -- At most this many things: a list card keeps 12 rows.
 local MAX = 12
@@ -63,10 +74,13 @@ local function dayMonth(t)
   return text
 end
 
+-- [s]'s length in characters; in bytes when it isn't valid UTF-8.
+local function length(s) return utf8.len(s) or #s end
+
 -- [s] cut to [n] characters, never in the middle of a letter. Text that isn't valid UTF-8 is
 -- measured in bytes, so it is cut in bytes too: Lua can't find its letters.
 local function cut(s, n)
-  if (utf8.len(s) or #s) <= n then return s end
+  if length(s) <= n then return s end
   local at = utf8.offset(s, n + 1)
   if not utf8.len(s) or not at then at = n + 1 end
   return s:sub(1, at - 1)
@@ -116,8 +130,11 @@ local function byId(id)
   return nil
 end
 
--- The number a person types for a thing: its place in the list, from 1.
+-- The thing a word names: its place in the list, from 1, as a person types it, or "@" and its id,
+-- as the card's menus give it.
 local function numbered(word)
+  local id = (word or ""):match("^@(%d+)$")
+  if id then return byId(tonumber(id)) end
   local n = tonumber(word)
   if n and list[n] then return list[n] end
   return nil
@@ -169,28 +186,71 @@ end
 -- The days on a row: "Today", or "54 d" as the card has room for.
 local function trailing(days) return days == 0 and "Today" or (days .. " d") end
 
+-- A form's title of up to 40 characters: [name] between [before] and [after], cut with "…" to fit.
+local function titled(before, name, after)
+  local room = 40 - length(before) - length(after)
+  if length(name) > room then name = cut(name, room - 1) .. "…" end
+  return before .. name .. after
+end
+
+-- Undo has something to take back: a removed thing, or the day of a thing still in the list.
+local function canUndo()
+  return undo ~= nil and (undo.item ~= nil or byId(undo.id) ~= nil)
+end
+
+-- A thing's menu, on a long-press on its row. Each entry names the thing by its id ("@3"), so it
+-- still finds the right one after an rm on another card. Rename refuses the other things' names.
+local function rowMenu(item)
+  local ref = "@" .. item.id
+  local others = {}
+  for _, it in ipairs(list) do
+    if it.id ~= item.id then others[#others + 1] = it.what end
+  end
+  return {
+    { label = "Set a day", args = "set " .. ref, form = { title = titled("", item.what, ""), fields = {
+      { name = "day", kind = "date", label = "Last done", value = parseDay(item.since) and item.since or nil, max = "today" },
+    } } },
+    { label = "Due every", args = "every " .. ref, form = { title = titled("", item.what, ""), fields = {
+      { name = "every", kind = "number", label = "Due every", value = item.every, min = 1, max = 3650, unit = "days", optional = true },
+    } } },
+    { label = "Rename", args = "rename " .. ref, form = { title = titled("Rename ", item.what, ""), button = "Rename", fields = {
+      { name = "what", kind = "text", label = "What", value = item.what, max = 80, notIn = others },
+    } } },
+    { label = "Remove", args = "rm " .. ref, danger = true,
+      form = { title = titled("Remove ", item.what, "?"), button = "Remove" } },
+  }
+end
+
 -- Its widget: a row for each thing, in the order added. A tap on a row runs this script with
--- "tap" and the thing's id. Things that are due have the warning color, and the badge counts them,
--- so a small card that shows only the first rows still says some are due. On the day of a change,
--- the footer says how to take it back. The content is old at midnight, when every count goes up.
+-- "tap" and the thing's id; a long-press shows the thing's menu. Things that are due have the
+-- warning color, and the badge counts them, so a small card that shows only the first rows still
+-- says some are due. The + adds a thing, and the card's menu has Undo while there is something to
+-- take back. The content is old at midnight, when every count goes up.
 local function fillWidget()
   if not widget then return end
-  local rows, due = {}, 0
+  local rows, due, names = {}, 0, {}
+  for i, item in ipairs(list) do names[i] = item.what end
   for i, item in ipairs(list) do
     local t, days, left, color = standing(item)
     if color == "warn" then due = due + 1 end
     rows[i] = {
       title = item.what, detail = detail(item, t, left), trailing = trailing(days), color = color,
       tap = { args = "tap " .. item.id, label = "Set to today" },
+      menu = rowMenu(item),
     }
   end
   local midnight = os.time({ year = now.year, month = now.month, day = now.day + 1, hour = 0 })
   widget.show{
     title = "Days since", icon = "check",
     items = rows,
-    empty = "To add one: days-since add Watered the plants",
+    empty = "Nothing yet. Tap + to add one",
     badge = due > 0 and (due .. " due") or nil,
-    footer = (undo and undo.day == dayOf(today)) and "To take back the last change: days-since undo" or nil,
+    button = { icon = "add", tap = { args = "add", label = "Add a thing", form = { button = "Add", fields = {
+      { name = "what", kind = "text", label = "What", hint = "Watered the plants", max = 80, notIn = names },
+      { name = "since", kind = "date", label = "Last done", value = "today", max = "today" },
+      { name = "every", kind = "number", label = "Due every", unit = "days", min = 1, max = 3650, optional = true },
+    } } } },
+    menu = canUndo() and { { label = "Undo the last change", args = "undo" } } or nil,
     tap = { args = "list", page = "log", label = "Show the list" },
     -- A change on another card, or typed, fills only that card or the first one. So the content
     -- is old after 15 minutes, and at midnight at the latest: this card shows the change then.
@@ -215,12 +275,47 @@ end
 
 local function usage()
   log("Usage: days-since [<word> …]",
-    "add [YYYY-MM-DD] <what>\ndone <n>, set <n> YYYY-MM-DD\nevery <n> <days>|off\nrm <n>, undo")
+    "add [YYYY-MM-DD] <what>\ndone <n>, set <n> YYYY-MM-DD\nevery <n> <days>|off\nrename <n> <what>\nrm <n>, undo")
 end
 
--- With no number typed the word is empty: the line then reads "No thing #? in the list".
+-- Values that can't be taken. In a form's run the sheet stays open, with [text] under the field
+-- named [field] (or under its title); in any other run the log says it, with [hint] and [ctx].
+local function refuse(text, hint, ctx, field)
+  if values then return form.error(text, field) end
+  return log(text, hint, ctx)
+end
+
+-- With no number typed the word is empty: the line then reads "No thing #? in the list". A word
+-- from the card's menus ("@3") names a thing that was removed meanwhile.
 local function noSuch(word)
+  if (word or ""):match("^@") then return refuse("No longer in the list") end
   log("No thing #" .. ((word or "") ~= "" and word or "?") .. " in the list", "'days-since' lists them", { copy = "days-since" })
+end
+
+-- Adds [what], last done on [t], due every [every] days (nil: not due). A thing in the list
+-- already, whatever its capitals and spaces, isn't added twice: its row is where its day changes.
+local function add(what, t, every)
+  what = cut(what, 80)
+  local same = sameAs(what)
+  if same then
+    local n = numberOf(same)
+    return refuse("Already in the list: #" .. n .. " " .. same.what,
+      "A tap on its row sets it to today\n'days-since set " .. n .. " YYYY-MM-DD' sets another day",
+      { copy = "days-since set " .. n .. " " .. dayOf(t) }, "what")
+  end
+  if #list >= MAX then
+    return refuse("The list has " .. MAX .. " things already", "'days-since rm <n>' deletes one")
+  end
+  local id = (tonumber(store.get("next")) or 1)
+  store.set("next", tostring(id + 1))
+  list[#list + 1] = { id = id, what = what, since = dayOf(t), every = every }
+  save()
+  fillWidget()
+  if quiet then return end
+  local days = daysAgo(t)
+  return log("Added #" .. #list .. ": " .. what,
+    (days == 0 and "Last done today" or ("Last done " .. dayMonth(t) .. ", " .. plural(days, "day") .. " ago"))
+      .. "\nA tap on its row sets it to today")
 end
 
 local cmd, rest = (argline or ""):match("^%s*(%S*)%s*(.-)%s*$")
@@ -239,6 +334,12 @@ if cmd == "list" then
 end
 
 if cmd == "add" then
+  -- The + on the card: its form's what, day and every.
+  if values then
+    local t = parseDay(values.since)
+    if not t or t > today then return refuse("Not a day up to today", nil, nil, "since") end
+    return add(values.what or "", t, values.every and math.floor(values.every))
+  end
   local first, after = rest:match("^(%S+)%s*(.*)$")
   local t, what = today, rest
   if first and first:match("^%d%d%d%d%-") then
@@ -247,42 +348,26 @@ if cmd == "add" then
     what = after
   end
   if what == "" then return usage() end
-  what = cut(what, 80)
-  -- A thing that is in the list already isn't added twice, whatever its capitals and spaces: its
-  -- row is where its day changes.
-  local same = sameAs(what)
-  if same then
-    local n = numberOf(same)
-    return log("Already in the list: #" .. n .. " " .. same.what,
-      "A tap on its row sets it to today\n'days-since set " .. n .. " YYYY-MM-DD' sets another day",
-      { copy = "days-since set " .. n .. " " .. dayOf(t) })
-  end
-  if #list >= MAX then
-    return log("The list has " .. MAX .. " things already", "'days-since rm <n>' deletes one")
-  end
-  local id = (tonumber(store.get("next")) or 1)
-  store.set("next", tostring(id + 1))
-  list[#list + 1] = { id = id, what = what, since = dayOf(t) }
-  save()
-  fillWidget()
-  local days = daysAgo(t)
-  return log("Added #" .. #list .. ": " .. what,
-    (days == 0 and "Last done today" or ("Last done " .. dayMonth(t) .. ", " .. plural(days, "day") .. " ago"))
-      .. "\nA tap on its row sets it to today")
+  return add(what, t)
 end
 
 if cmd == "done" or cmd == "set" then
   local word, date = rest:match("^(%S*)%s*(.-)$")
+  -- Set a day on a row: its form's day.
+  if values then date = values.day or "" end
   local item = numbered(word)
   if not item then return noSuch(word) end
   local t = today
   if cmd == "set" then
     t = parseDay(date)
-    if not t or t > today then return log("Not a day up to today: " .. (date ~= "" and date or "?"), "Such as 2026-11-02") end
+    if not t or t > today then
+      return refuse("Not a day up to today: " .. (date ~= "" and date or "?"), "Such as 2026-11-02", nil, "day")
+    end
   end
   local before = parseDay(item.since)
   local changed = setDay(item, t)
   fillWidget()
+  if quiet then return end
   if not changed then return log(item.what .. ": already " .. dayMonth(t)) end
   return log(item.what .. ": " .. (daysAgo(t) == 0 and "today" or dayMonth(t)),
     "It was " .. (before and dayMonth(before) or item.since) .. "\n'days-since undo' takes it back", { copy = "days-since undo" })
@@ -290,32 +375,61 @@ end
 
 if cmd == "every" then
   local word, value = rest:match("^(%S*)%s*(.-)$")
+  -- Due every on a row: its form's number, or off when the field was left empty.
+  if values then value = values.every and tostring(math.floor(values.every)) or "off" end
   local item = numbered(word)
   if not item then return noSuch(word) end
   local n, was = tonumber(value), item.every
   if value == "off" then
-    if not was then return log(item.what .. " has no every") end
+    if not was then
+      fillWidget()
+      if quiet then return end
+      return log(item.what .. " has no every")
+    end
     item.every = nil
   elseif n and n >= 1 and n <= 3650 and n == math.floor(n) then
-    item.every = n
+    item.every = math.floor(n)
   else
-    return log("Not a number of days: " .. (value ~= "" and value or "?"), "Such as days-since every " .. word .. " 30\nOr off for none")
+    return refuse("Not a number of days: " .. (value ~= "" and value or "?"),
+      "Such as days-since every " .. word .. " 30\nOr off for none", nil, "every")
   end
   save()
   fillWidget()
+  if quiet then return end
   local t, _, left = standing(item)
-  return log(item.what .. ": " .. (item.every and ("every " .. plural(n, "day")) or ("no longer every " .. plural(was, "day"))),
+  return log(item.what .. ": " .. (item.every and ("every " .. plural(item.every, "day")) or ("no longer every " .. plural(was, "day"))),
     item.every and detail(item, t, left) or nil)
 end
 
+if cmd == "rename" then
+  local word, what = rest:match("^(%S*)%s*(.-)$")
+  -- Rename on a row: its form's what.
+  if values then what = values.what or "" end
+  local item = numbered(word)
+  if not item then return noSuch(word) end
+  if what == "" then return usage() end
+  what = cut(what, 80)
+  local same = sameAs(what)
+  if same and same ~= item then
+    return refuse("Already in the list: #" .. numberOf(same) .. " " .. same.what, nil, nil, "what")
+  end
+  local was = item.what
+  item.what = what
+  save()
+  fillWidget()
+  if quiet then return end
+  return log("Renamed #" .. numberOf(item) .. ": " .. what, "It was " .. was)
+end
+
 if cmd == "rm" then
-  local n = tonumber(rest)
   local item = numbered(rest)
   if not item then return noSuch(rest) end
+  local n = numberOf(item)
   table.remove(list, n)
   save()
   keepUndo({ item = item, at = n, day = dayOf(today) })
   fillWidget()
+  if quiet then return end
   return log("Removed " .. item.what, "'days-since undo' puts it back", { copy = "days-since undo" })
 end
 
@@ -327,12 +441,13 @@ if cmd == "undo" then
   end
   if last.item then
     -- A deleted thing goes back to its place. With the list full meanwhile, it waits.
-    if #list >= MAX then return log("The list has " .. MAX .. " things already", "'days-since rm <n>' deletes one") end
+    if #list >= MAX then return refuse("The list has " .. MAX .. " things already", "'days-since rm <n>' deletes one") end
     local at = math.max(1, math.min(tonumber(last.at) or (#list + 1), #list + 1))
     table.insert(list, at, last.item)
     save()
     keepUndo(nil)
     fillWidget()
+    if quiet then return end
     return log("Put back #" .. at .. ": " .. last.item.what)
   end
   local item = byId(last.id)
@@ -344,6 +459,7 @@ if cmd == "undo" then
   item.since = last.since
   save()
   fillWidget()
+  if quiet then return end
   local t = parseDay(item.since) or today
   local days = daysAgo(t)
   return log(item.what .. ": back to " .. dayMonth(t), days == 0 and "Today" or (plural(days, "day") .. " ago"))
