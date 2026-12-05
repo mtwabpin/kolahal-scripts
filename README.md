@@ -28,7 +28,7 @@ off, then or later.
 - `claude`, `gpt`, `gemini` and `openrouter` ask an AI model a question, each with your own API key
   from that company (`openrouter`: one key for many companies' models), and `ollama` asks a model
   on your own Ollama server. Each is its own command: `claude why is the sky blue` (Kolahal 0.5.23).
-- Kolahal's own library is here too: the 57 ready-made scripts that come with the app, such as
+- Kolahal's own library is here too: the 56 ready-made scripts that come with the app, such as
   `weather`, `hn`, `countdown` and `habit`, by Kolahal. They are the same files as in the app's
   **Add script → From the library**, and are updated here when the app's are. Those named `tty-…`,
   such as `tty-matrix`, draw a full screen as Kolahal's own screens do (Kolahal 0.5.17).
@@ -36,6 +36,8 @@ off, then or later.
   `notifiers`, `unread-feeds`, `books`, `coin-dice`, `element`, `subscriptions`, `habits`, `mood`
   and `weight` (Kolahal 0.5.32). They are kept here only, so they change without an update of the
   app.
+- `reddit-broken` doesn't work: Reddit refuses its requests. It was the library's `reddit` until
+  Kolahal 0.5.32, and is kept for anyone who wants to make it work (Kolahal 0.5.33).
 - `shaders/<name>/<name>.agsl`: one folder per shader, an effect that Kolahal draws over home. See
   [Shaders](#shaders).
 - `index.json`, published at https://mtwabpin.github.io/kolahal-scripts/index.json, lists every

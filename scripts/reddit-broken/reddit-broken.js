@@ -1,19 +1,23 @@
-// reddit.js — today's top posts of a subreddit (public JSON/RSS, no API key).
+// reddit-broken.js — today's top posts of a subreddit. It doesn't work: Reddit refuses its requests.
 // @command
-// @desc Top posts today: reddit [subreddit] (default: its subreddit option, android)
+// @desc Doesn't work: Reddit refuses its requests. Was: top posts today, reddit-broken [subreddit]
 // @usage [<subreddit>]
-// @title Reddit top posts
+// @title Reddit top posts (broken)
 // @icon forum
 // @author Kolahal
-// @version 1.1
-// @requires 0.5.0
+// @version 1.2
+// @requires 0.5.33
 // @option subreddit android Default subreddit
 // @option posts 5 How many posts it shows, up to 25
 // @option images on|off A picture under each post that has one; off saves data
 //
+// It doesn't work. Reddit answers the JSON listing with 403 and the subreddit's RSS feed with 404 for
+// requests like these, so all it logs is "No posts" and the two answers. It was Kolahal's library
+// script `reddit` until 0.5.32, and is kept here for anyone who wants to make it work.
+//
 // Usage:
-//   reddit             today's top posts of its subreddit option (r/android to start with)
-//   reddit linux       today's top posts of r/linux
+//   reddit-broken           today's top posts of its subreddit option (r/android to start with)
+//   reddit-broken linux     today's top posts of r/linux
 //
 // Uses the JSON listing (with scores and comment counts) and falls back to
 // the subreddit's RSS feed when Reddit blocks anonymous JSON requests.
