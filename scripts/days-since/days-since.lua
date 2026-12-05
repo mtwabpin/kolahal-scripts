@@ -5,7 +5,7 @@
 -- @title Days since
 -- @icon check
 -- @author Kolahal
--- @version 1.2
+-- @version 1.3
 -- @widget list 4x2
 -- @tags days since, reminder, chores, list
 -- @requires 0.5.33
@@ -29,11 +29,12 @@
 -- menu that a long-press on the card shows. The order stays the same when you tap, so a row never
 -- moves out from under your finger. A tap on a row sets it to today, and the row turns to the good
 -- color. A long-press on a row shows its menu: Set a day, Due every (empty takes it away), Rename,
--- and Remove, which asks first. A thing that is due every 60 days says when it is due, and its row
--- is in the warning color from the day it is due; the card's badge counts those. A long-press on
--- the card outside the rows shows Undo the last change, which puts back the day that a tap or Set
--- a day replaced, or the last thing removed. A tap on the card elsewhere logs the list. It needs no
--- access: the list is kept in its own store.
+-- and Remove, which asks first; the row whose day the last change set starts its menu with Undo.
+-- A thing that is due every 60 days says when it is due, and its row is in the warning color from
+-- the day it is due; the card's badge counts those. A long-press on the card outside the rows
+-- shows Undo the last change, which puts back the day that a tap or Set a day replaced, or the
+-- last thing removed. A tap on the card elsewhere logs the list. It needs no access: the list is
+-- kept in its own store.
 
 -- What started this run: a tap, a menu entry or a form on the card ("action"), the widgets page
 -- ("widget"), or you (nil).
@@ -200,13 +201,17 @@ end
 
 -- A thing's menu, on a long-press on its row. Each entry names the thing by its id ("@3"), so it
 -- still finds the right one after an rm on another card. Rename refuses the other things' names.
+-- The row whose day the last change set (a tap, Done or Set a day) starts with Undo, as the usual
+-- slip is a tap on the wrong row: 5 entries at most, of the 6 a menu may have.
 local function rowMenu(item)
   local ref = "@" .. item.id
   local others = {}
   for _, it in ipairs(list) do
     if it.id ~= item.id then others[#others + 1] = it.what end
   end
-  return {
+  local menu = {}
+  if canUndo() and undo.id == item.id then menu[1] = { label = "Undo", args = "undo" } end
+  for _, entry in ipairs({
     { label = "Set a day", args = "set " .. ref, form = { title = titled("", item.what, ""), fields = {
       { name = "day", kind = "date", label = "Last done", value = parseDay(item.since) and item.since or nil, max = "today" },
     } } },
@@ -218,14 +223,16 @@ local function rowMenu(item)
     } } },
     { label = "Remove", args = "rm " .. ref, danger = true,
       form = { title = titled("Remove ", item.what, "?"), button = "Remove" } },
-  }
+  }) do menu[#menu + 1] = entry end
+  return menu
 end
 
 -- Its widget: a row for each thing, in the order added. A tap on a row runs this script with
 -- "tap" and the thing's id; a long-press shows the thing's menu. Things that are due have the
 -- warning color, and the badge counts them, so a small card that shows only the first rows still
 -- says some are due. The + adds a thing, and the card's menu has Undo while there is something to
--- take back. The content is old at midnight, when every count goes up.
+-- take back; so does the menu of the row whose day the last change set, as its first entry. The
+-- content is old at midnight, when every count goes up.
 local function fillWidget()
   if not widget then return end
   local rows, due, names = {}, 0, {}
