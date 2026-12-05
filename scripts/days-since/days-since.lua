@@ -5,7 +5,7 @@
 -- @title Days since
 -- @icon check
 -- @author Kolahal
--- @version 1.0
+-- @version 1.1
 -- @widget list 4x2
 -- @tags days since, reminder, chores, list
 -- @requires 0.5.32
@@ -13,7 +13,8 @@
 -- Usage:
 --   days-since                                the list, with the days since each
 --   days-since add Watered the plants         add one, last done today
---   days-since add 2026-11-02 Haircut         add one, last done on that day
+--   days-since add 2026-11-02 Haircut         add one, last done on that day (a thing already
+--                                             in the list, in any capitals, isn't added again)
 --   days-since done 2                         set #2 to today
 --   days-since set 2 2026-11-20               set the day #2 was last done
 --   days-since every 2 60                     #2 is due every 60 days; every 2 off takes that away
@@ -122,6 +123,27 @@ local function numbered(word)
   return nil
 end
 
+-- [item]'s place in the list, from 1.
+local function numberOf(item)
+  for i, it in ipairs(list) do
+    if it == item then return i end
+  end
+  return nil
+end
+
+-- A name as two things are compared: without the spaces around it, one space between words, and
+-- in small letters (A to Z only: Lua knows no other capitals).
+local function key(what) return (what:gsub("^%s+", ""):gsub("%s+$", ""):gsub("%s+", " "):lower()) end
+
+-- The thing in the list that is [what] already, or nil.
+local function sameAs(what)
+  local k = key(what)
+  for _, item in ipairs(list) do
+    if key(item.what) == k then return item end
+  end
+  return nil
+end
+
 -- How a thing stands: the days since, how many are left until it is due (nil without every),
 -- and its role on the card.
 local function standing(item)
@@ -225,12 +247,22 @@ if cmd == "add" then
     what = after
   end
   if what == "" then return usage() end
+  what = cut(what, 80)
+  -- A thing that is in the list already isn't added twice, whatever its capitals and spaces: its
+  -- row is where its day changes.
+  local same = sameAs(what)
+  if same then
+    local n = numberOf(same)
+    return log("Already in the list: #" .. n .. " " .. same.what,
+      "A tap on its row sets it to today\n'days-since set " .. n .. " YYYY-MM-DD' sets another day",
+      { copy = "days-since set " .. n .. " " .. dayOf(t) })
+  end
   if #list >= MAX then
     return log("The list has " .. MAX .. " things already", "'days-since rm <n>' deletes one")
   end
   local id = (tonumber(store.get("next")) or 1)
   store.set("next", tostring(id + 1))
-  list[#list + 1] = { id = id, what = cut(what, 80), since = dayOf(t) }
+  list[#list + 1] = { id = id, what = what, since = dayOf(t) }
   save()
   fillWidget()
   local days = daysAgo(t)
