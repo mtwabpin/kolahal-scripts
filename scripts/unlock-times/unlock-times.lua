@@ -3,7 +3,7 @@
 -- @icon lock_clock
 -- @desc When you unlock the phone: today hour by hour, each day's first unlock, or today's longest stretch without one: a widget
 -- @author Kolahal
--- @version 1.0
+-- @version 1.1
 -- @widget chart 2x2
 -- @on unlock
 -- @option view hours|first|longest What a card shows: today's unlocks by the hour, the first unlock of each day, or today's longest stretch without one
@@ -19,8 +19,8 @@
 --            hour with the most
 --   first    the time of today's first unlock large, over a bar for each of the last 7 days' first
 --            unlock (a later unlock is a taller bar), with the week's average as a dashed line
---   longest  today's longest stretch without an unlock and when it was, and the time since the last
---            unlock. Today here starts at the day's first unlock: the night before it is left out,
+--   longest  today's longest stretch without an unlock and when it was, and the time between the
+--            last two unlocks. Today here starts at the day's first unlock: the night before it is left out,
 --            so the night's sleep is never the answer. A stretch runs from one unlock to the next,
 --            so the minutes the phone was in use after an unlock are in it too
 -- To see more than one view, place the widget again and set the further card's view on its
@@ -81,8 +81,9 @@ local times = {}
 if store.get("day") == day(0) then
   for t in (store.get("times") or ""):gmatch("%d+") do times[#times + 1] = tonumber(t) end
 end
--- The last unlock, which may be yesterday's: the time since it.
+-- The last unlock and the one before it, either of which may be yesterday's: the time between them.
 local last = tonumber(store.get("last"))
+local previous = tonumber(store.get("previous"))
 
 -- Each day's first unlock in minutes after midnight, kept for 7 days: "2026-12-03=408 2026-12-04=395".
 local firsts = {}
@@ -96,7 +97,7 @@ end
 if started == "unlock" then
   if #times == 0 and start < midnight then firsts[day(0)] = today.hour * 60 + today.min end
   times[#times + 1] = now
-  last = now
+  previous, last = last, now
   local kept = {}
   for back = DAYS - 1, 0, -1 do
     if firsts[day(back)] then kept[#kept + 1] = day(back) .. "=" .. math.floor(firsts[day(back)]) end
@@ -104,6 +105,7 @@ if started == "unlock" then
   store.set("day", day(0))
   store.set("times", table.concat(times, " "))
   store.set("last", tostring(now))
+  if previous then store.set("previous", tostring(previous)) end
   store.set("firsts", table.concat(kept, " "))
   -- With no widget placed, the log is all there is to do.
   if not (widget and allowed("widget")) then return end
@@ -220,8 +222,15 @@ local function showFirst()
 end
 
 local function showLongest()
-  local since = last and { { value = now - last < 60 and "Just now" or duration(now - last),
-    label = "Since last unlock" } } or nil
+  -- The time between the last two unlocks. The time since the last one would always be a moment:
+  -- the unlock that shows the card has just happened. It needs two unlocks in the log.
+  local between
+  if last and previous then
+    between = { value = last - previous < 60 and "Under 1m" or duration(last - previous),
+      label = "Between the last two unlocks" }
+  else
+    between = { value = "–", label = last and "One unlock kept so far" or "No unlock kept yet" }
+  end
   local value, label
   if longest then
     value = duration(longest)
@@ -235,9 +244,9 @@ local function showLongest()
   end
   widget.show{
     kind = "stat", title = "Longest without unlocking", icon = "leaf", color = "good",
-    value = value, label = label, more = since,
+    value = value, label = label, more = { between },
     tap = tap,
-    -- The time since the last unlock moves: the card runs again when seen after 5 minutes.
+    -- A further card gets no unlock runs: it runs again when seen after 5 minutes.
     staleAfter = 300,
   }
 end
