@@ -1,14 +1,14 @@
 -- mood.lua — one mood a day, from awful to great, over a dot for each of the last 30 days. No network.
 -- @command
--- @desc Today's mood, over a dot for each of the last 30 days: a widget. mood [1-5|awful|bad|okay|good|great|clear]
+-- @desc Today's mood, over a dot for each of the last 30 days: a widget, long-press it to pick a mood. mood [1-5|awful|bad|okay|good|great|clear]
 -- @usage [awful|bad|okay|good|great|<1-5>|next|clear]
 -- @title Daily mood
 -- @icon mood
 -- @author Kolahal
--- @version 1.0
+-- @version 1.1
 -- @widget chart 2x2
 -- @tags mood, diary, chart
--- @requires 0.5.32
+-- @requires 0.5.33
 --
 -- Usage:
 --   mood                        today's mood and the last 7 days
@@ -20,7 +20,9 @@
 -- Its widget, once you placed it on the widgets page, shows today's mood large, over a dot for
 -- each of the last 30 days: the better the mood, the larger the dot. A day with no mood is the
 -- smallest dot of all. A tap on the widget moves today's mood one level down, from great to awful
--- and round to great again, so the first tap of a day sets it to great. mood clear takes it away.
+-- and round to great again, so the first tap of a day sets it to great. A long-press on the widget
+-- shows a menu of the five moods, from great to awful: a tap on one sets it at once. mood clear
+-- takes it away.
 -- Its content is old at midnight, so the widgets page runs it again when it next shows the card:
 -- the new day starts with no mood.
 --
@@ -96,7 +98,8 @@ for i = 5, 1, -1 do if count[i] > 0 and (not most or count[i] > count[most]) the
 -- than awful's. The plus 1 keeps the days from being all 0 and 1, which Kolahal draws as a habit's
 -- days done and missed. With no mood in 30 days every day is 0, and Kolahal draws a ring a day:
 -- an empty calendar. The summary is what a screen reader says for the dots.
--- A tap runs this script again with "next". Each widget's content is old at midnight, so the
+-- A tap runs this script again with "next". A long-press shows a menu of the five moods, great
+-- first as the taps go, and each runs it with that mood's word. Each widget's content is old at midnight, so the
 -- widgets page runs it for the new day as soon as it is seen.
 if widget then
   local points = {}
@@ -110,6 +113,8 @@ if widget then
       .. (set >= 3 and (", mostly " .. WORDS[most]:lower()) or "")
       .. "; today " .. (mood and WORDS[mood]:lower() or "not set") .. "."
   end
+  local menu = {}
+  for i = 5, 1, -1 do menu[#menu + 1] = { label = WORDS[i], args = WORDS[i]:lower() } end
   local midnight = os.time({ year = now.year, month = now.month, day = now.day + 1, hour = 0 })
   widget.show{
     title = "Mood", icon = "heart",
@@ -121,6 +126,7 @@ if widget then
     labels = { dayMonth(DAYS - 1), "Today" },
     summary = summary,
     tap = { args = "next", label = "Change today's mood" },
+    menu = menu,
     -- A change on another card, or typed, fills only that card or the first one. So the content
     -- is old after 15 minutes, and at midnight at the latest: this card shows the change then.
     staleAfter = math.max(60, math.min(900, midnight - os.time())),
