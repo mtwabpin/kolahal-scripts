@@ -1,9 +1,9 @@
--- notifiers.lua — the apps that sent the most notifications today, with their counts. No network.
+-- notifiers.lua — the apps that sent the most notifications today, with at least how many. No network.
 -- @title Busiest notifiers
 -- @icon notifications_active
--- @desc The apps that sent the most notifications today, as rings with their counts: a widget
+-- @desc The apps that sent the most notifications today, as rings with at least how many: a widget
 -- @author Kolahal
--- @version 1.0
+-- @version 1.1
 -- @widget progress 4x2
 -- @every 30m
 -- @uses notifications
@@ -11,11 +11,12 @@
 -- @requires 0.5.32
 --
 -- Usage:
---   script run notifiers     today's count for each app that sent notifications
+--   script run notifiers     today's count, at least, for each app that sent notifications
 --
 -- Its widget, once you placed it on the widgets page, shows the four apps that sent the most
--- notifications today as rings, each with its count, and the day's total under them. A tap on it
--- logs every app's count and turns home to the log. Run by hand, it logs them too.
+-- notifications today as rings, each with its count, and the day's total under them. The counts
+-- are lower bounds (see below), so the card says "12+" and "At least 84 notifications today". A
+-- tap on it logs every app's count and turns home to the log. Run by hand, it logs them too.
 --
 -- Every 30 minutes, and each time the card runs, it reads the 50 newest notifications Kolahal
 -- keeps and counts those newer than the last it counted, by app, for today. So a burst of more
@@ -101,9 +102,10 @@ table.sort(apps, function(a, b)
   return a.app:lower() < b.app:lower()
 end)
 
--- "84 notifications today", or "since 09:12" on the day counting began.
+-- "At least 84 notifications today", or "since 09:12" on the day counting began: the counts are
+-- lower bounds (see the top).
 local when = startedToday and (" since " .. os.date("%H:%M", start)) or " today"
-local headline = total .. (total == 1 and " notification" or " notifications") .. when
+local headline = "At least " .. total .. (total == 1 and " notification" or " notifications") .. when
 
 -- A tap on the card runs this script with "today" and turns home to the log.
 local tap = { args = "today", page = "log", label = "Show today's counts" }
@@ -129,17 +131,17 @@ if widget then
     widget.show{
       kind = "stat", title = "Notifications today", icon = "bell", color = "accent",
       value = #recent == 0 and "–" or "0",
-      label = #recent == 0 and "None yet, or no notification access" or ("No notifications" .. when),
+      label = #recent == 0 and "None yet, or no notification access" or ("No notifications counted" .. when),
       tap = tap,
       staleAfter = 15 * 60,
     }
   else
-    -- The four busiest apps as rings, each out of the day's total.
+    -- The four busiest apps as rings, each out of the day's total, its count with a "+": at least.
     local colors = { "accent", "info", "warn", "muted" }
     local items = {}
     for i = 1, math.min(4, #apps) do
       local a = apps[i]
-      items[i] = { label = a.app, value = a.n, max = total, text = tostring(a.n), color = colors[i] }
+      items[i] = { label = a.app, value = a.n, max = total, text = a.n .. "+", color = colors[i] }
     end
     widget.show{
       kind = "progress", title = "Notifications today", icon = "bell", color = "accent",
