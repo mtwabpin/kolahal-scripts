@@ -9,6 +9,10 @@
 // @option system "" Instructions for every answer (empty: short answers in plain text)
 // @tags ai, assistant
 // @requires 0.5.23
+// @connects api.anthropic.com
+// @service Anthropic's Claude API
+// @terms https://www.anthropic.com/legal/commercial-terms
+// @content ai
 //
 // Talks to: api.anthropic.com (the Messages API), with your key. Sends only the question and the
 // instructions.

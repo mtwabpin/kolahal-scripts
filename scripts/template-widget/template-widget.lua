@@ -6,6 +6,10 @@
 -- @tags template, widget, github
 -- @requires 0.5.9
 -- @option repo mtwabpin/kolahal The GitHub project to show, as owner/name
+-- @connects api.github.com
+-- @service GitHub
+-- @terms https://docs.github.com/en/site-policy/github-terms/github-terms-of-service
+-- @content data
 --
 -- A starting point for a widget that shows something from the web. This one shows a GitHub
 -- project's stars, large, with its forks and open issues under them: Kolahal's, until you change

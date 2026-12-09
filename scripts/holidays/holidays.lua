@@ -9,6 +9,10 @@
 -- @tags holidays, calendar
 -- @requires 0.4.7
 -- @option country "" The two-letter country code when you type none: US, GB, DE, FR…
+-- @connects date.nager.at
+-- @service Nager.Date
+-- @terms https://nagerholidays.com/legal/termsofservice
+-- @content data
 --
 -- Talks to: date.nager.at (free, no key). A country is its two-letter code: US, GB, DE, FR… Not
 -- every country has its holidays there: India doesn't. `holidays GB` lists the next ones, lined up

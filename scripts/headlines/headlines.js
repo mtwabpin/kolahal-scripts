@@ -8,6 +8,7 @@
 // @tags news, feed, rss, atom
 // @requires 0.5.28
 // @option url https://hnrss.org/frontpage The feed's address (RSS or Atom)
+// @connects *
 //
 // Talks to: the feed in its url option.
 //

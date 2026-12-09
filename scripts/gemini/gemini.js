@@ -9,6 +9,10 @@
 // @option system "" Instructions for every answer (empty: short answers in plain text)
 // @tags ai, assistant
 // @requires 0.5.23
+// @connects generativelanguage.googleapis.com
+// @service Google's Gemini API
+// @terms https://ai.google.dev/gemini-api/terms
+// @content ai
 //
 // Talks to: generativelanguage.googleapis.com (generateContent), with your key. Sends only the
 // question and the instructions.

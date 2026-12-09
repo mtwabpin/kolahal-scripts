@@ -10,6 +10,10 @@
 // @widget text 2x2
 // @at 08:00
 // @notify
+// @connects zenquotes.io
+// @service ZenQuotes
+// @terms https://docs.zenquotes.io/terms-and-conditions/
+// @content data
 //
 // At its daily time it also sends the quote as a notification. Its widget, once you placed it on
 // the widgets page, shows the last quote; a tap on it asks for a new one.

@@ -9,6 +9,7 @@
 -- @tags feeds, rss, news
 -- @option feeds "https://lobste.rs/rss https://lwn.net/headlines/rss https://feeds.arstechnica.com/arstechnica/index" Feed addresses, separated by spaces
 -- @option per_feed 5 The most new items it logs from one feed
+-- @connects *
 --
 -- Talks to: the feeds in its feeds option (Lobsters, LWN and Ars Technica to start with).
 --

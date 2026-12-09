@@ -10,6 +10,10 @@
 // @option subreddit android Default subreddit
 // @option posts 5 How many posts it shows, up to 25
 // @option images on|off A picture under each post that has one; off saves data
+// @connects www.reddit.com *.redd.it i.imgur.com
+// @service Reddit
+// @terms https://redditinc.com/policies/user-agreement
+// @content people
 //
 // It doesn't work. Reddit answers the JSON listing with 403 and the subreddit's RSS feed with 404 for
 // requests like these, so all it logs is "No posts" and the two answers. It was Kolahal's library

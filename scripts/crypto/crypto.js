@@ -11,6 +11,10 @@
 // @every 30m
 // @option coins "bitcoin ethereum" Default CoinGecko ids
 // @option currency usd Price currency, unless set with --vs
+// @connects api.coingecko.com
+// @service CoinGecko
+// @terms https://www.coingecko.com/en/terms
+// @content data
 //
 // Usage:
 //   crypto                       its coins in its currency: bitcoin and ethereum in USD to start with

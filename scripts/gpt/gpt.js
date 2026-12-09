@@ -9,6 +9,10 @@
 // @option system "" Instructions for every answer (empty: short answers in plain text)
 // @tags ai, assistant
 // @requires 0.5.23
+// @connects api.openai.com
+// @service OpenAI's API
+// @terms https://openai.com/policies/services-agreement/
+// @content ai
 //
 // Talks to: api.openai.com (the Responses API), with your key. Sends only the question and the
 // instructions, and asks OpenAI not to keep them (store: false).

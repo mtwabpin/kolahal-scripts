@@ -10,6 +10,10 @@
 -- @widget list 4x2
 -- @every 3h
 -- @notify
+-- @connects github.com avatars.githubusercontent.com
+-- @service GitHub
+-- @terms https://docs.github.com/en/site-policy/github-terms/github-terms-of-service
+-- @content data
 --
 -- Usage:
 --   releases                    check every watched repo now

@@ -9,6 +9,10 @@
 // @requires 0.5.17
 // @widget sky 2x2
 // @at 05:00
+// @connects geocoding-api.open-meteo.com api.open-meteo.com
+// @service Open-Meteo
+// @terms https://open-meteo.com/en/terms
+// @content data
 //
 // Usage:
 //   sun                  use the saved location

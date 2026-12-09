@@ -11,6 +11,10 @@
 // @requires 0.5.23
 // @option team any The team whose live match it follows, such as India or Mumbai; any: the first live international
 // @option refresh 30 Seconds between updates while home shows the match (10 at the fastest)
+// @connects site.web.api.espn.com
+// @service ESPN
+// @terms https://disneytermsofuse.com/english/
+// @content data
 //
 // Talks to: site.web.api.espn.com, ESPN's scores. It isn't a documented API, so it can change
 // without notice.

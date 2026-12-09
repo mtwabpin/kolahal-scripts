@@ -8,6 +8,10 @@
 // @version 1.1
 // @requires 0.5.0
 // @option lang en The language edition: en, de, hi, simple…
+// @connects *.wikipedia.org upload.wikimedia.org
+// @service Wikipedia
+// @terms https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use
+// @content people
 //
 // Usage:
 //   wikipedia Alan Turing

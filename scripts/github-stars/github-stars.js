@@ -8,6 +8,10 @@
 // @tags github, stars, number
 // @requires 0.5.8
 // @option repo "" The repository, as owner/name, such as mtwabpin/kolahal
+// @connects api.github.com
+// @service GitHub
+// @terms https://docs.github.com/en/site-policy/github-terms/github-terms-of-service
+// @content data
 //
 // Talks to: api.github.com, with no key. GitHub allows 60 such requests an hour from a phone, and
 // this asks once an hour.

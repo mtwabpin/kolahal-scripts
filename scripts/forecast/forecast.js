@@ -10,6 +10,10 @@
 // @widget list 2x2
 // @at 07:00
 // @option city "" Default city; empty: London
+// @connects geocoding-api.open-meteo.com api.open-meteo.com
+// @service Open-Meteo
+// @terms https://open-meteo.com/en/terms
+// @content data
 //
 // Usage:
 //   forecast                  forecast for its city option (London if it's empty)

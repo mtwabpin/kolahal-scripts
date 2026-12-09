@@ -6,6 +6,9 @@
 -- @command
 -- @tags template
 -- @requires 0.5.0
+-- @connects imgs.xkcd.com
+-- @service xkcd
+-- @content data
 --
 -- A reference for logging. Run `template-logs` and read its lines next to this code: each part
 -- below makes one kind of line. template-logs-js does the same in JavaScript.

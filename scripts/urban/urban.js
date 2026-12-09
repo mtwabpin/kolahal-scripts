@@ -7,6 +7,10 @@
 // @usage <term>
 // @tags dictionary, slang, words
 // @requires 0.4.1
+// @connects api.urbandictionary.com
+// @service Urban Dictionary
+// @terms https://urbandictionary.help/tos/
+// @content people
 //
 // Talks to: api.urbandictionary.com (Urban Dictionary's public API, no key).
 // `urban no cap`: the term, its most liked definition with an example muted under it, then its

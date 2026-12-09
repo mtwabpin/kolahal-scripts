@@ -9,6 +9,9 @@
 -- @requires 0.5.0
 -- @every 30m
 -- @notify
+-- @connects api.ipify.org
+-- @service ipify
+-- @content data
 --
 -- As a command it prints your IP. On a timer it logs and notifies only when the IP changes
 -- (handy for spotting VPN drops), and stays quiet otherwise, also when there is no network.

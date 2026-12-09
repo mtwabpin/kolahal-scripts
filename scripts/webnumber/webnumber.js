@@ -10,6 +10,7 @@
 // @option url "" The address of a JSON document (https://…)
 // @option path "" Where the number is in it, such as data.price or items.0.count
 // @option label "" What to call the number; empty: the last word of the path
+// @connects *
 //
 // Talks to: the address in its url option.
 //

@@ -9,6 +9,10 @@
 -- @notify
 -- @option score 5 Only stories with at least this score; 0: every story
 -- @option lines 10 Maximum stories logged per run
+-- @connects lobste.rs
+-- @service Lobsters
+-- @terms https://lobste.rs/privacy
+-- @content people
 --
 -- Talks to: lobste.rs (its front page as JSON, hottest.json).
 --

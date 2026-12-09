@@ -12,6 +12,10 @@
 // @option event top The broadcast it follows: top, the highest-ranked one on now, or words from its name, such as "world championship"
 // @option player any The player whose game it follows, such as Gukesh; any: the first board on
 // @option refresh 60 Seconds between updates while home shows the game (30 at the fastest)
+// @connects lichess.org
+// @service Lichess
+// @terms https://lichess.org/terms-of-service
+// @content data
 //
 // Talks to: lichess.org, whose broadcasts relay the games of over-the-board events (world
 // championships, opens, leagues) move by move, with the players' clocks.

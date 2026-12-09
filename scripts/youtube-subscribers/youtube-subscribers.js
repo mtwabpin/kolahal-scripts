@@ -9,6 +9,10 @@
 // @requires 0.5.8
 // @option channel "" The channel: its handle (@name) or its ID (UC…)
 // @secret YOUTUBE_API_KEY www.googleapis.com A YouTube Data API key: console.cloud.google.com → APIs & Services → enable "YouTube Data API v3" → Credentials → Create credentials → API key
+// @connects www.googleapis.com
+// @service YouTube Data API
+// @terms https://developers.google.com/youtube/terms/api-services-terms-of-service
+// @content data
 //
 // Talks to: www.googleapis.com (the YouTube Data API), with your API key.
 //

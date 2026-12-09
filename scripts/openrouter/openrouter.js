@@ -9,6 +9,10 @@
 // @option system "" Instructions for every answer (empty: short answers in plain text)
 // @tags ai, assistant
 // @requires 0.5.23
+// @connects openrouter.ai
+// @service OpenRouter
+// @terms https://openrouter.ai/terms
+// @content ai
 //
 // Talks to: openrouter.ai (its chat completions API), with your key. OpenRouter passes the question
 // and the instructions on to the model's own company.

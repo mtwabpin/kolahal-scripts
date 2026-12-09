@@ -11,6 +11,9 @@
 -- @gives rain, snow
 -- @every 1h
 -- @option city "" Default city; empty: your IP address's location
+-- @connects wttr.in
+-- @service wttr.in
+-- @content data
 --
 -- Usage:
 --   weather                 weather for its city option (or your IP location)

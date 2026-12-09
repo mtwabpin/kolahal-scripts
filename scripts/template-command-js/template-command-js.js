@@ -6,6 +6,7 @@
 // @usage [name]
 // @tags template, javascript
 // @requires 0.4.1
+// @connects mtwabpin.github.io
 //
 // The JavaScript version of template-command. Try `template-command-js`, then `template-command-js Ada`.
 // Edit this one, or start your own with `script new <name>.js --cmd` and copy what you need from here.

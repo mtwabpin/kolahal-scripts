@@ -7,6 +7,10 @@
 // @tags template, javascript, github
 // @requires 0.4.7
 // @option repo mtwabpin/kolahal The GitHub project to watch, as owner/name
+// @connects api.github.com
+// @service GitHub
+// @terms https://docs.github.com/en/site-policy/github-terms/github-terms-of-service
+// @content data
 //
 // The JavaScript version of template-timer. It watches a GitHub project for new releases:
 // Kolahal's, until you change its repo option. Talks to: api.github.com.

@@ -7,6 +7,9 @@
 // @usage <word>
 // @tags dictionary, words
 // @requires 0.4.1
+// @connects api.dictionaryapi.dev
+// @service Free Dictionary API
+// @content people
 //
 // Talks to: api.dictionaryapi.dev (the Free Dictionary API, no key).
 // `define serendipity`: the word and how it sounds, then one line per meaning with its part of

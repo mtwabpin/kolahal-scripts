@@ -6,6 +6,10 @@
 -- @usage [topic]
 -- @tags template
 -- @requires 0.4.1
+-- @connects en.wikipedia.org
+-- @service Wikipedia
+-- @terms https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use
+-- @content people
 --
 -- The Lua version of template-js. It looks up a Wikipedia article's summary. Try `template-fetch`,
 -- then `template-fetch Lua (programming language)`. Talks to: en.wikipedia.org.

@@ -6,6 +6,10 @@
 // @tags template, widget, javascript, github
 // @requires 0.5.9
 // @option repo mtwabpin/kolahal The GitHub project to show, as owner/name
+// @connects api.github.com
+// @service GitHub
+// @terms https://docs.github.com/en/site-policy/github-terms/github-terms-of-service
+// @content data
 //
 // The JavaScript version of template-widget. It shows a GitHub project's stars, large, with its
 // forks and open issues under them: Kolahal's, until you change its repo option. A tap on the

@@ -6,6 +6,7 @@
 -- @usage [name]
 -- @tags template
 -- @requires 0.4.1
+-- @connects mtwabpin.github.io
 --
 -- A starting point for a command of your own. Try `template-command`, then `template-command Ada`.
 -- Edit this one, or start your own with `script new <name> --cmd` and copy what you need from here.

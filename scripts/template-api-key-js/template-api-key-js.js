@@ -6,6 +6,10 @@
 // @secret GITHUB_TOKEN api.github.com A GitHub token: github.com → Settings → Developer settings → Fine-grained tokens (no permissions needed)
 // @tags template, javascript, github
 // @requires 0.4.1
+// @connects api.github.com
+// @service GitHub
+// @terms https://docs.github.com/en/site-policy/github-terms/github-terms-of-service
+// @content data
 //
 // The JavaScript version of template-api-key. It keeps your GitHub followers as its status line:
 // pin it (`script pin template-api-key-js`) to see it at the top of home. Talks to: api.github.com.

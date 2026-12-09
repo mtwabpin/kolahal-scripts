@@ -10,6 +10,9 @@
 // @widget image 4x2
 // @every 6h
 // @notify
+// @connects xkcd.com imgs.xkcd.com
+// @service xkcd
+// @content data
 //
 // On a timer (no arguments) it notifies only when a new comic is out.
 // The comic shows in the log under its title; tap the title to open it on xkcd.com.
