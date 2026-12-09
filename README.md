@@ -19,7 +19,7 @@ off, then or later.
 - `scripts/<name>/<name>.lua` or `.js`: one folder per script. The script's name is the command you
   type to run it.
 - Each script describes itself in its first lines: `@title`, `@desc`, `@author`, `@version`, and
-  what it uses and when it runs. [Describing a script](https://mtwabpin.github.io/kolahal/scripting/overview/#describing-a-script)
+  what it uses, the hosts it reaches (`@connects`) and when it runs. [Describing a script](https://mtwabpin.github.io/kolahal/scripting/overview/#describing-a-script)
   lists them all.
 - Scripts named `template-…` are starting points: short, commented scripts that show one way of
   working each: a command you type, a timer, an event on the phone, an API key, a fetch, every kind

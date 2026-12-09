@@ -13,8 +13,8 @@
    ```
 
    Then, as it needs them: `@command` and `@usage`, `@every` or `@at` and `@notify`, `@on`, `@uses`,
-   `@secret`, `@option`, `@widget`, `@gives`, `@icon`, `@tags`, and `@requires` with the oldest Kolahal it
-   works with.
+   `@secret`, `@option`, `@widget`, `@gives`, `@icon`, `@tags`, `@connects` and the service's lines
+   ([below](#a-script-that-uses-the-internet)), and `@requires` with the oldest Kolahal it works with.
    [Describing a script](https://mtwabpin.github.io/kolahal/scripting/overview/#describing-a-script)
    explains each one. [scripts/moon](scripts/moon/moon.lua) is a small example.
 4. Open a pull request against `main`. The check runs on it, and someone reads the code before it is
@@ -28,6 +28,33 @@ The [README](README.md#branches) says what each branch is.
 
 To update a script, change it and raise its `@version`: Kolahal offers the update to everyone who
 has it and hasn't edited their copy.
+
+## A script that uses the internet
+
+A script that fetches anything (with `http` or `rss`, or a picture from the web) lists every host it
+reaches, and names the service it talks to:
+
+```js
+// @connects api.urbandictionary.com
+// @service Urban Dictionary
+// @terms https://urbandictionary.help/tos/
+// @content people
+```
+
+- `@connects`: every host its requests go to, separated by spaces. A host such as `api.example.com`;
+  `*.example.com` for any subdomain of example.com (add `example.com` too if it reaches that); or `*`
+  alone, for a script that fetches addresses you give it, such as a feed reader. No `https://`, path or
+  port. Several `@connects` lines add up. A host a request is redirected to counts too: a picture from
+  `github.com/<name>.png` comes from `avatars.githubusercontent.com`. A link you tap and `web.open`
+  don't count: the browser opens those.
+- `@service`: the service's name as people know it, such as `Urban Dictionary`. One line.
+- `@terms`: the service's terms or privacy page, an `https://` address. One line.
+- `@content`: what the service's answers are: `ai` (written by an AI), `people` (written by people on
+  the web) or `data` (facts such as the weather or prices). Without the line, `data`.
+
+Kolahal 0.5.36 shows these in a notice, About this service, before you turn the script on, and stops a
+request to a host that `@connects` doesn't list. An older Kolahal ignores the lines, so they need no
+`@requires`. Leave `@terms` out rather than guess an address.
 
 ## Sharing a shader
 
@@ -64,6 +91,13 @@ whole site, a folder for each version branch, as GitHub publishes it.
 - One script per folder, named after the folder, and not a Kolahal command's name (Kolahal doesn't
   install such a script).
 - Only `@` lines that Kolahal knows: a typo such as `@evrey` fails the check.
+- A `@connects` line for a script that uses the internet, as Kolahal counts it: one whose code names
+  `http`, `rss`, `web`, `url`, `image` or `launcher.run`. Its hosts as
+  [above](#a-script-that-uses-the-internet), one `@service` and one `@terms` (an `https://` address) at
+  most, and `@content` `ai`, `people` or `data`.
+- `@content ai` for a script that reaches an AI service's API: `api.anthropic.com`, `api.openai.com`,
+  `generativelanguage.googleapis.com`, `openrouter.ai` and others. A script that reaches a service with
+  no `@service` or `@terms` line gets a warning.
 - `@title`, `@desc`, `@author` and `@version` lines.
 - An `@uses` line for everything that needs one: `apps` for `apps.list()`, `clipboard` for
   `clipboard.get()` and `.set()`, `notifications` for `notifications.recent()` and
@@ -110,8 +144,8 @@ whole site, a folder for each version branch, as GitHub publishes it.
 ## What a reviewer looks for
 
 - **It does what its description says**, and nothing else.
-- **It says where it connects**: name the websites it talks to in a comment at the top, and send
-  nothing about the phone or its owner anywhere the description doesn't mention.
+- **It says where it connects**: its `@connects` lists every host it talks to, and it sends nothing
+  about the phone or its owner anywhere the description doesn't mention.
 - **It can be read**: no minified or obfuscated code, and no code fetched and run at runtime.
 - **No secrets in it**: an API key or token is named with an `@secret` line and read with
   `secrets.get`; each person sets their own on the phone
