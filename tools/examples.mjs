@@ -108,11 +108,12 @@ log(fmt.bold(options.city), options.units)
 // @desc Asks a slow server
 // @author Kolahal
 // @version 1.0
+// @connects example.com
 const r = await http.request({ url: "https://example.com/slow", method: "POST", timeout: 60 });
 log(r.body);
 `,
     kolahal: [
-      '5: http.request\'s timeout needs `// @requires 0.5.23` or newer\nAn older Kolahal stops a request after 30 s',
+      '6: http.request\'s timeout needs `// @requires 0.5.23` or newer\nAn older Kolahal stops a request after 30 s',
     ],
     library: [],
   },
@@ -184,6 +185,7 @@ widget.show{
 -- @desc Today's headlines with their pictures
 -- @author Kolahal
 -- @version 1.0
+-- @connects example.com
 -- @requires 0.5.23
 -- @widget list 4x2
 widget.show{
@@ -195,7 +197,7 @@ widget.show{
 `,
     kolahal: [],
     library: [
-      '5: It uses a list row\'s image, a list\'s avatars, so it needs `-- @requires 0.5.28` or newer',
+      '6: It uses a list row\'s image, a list\'s avatars, so it needs `-- @requires 0.5.28` or newer',
     ],
   },
   {
@@ -206,6 +208,7 @@ widget.show{
 // @desc The next episodes, with their hosts
 // @author Kolahal
 // @version 1.0
+// @connects example.com
 // @requires 0.5.28
 // @widget list 2x2
 widget.show({ kind: "list", avatars: true, items: [{ title: "Slow mornings", image: "https://example.com/a.jpg" }] });
@@ -221,6 +224,7 @@ widget.show({ kind: "list", avatars: true, items: [{ title: "Slow mornings", ima
 // @desc A picture a day
 // @author Kolahal
 // @version 1.0
+// @connects example.com
 // @requires 0.5.23
 // @widget image 2x2
 widget.show({ kind: "image", image: "https://example.com/today.jpg", alt: "Today's picture" });
@@ -313,10 +317,105 @@ widget.show{ kind = "list", items = { { title = "Run", trailing = t.goal } } }
 -- @desc A misspelt call
 -- @author Kolahal
 -- @version 1.0
+-- @connects example.com
 local r = http.gte("https://example.com")
 log(r.body)
 `,
-    kolahal: ['5: http.gte isn\'t in the API: http.get?'],
+    kolahal: ['6: http.gte isn\'t in the API: http.get?'],
+    library: [],
+  },
+  {
+    about: 'A service named in full: the hosts it reaches, its name, its terms and what its answers are',
+    name: 'slang',
+    lang: 'js',
+    code: `// @title Slang
+// @desc Slang from Urban Dictionary
+// @author Kolahal
+// @version 1.0
+// @connects api.urbandictionary.com
+// @service Urban Dictionary
+// @terms https://urbandictionary.help/tos/
+// @content people
+const r = await http.get("https://api.urbandictionary.com/v0/define?term=yeet");
+log(r.body);
+`,
+    kolahal: [],
+    library: [],
+  },
+  {
+    about: 'A script that uses the internet without @connects',
+    name: 'no-hosts',
+    lang: 'lua',
+    code: `-- @title No hosts
+-- @desc Fetches without saying where
+-- @author Kolahal
+-- @version 1.0
+log(http.get("https://example.com").body)
+`,
+    kolahal: [],
+    library: [
+      '1: It uses the internet, so it needs a `-- @connects <host>` line\nEvery host it reaches, such as api.example.com; * for any address you give it',
+    ],
+  },
+  {
+    about: 'Hosts written as addresses, * beside a host, an address that isn\'t https, two @service lines and a kind that is none',
+    name: 'bad-hosts',
+    lang: 'lua',
+    code: `-- @title Bad hosts
+-- @desc Lines that aren't written as Kolahal reads them
+-- @author Kolahal
+-- @version 1.0
+-- @connects https://api.example.com/v1 example.com:8080 *.example.org
+-- @connects *
+-- @service Example
+-- @service Example API
+-- @terms http://example.com/terms
+-- @content news
+log(http.get("https://api.example.com/v1").body)
+`,
+    kolahal: [],
+    library: [
+      '5: @connects https://api.example.com/v1 isn\'t a host: such as api.example.com, *.example.com or *\nNo https://, path or port',
+      '5: @connects example.com:8080 isn\'t a host: such as api.example.com, *.example.com or *\nNo https://, path or port',
+      '5: @connects * stands alone\nIt covers every host',
+      '8: @service is there twice',
+      '9: @terms http://example.com/terms isn\'t an https address\nThe service\'s terms or privacy page, such as https://example.com/terms',
+      '10: @content news isn\'t valid: ai, people, data',
+    ],
+  },
+  {
+    about: 'An AI service without @content ai, and a service with no @service or @terms (a warning)',
+    name: 'ask',
+    lang: 'js',
+    code: `// @title Ask
+// @desc Asks a model
+// @author Kolahal
+// @version 1.0
+// @connects api.openai.com
+const r = await http.request({ url: "https://api.openai.com/v1/responses", method: "POST", body: "{}" });
+log(r.body);
+`,
+    kolahal: [],
+    library: [
+      '5: It reaches api.openai.com, an AI service, so it needs a `// @content ai` line',
+      '5: No @service, @terms lines\nKolahal\'s notice names the service and links its terms or privacy page',
+    ],
+  },
+  {
+    about: 'Any address the person gives it: * alone, and no service to name',
+    name: 'any-feed',
+    lang: 'lua',
+    code: `-- @title Any feed
+-- @desc The newest item of the feed you set
+-- @author Kolahal
+-- @version 1.0
+-- @requires 0.4.7
+-- @option feed "" The feed's address
+-- @connects *
+local feed = rss.fetch(options.feed)
+log(feed.items[1].title)
+`,
+    kolahal: [],
     library: [],
   },
   {
