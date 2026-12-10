@@ -356,6 +356,22 @@ log(http.get("https://example.com").body)
     library: [],
   },
   {
+    about: 'An empty @connects line: an error, as it lists no host and reaches none',
+    name: 'empty-hosts',
+    lang: 'lua',
+    code: `-- @title Empty hosts
+-- @desc A @connects line with nothing after it
+-- @author Kolahal
+-- @version 1.0
+-- @connects
+log(http.get("https://example.com").body)
+`,
+    kolahal: [],
+    library: [
+      '5: @connects needs a host: such as api.example.com',
+    ],
+  },
+  {
     about: 'Hosts written as addresses, * beside a host, an address that isn\'t https, two @service lines and a kind that is none',
     name: 'bad-hosts',
     lang: 'lua',
