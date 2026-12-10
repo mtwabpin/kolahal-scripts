@@ -343,7 +343,7 @@ log(r.body);
     library: [],
   },
   {
-    about: 'A script that uses the internet without @connects',
+    about: 'A script that uses the internet without @connects: allowed, it may reach any site',
     name: 'no-hosts',
     lang: 'lua',
     code: `-- @title No hosts
@@ -353,9 +353,7 @@ log(r.body);
 log(http.get("https://example.com").body)
 `,
     kolahal: [],
-    library: [
-      '1: It uses the internet, so it needs a `-- @connects <host>` line\nEvery host it reaches, such as api.example.com; * for any address you give it',
-    ],
+    library: [],
   },
   {
     about: 'Hosts written as addresses, * beside a host, an address that isn\'t https, two @service lines and a kind that is none',

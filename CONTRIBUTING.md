@@ -41,7 +41,7 @@ reaches, and names the service it talks to:
 // @content people
 ```
 
-- `@connects`: every host its requests go to, separated by spaces. A host such as `api.example.com`;
+- `@connects` (optional): every host its requests go to, separated by spaces. A host such as `api.example.com`;
   `*.example.com` for any subdomain of example.com (add `example.com` too if it reaches that); or `*`
   alone, for a script that fetches addresses you give it, such as a feed reader. No `https://`, path or
   port. Several `@connects` lines add up. A host a request is redirected to counts too: a picture from
@@ -55,6 +55,10 @@ reaches, and names the service it talks to:
 Kolahal 0.5.36 shows these in a notice, About this service, before you turn the script on, and stops a
 request to a host that `@connects` doesn't list. An older Kolahal ignores the lines, so they need no
 `@requires`. Leave `@terms` out rather than guess an address.
+
+The line is optional. A script without `@connects` may reach any site its Internet access allows, and
+the check doesn't ask for it. Declaring it adds the hosts on the script's page, About this service,
+and a block on every other host. A script that declares it is held to it.
 
 ## Sharing a shader
 
@@ -91,8 +95,7 @@ whole site, a folder for each version branch, as GitHub publishes it.
 - One script per folder, named after the folder, and not a Kolahal command's name (Kolahal doesn't
   install such a script).
 - Only `@` lines that Kolahal knows: a typo such as `@evrey` fails the check.
-- A `@connects` line for a script that uses the internet, as Kolahal counts it: one whose code names
-  `http`, `rss`, `web`, `url`, `image` or `launcher.run`. Its hosts as
+- `@connects` is optional, also for a script that uses the internet. When there, its hosts as
   [above](#a-script-that-uses-the-internet), one `@service` and one `@terms` (an `https://` address) at
   most, and `@content` `ai`, `people` or `data`.
 - `@content ai` for a script that reaches an AI service's API: `api.anthropic.com`, `api.openai.com`,
@@ -144,7 +147,7 @@ whole site, a folder for each version branch, as GitHub publishes it.
 ## What a reviewer looks for
 
 - **It does what its description says**, and nothing else.
-- **It says where it connects**: its `@connects` lists every host it talks to, and it sends nothing
+- **It says where it connects**: a script that has `@connects` lists every host it talks to, and it sends nothing
   about the phone or its owner anywhere the description doesn't mention.
 - **It can be read**: no minified or obfuscated code, and no code fetched and run at runtime.
 - **No secrets in it**: an API key or token is named with an `@secret` line and read with

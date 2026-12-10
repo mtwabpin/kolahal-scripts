@@ -679,9 +679,6 @@ function libraryIssues(name, code, lang) {
   const mark = lang === 'lua' ? '--' : '//';
   const connects = every(code, 'connects');
   const hosts = connectsOf(code);
-  if (INTERNET.test(code) && !hosts.length) {
-    add(connects[0]?.line ?? 1, `It uses the internet, so it needs a \`${mark} @connects <host>\` line\nEvery host it reaches, such as api.example.com; * for any address you give it`);
-  }
   for (const { line, rest } of connects) {
     const words = hostsOf(rest);
     if (!words.length) add(line, '@connects needs a host: such as api.example.com');
