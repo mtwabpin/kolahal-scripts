@@ -3,7 +3,7 @@
 -- @title Night work profile
 -- @icon work
 -- @author Kolahal
--- @version 1.1
+-- @version 1.2
 -- @requires 0.5.0
 -- @at 23:00, 07:00
 -- @uses work
@@ -46,8 +46,8 @@ else
   if now == nil then
     log("No work profile on this phone")
   elseif mine then
-    log("Work profile " .. now, "This script paused it; it resumes it at " .. OFF)
+    log("Work profile " .. now, "This plugin paused it; it resumes it at " .. OFF)
   else
-    log("Work profile " .. now, "Paused at " .. ON .. " unless it's paused already, back at " .. OFF .. " if this script paused it")
+    log("Work profile " .. now, "Paused at " .. ON .. " unless it's paused already, back at " .. OFF .. " if this plugin paused it")
   end
 end

@@ -1,7 +1,7 @@
 // @title Gemini
 // @desc Ask Google's Gemini a question with your own Gemini API key: gemini <question>
 // @author Kolahal
-// @version 1.0
+// @version 1.1
 // @command
 // @usage <question>
 // @secret GEMINI_API_KEY generativelanguage.googleapis.com A Gemini API key: aistudio.google.com → Get API key
@@ -36,12 +36,12 @@ const model = (options.model || "").trim() || "gemini-3.5-flash-lite";
 if (!question) return log(fmt.color("muted", "Usage: gemini <question>"), `Model: ${model}`);
 // The model's name is in the address: only the characters a name has, so it can't change the path.
 if (!/^[A-Za-z0-9._-]+$/.test(model)) {
-  return fail(`${model} isn't a model name`, ["Choose another: script set gemini model <model>"], "script set gemini model ");
+  return fail(`${model} isn't a model name`, ["Choose another: plugin set gemini model <model>"], "plugin set gemini model ");
 }
 
 const key = secrets.get("GEMINI_API_KEY");
 if (!key) {
-  const set = "script secret gemini GEMINI_API_KEY";
+  const set = "plugin secret gemini GEMINI_API_KEY";
   return fail("No Gemini API key", ["Get one at aistudio.google.com → Get API key", `Then: ${set}`], set);
 }
 
@@ -66,7 +66,7 @@ try {
   });
 } catch (e) {
   if (/time.?out/i.test(String(e.message || e))) {
-    const faster = "script set gemini model gemini-3.5-flash-lite";
+    const faster = "plugin set gemini model gemini-3.5-flash-lite";
     // Already that model: only the first hint.
     if (faster.endsWith(` ${model}`)) return fail(`${NAME} took too long to answer`, ["Ask for a shorter answer"]);
     return fail(`${NAME} took too long to answer`, ["Ask for a shorter answer", `Or a faster model: ${faster}`], faster);
@@ -82,7 +82,7 @@ if (!r.ok) {
   const message = String(error.message || "");
   const quota = r.status === 429 || error.status === "RESOURCE_EXHAUSTED";
   if (r.status === 401 || r.status === 403 || /API key/.test(message) || /API_KEY_INVALID/.test(JSON.stringify(error.details || ""))) {
-    const set = "script secret gemini GEMINI_API_KEY";
+    const set = "plugin secret gemini GEMINI_API_KEY";
     return fail("Google didn't accept the API key", [`Set it again: ${set}`], set);
   }
   // A daily quota, or none at all for this model ("limit: 0"): waiting a moment doesn't lift it.
@@ -91,7 +91,7 @@ if (!r.ok) {
   }
   if (quota) return fail(`Too many questions to ${NAME} for now`, ["Try again in a moment"]);
   if (r.status === 404 || error.status === "NOT_FOUND") {
-    return fail(`${NAME} has no model called ${model}`, ["Choose another: script set gemini model <model>"], "script set gemini model ");
+    return fail(`${NAME} has no model called ${model}`, ["Choose another: plugin set gemini model <model>"], "plugin set gemini model ");
   }
   if (r.status >= 500) return fail(`${NAME} is busy`, ["Try again in a moment"]);
   return fail(`${NAME} answered with an error (HTTP ${r.status})`, message ? [message.slice(0, 300)] : []);

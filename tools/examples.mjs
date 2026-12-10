@@ -54,9 +54,9 @@ const all = notifications.recent();
 tty.screen({ start(g) { g.put(0, 0, String(all.length)); } });
 `,
     kolahal: [
-      '7: @every doesn\'t work with @uses tty: a script that draws a full screen runs only when you start it',
+      '7: @every doesn\'t work with @uses tty: a plugin that draws a full screen runs only when you start it',
       '8: @at 25:00 isn\'t a time: HH:mm, such as 07:30',
-      '8: @at doesn\'t work with @uses tty: a script that draws a full screen runs only when you start it',
+      '8: @at doesn\'t work with @uses tty: a plugin that draws a full screen runs only when you start it',
       '9: notifications.recent needs a `// @uses notifications` line',
     ],
     library: [],

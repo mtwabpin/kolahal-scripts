@@ -1,7 +1,7 @@
 // @title Template: event (JavaScript)
-// @desc A starting point for a script that runs when something happens, in JavaScript: here, plugging the charger in and out
+// @desc A starting point for a plugin that runs when something happens, in JavaScript: here, plugging the charger in and out
 // @author Kolahal
-// @version 1.0
+// @version 1.1
 // @on charger, unplug
 // @tags template, javascript, battery
 // @requires 0.4.1
@@ -14,7 +14,7 @@
 // which one it was.
 
 if (!event) {
-  // Run by hand (`script run template-event-js`): no event, so say what it does.
+  // Run by hand (`plugin run template-event-js`): no event, so say what it does.
   return log(fmt.color("muted", "Runs when you plug the charger in and when you unplug it"));
 }
 

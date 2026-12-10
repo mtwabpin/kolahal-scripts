@@ -41,7 +41,7 @@ function check(dir) {
   const files = readdirSync(join('scripts', dir)).filter((f) => /\.(lua|js)$/.test(f));
   if (files.length !== 1) {
     if (!NAME.test(dir)) problems.push('folder name: lowercase letters, digits, - and _ only, up to 40');
-    if (RESERVED.includes(dir)) problems.push(`folder name: ${dir} is a Kolahal command, so Kolahal doesn't install a script of that name`);
+    if (RESERVED.includes(dir)) problems.push(`folder name: ${dir} is a Kolahal command, so Kolahal doesn't install a plugin of that name`);
     return { problems: [...problems, `one .lua or .js file per folder, found ${files.length}`] };
   }
   const file = files[0];
@@ -166,5 +166,5 @@ if (out > 0) {
   // `shaders` is beside `scripts` and format stays 1: a Kolahal from before shaders reads only `scripts`.
   const index = { format: 1, commit: process.env.GITHUB_SHA ?? null, scripts: entries, ...(shaders.length ? { shaders } : {}) };
   writeFileSync(join(site, 'index.json'), JSON.stringify(index, null, 2) + '\n');
-  console.log(`wrote ${join(site, 'index.json')}: ${entries.length} scripts, ${shaders.length} shaders`);
+  console.log(`wrote ${join(site, 'index.json')}: ${entries.length} plugins, ${shaders.length} shaders`);
 }

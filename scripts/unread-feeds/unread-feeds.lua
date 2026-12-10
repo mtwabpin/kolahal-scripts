@@ -5,7 +5,7 @@
 -- @title Unread by feed
 -- @icon feed
 -- @author Kolahal
--- @version 1.0
+-- @version 1.1
 -- @widget list 4x2
 -- @uses feeds
 -- @tags feeds, unread, news, list
@@ -55,7 +55,7 @@ if not allowed("feeds") then
     }
   end
   if started ~= "widget" then
-    log("Unread by feed needs your feeds", "Turn on \"Your feeds\" on this script's sheet")
+    log("Unread by feed needs your feeds", "Turn on \"Your feeds\" on this plugin's sheet")
   end
   return
 end

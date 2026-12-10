@@ -1,7 +1,7 @@
 -- @title Template: widget
 -- @desc A starting point for a widget: a number from the web, large, on a card on the widgets page
 -- @author Kolahal
--- @version 1.1
+-- @version 1.2
 -- @widget stat 2x1
 -- @tags template, widget, github
 -- @requires 0.5.9
@@ -16,7 +16,7 @@
 -- its repo option. A tap on the card opens the project. Talks to: api.github.com.
 -- template-widget-js does the same in JavaScript.
 --
--- To see the card: install the script, run widget add, and pick "Template: widget" in
+-- To see the card: install the plugin, run widget add, and pick "Template: widget" in
 -- the Kolahal group.
 --
 -- The @widget line gives the kind of card and its size when placed. stat is one big value with up
@@ -42,7 +42,7 @@ end
 
 local REPO = options.repo
 if not REPO:match("^[%w%.%-_]+/[%w%.%-_]+$") then
-  return fail("Set its repo option to owner/name: script set template-widget repo neovim/neovim")
+  return fail("Set its repo option to owner/name: plugin set template-widget repo neovim/neovim")
 end
 
 -- http.get returns a table: r.ok, r.status (the HTTP code), r.body and r.headers. A network
@@ -56,8 +56,8 @@ local repo = json.decode(r.body)
 -- - title: the card's name. Without it: the @title line.
 -- - icon: a name from the scripting guide's icon list, drawn in the card's colour, or an emoji.
 -- - color: a role (accent, good, warn, bad…), never a colour value: the theme picks it.
--- - tap: what a tap on the card does. { url = … } opens a link; { args = … } runs this script
---   again with those words. Without it, a tap runs the script again for the card.
+-- - tap: what a tap on the card does. { url = … } opens a link; { args = … } runs this plugin
+--   again with those words. Without it, a tap runs the plugin again for the card.
 -- A small card shows less: at 1x1, only the big value. Put what matters most in value.
 -- widget.show returns false when the widget isn't placed. The card is checked either way.
 local placed = widget.show{

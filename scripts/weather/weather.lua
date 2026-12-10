@@ -5,7 +5,7 @@
 -- @title Weather
 -- @icon cloud
 -- @author Kolahal
--- @version 1.4
+-- @version 1.5
 -- @requires 0.5.17
 -- @widget stat 2x1
 -- @gives rain, snow
@@ -51,7 +51,7 @@ local line = trim(argline or "")
 -- The default city was saved with --default before it was an option.
 local saved = line:match("^%-%-default%s+(.+)$")
 if saved then
-  return log(fmt.color("muted", "The default city is an option now: script set weather city " .. trim(saved)))
+  return log(fmt.color("muted", "The default city is an option now: plugin set weather city " .. trim(saved)))
 end
 
 local city = line

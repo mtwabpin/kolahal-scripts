@@ -3,7 +3,7 @@
 -- @icon notifications_active
 -- @desc The apps that sent the most notifications today, as rings with at least how many: a widget
 -- @author Kolahal
--- @version 1.1
+-- @version 1.2
 -- @widget progress 4x2
 -- @every 30m
 -- @uses notifications
@@ -119,7 +119,7 @@ if not access then
   end
   if logging then
     log("Busiest notifiers needs notification access",
-      "Run allow read-notifications, and turn on \"Your notifications\" on this script's sheet")
+      "Run allow read-notifications, and turn on \"Your notifications\" on this plugin's sheet")
   end
   return
 end

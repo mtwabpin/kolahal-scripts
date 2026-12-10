@@ -3,7 +3,7 @@
 -- @icon timer
 -- @desc Today's time in one app, beside its daily average this week, over a line of the week: a widget
 -- @author Kolahal
--- @version 1.0
+-- @version 1.1
 -- @widget stat 2x1
 -- @every 1h
 -- @uses usage
@@ -130,7 +130,7 @@ if today == nil then
       tap = { args = "days", page = "log", label = "Show what to do" } }
   end
   if logging then
-    log("App time needs usage access", "Run allow usage, and turn on \"Your app usage\" on this script's sheet")
+    log("App time needs usage access", "Run allow usage, and turn on \"Your app usage\" on this plugin's sheet")
   end
   return
 end
@@ -144,8 +144,8 @@ if wanted == "" then
       tap = { args = "days", page = "log", label = "Show how to set the app" } }
   end
   if logging then
-    log("No app chosen", "Set it in the card's settings, under This card\nOr run script set app-time app YouTube",
-      { copy = "script set app-time app YouTube" })
+    log("No app chosen", "Set it in the card's settings, under This card\nOr run plugin set app-time app YouTube",
+      { copy = "plugin set app-time app YouTube" })
   end
   return
 end

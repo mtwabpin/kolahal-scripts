@@ -3,7 +3,7 @@
 -- @icon apps
 -- @desc The apps you haven't opened for a month, to tidy up: a widget
 -- @author Kolahal
--- @version 1.1
+-- @version 1.2
 -- @widget list 4x2
 -- @uses usage
 -- @option days 30 How long an app is not opened to count, in days (7 to 365)
@@ -26,7 +26,7 @@ if apps == nil then
     widget.show{ icon = "moon", items = {}, empty = "Needs usage access", tap = { args = "list", page = "log", label = "Show what to do" } }
   end
   if started == nil or (args or {})[1] == "list" then
-    log("Unused apps needs usage access", "Run allow usage, and turn on \"Your app usage\" on this script's sheet")
+    log("Unused apps needs usage access", "Run allow usage, and turn on \"Your app usage\" on this plugin's sheet")
   end
   return
 end

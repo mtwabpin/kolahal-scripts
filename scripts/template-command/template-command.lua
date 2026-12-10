@@ -1,7 +1,7 @@
 -- @title Template: command
 -- @desc A starting point for a command you type: reads its words, logs lines that do something when tapped
 -- @author Kolahal
--- @version 1.3
+-- @version 1.4
 -- @command
 -- @usage [name]
 -- @tags template
@@ -9,7 +9,7 @@
 -- @connects mtwabpin.github.io
 --
 -- A starting point for a command of your own. Try `template-command`, then `template-command Ada`.
--- Edit this one, or start your own with `script new <name> --cmd` and copy what you need from here.
+-- Edit this one, or start your own with `plugin new <name> --cmd` and copy what you need from here.
 -- template-command-js does the same in JavaScript.
 --
 -- The @command line makes the file's name a command you type. The @usage line says what may follow
@@ -33,5 +33,5 @@ log("The scripting guide", fmt.color("muted", "mtwabpin.github.io/kolahal"), {
   url = "https://mtwabpin.github.io/kolahal/scripting/overview/",
 })
 
--- Whatever the script returns is printed as its result line (a table prints as JSON).
+-- Whatever the plugin returns is printed as its result line (a table prints as JSON).
 return os.date("It's %H:%M")

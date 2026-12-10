@@ -1,7 +1,7 @@
 // @title Claude
 // @desc Ask Claude a question with your own Anthropic API key: claude <question>
 // @author Kolahal
-// @version 1.0
+// @version 1.1
 // @command
 // @usage <question>
 // @secret ANTHROPIC_API_KEY api.anthropic.com An Anthropic API key: platform.claude.com → API keys
@@ -40,7 +40,7 @@ if (!question) return log(fmt.color("muted", "Usage: claude <question>"), `Model
 
 const key = secrets.get("ANTHROPIC_API_KEY");
 if (!key) {
-  const set = "script secret claude ANTHROPIC_API_KEY";
+  const set = "plugin secret claude ANTHROPIC_API_KEY";
   return fail("No Anthropic API key", ["Get one at platform.claude.com → API keys", `Then: ${set}`], set);
 }
 
@@ -63,7 +63,7 @@ try {
   r = await http.request({ url: "https://api.anthropic.com/v1/messages", method: "POST", body, headers, timeout: 60 });
 } catch (e) {
   if (/time.?out/i.test(String(e.message || e))) {
-    const faster = "script set claude model claude-haiku-5-5";
+    const faster = "plugin set claude model claude-haiku-5-5";
     // Already that model: only the first hint.
     if (faster.endsWith(` ${model}`)) return fail(`${NAME} took too long to answer`, ["Ask for a shorter answer"]);
     return fail(`${NAME} took too long to answer`, ["Ask for a shorter answer", `Or a faster model: ${faster}`], faster);
@@ -78,7 +78,7 @@ if (!r.ok) {
   const type = (json && json.error && json.error.type) || "";
   const message = (json && json.error && json.error.message) || "";
   if (r.status === 401 || r.status === 403 || type === "authentication_error" || type === "permission_error") {
-    const set = "script secret claude ANTHROPIC_API_KEY";
+    const set = "plugin secret claude ANTHROPIC_API_KEY";
     return fail("Anthropic didn't accept the API key", [`Set it again: ${set}`], set);
   }
   // A monthly spend limit is a 429 too, and waiting doesn't lift it.
@@ -87,7 +87,7 @@ if (!r.ok) {
   }
   if (r.status === 429) return fail(`Too many questions to ${NAME} for now`, ["Try again in a moment"]);
   if (r.status === 404 || type === "not_found_error") {
-    return fail(`${NAME} has no model called ${model}`, ["Choose another: script set claude model <model>"], "script set claude model ");
+    return fail(`${NAME} has no model called ${model}`, ["Choose another: plugin set claude model <model>"], "plugin set claude model ");
   }
   if (r.status >= 500) return fail(`${NAME} is busy`, ["Try again in a moment"]);
   return fail(`${NAME} answered with an error (HTTP ${r.status})`, message ? [message.slice(0, 300)] : []);

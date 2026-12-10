@@ -2,7 +2,7 @@
 -- @icon calendar
 -- @desc The next public holidays of a country: holidays [code], without one its country option
 -- @author Kolahal
--- @version 1.3
+-- @version 1.4
 -- @command
 -- @usage [<country code>]
 -- @at 07:00
@@ -29,7 +29,7 @@ local line = trim(argline or "")
 -- The default country was saved with --default before it was an option.
 local saved = line:match("^%-%-default%s+(%S+)$")
 if saved then
-  return log(fmt.color("muted", "The default country is an option now: script set holidays country " .. saved:upper()))
+  return log(fmt.color("muted", "The default country is an option now: plugin set holidays country " .. saved:upper()))
 end
 
 local code = line
@@ -38,7 +38,7 @@ if code == "" then code = trim(options.country or "") end
 if code == "" then code = store.get("country") or "" end
 code = code:upper()
 if not code:match("^%a%a$") then
-  return log(fmt.color("muted", "Usage: holidays <country code>, or script set holidays country <code> to keep one"), "Two letters, as in US, GB, DE or FR")
+  return log(fmt.color("muted", "Usage: holidays <country code>, or plugin set holidays country <code> to keep one"), "Two letters, as in US, GB, DE or FR")
 end
 
 local ok, r = pcall(http.get, "https://date.nager.at/api/v3/NextPublicHolidays/" .. code)

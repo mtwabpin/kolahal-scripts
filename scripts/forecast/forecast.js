@@ -5,7 +5,7 @@
 // @title 3-day forecast
 // @icon partly_cloudy_day
 // @author Kolahal
-// @version 1.2
+// @version 1.3
 // @requires 0.5.16
 // @widget list 2x2
 // @at 07:00
@@ -36,7 +36,7 @@ const line = (argline || "").trim();
 // The default city was saved with --default before it was an option.
 const setDefault = line.match(/^--default\s+(.+)$/);
 if (setDefault) {
-  return log(fmt.color("muted", `The default city is an option now: script set forecast city ${setDefault[1].trim()}`));
+  return log(fmt.color("muted", `The default city is an option now: plugin set forecast city ${setDefault[1].trim()}`));
 }
 
 // A city saved with --default still counts until the option is set.

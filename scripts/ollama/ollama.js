@@ -1,7 +1,7 @@
 // @title Ollama
 // @desc Ask a model on your own Ollama server a question: ollama <question>
 // @author Kolahal
-// @version 1.0
+// @version 1.1
 // @command
 // @usage <question>
 // @option url http://localhost:11434 Your Ollama server's address
@@ -36,7 +36,7 @@ const base = (options.url || "").trim().replace(/\/+$/, "") || "http://localhost
 let model = (options.model || "").trim();
 if (!question) return log(fmt.color("muted", "Usage: ollama <question>"), `Server: ${base}\nModel: ${model || "the first one it has"}`);
 if (!/^https?:\/\/[^\s/?#]+(\/[^\s?#]*)?$/.test(base)) {
-  return fail(`${base} isn't a server's address`, ["Set one such as: script set ollama url http://localhost:11434"], "script set ollama url http://localhost:11434");
+  return fail(`${base} isn't a server's address`, ["Set one such as: plugin set ollama url http://localhost:11434"], "plugin set ollama url http://localhost:11434");
 }
 
 // A failed request: a timeout, or no server there.
@@ -44,7 +44,7 @@ function unreachable(e) {
   if (/time.?out/i.test(String(e.message || e))) {
     return fail(`${model || NAME} took too long to answer`, ["Ask for a shorter answer", "Or try a smaller model"]);
   }
-  return fail(`Couldn't reach Ollama at ${base}`, ["Check that it runs there and listens beyond its own computer", "Or set its address: script set ollama url <address>"], "script set ollama url ");
+  return fail(`Couldn't reach Ollama at ${base}`, ["Check that it runs there and listens beyond its own computer", "Or set its address: plugin set ollama url <address>"], "plugin set ollama url ");
 }
 
 // No model set: the first one the server has.
@@ -85,7 +85,7 @@ try { json = JSON.parse(r.body); } catch (e) { /* an error page: the status says
 if (!r.ok || (json && json.error)) {
   const message = String((json && json.error) || "");
   if (r.status === 404 || /not found/i.test(message)) {
-    return fail(`Ollama has no model called ${model}`, [`Get it on the server: ollama pull ${model}`, "Or choose another: script set ollama model <model>"], `ollama pull ${model}`);
+    return fail(`Ollama has no model called ${model}`, [`Get it on the server: ollama pull ${model}`, "Or choose another: plugin set ollama model <model>"], `ollama pull ${model}`);
   }
   return fail(`Ollama answered with an error (HTTP ${r.status})`, message ? [message.slice(0, 300)] : []);
 }

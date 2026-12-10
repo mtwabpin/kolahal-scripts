@@ -1,13 +1,13 @@
 // @title Template: widget with forms (JavaScript)
 // @desc A starting point for a widget that asks for values, in JavaScript: a list with a + that adds a row, and Remove on a long-press
 // @author Kolahal
-// @version 1.0
+// @version 1.1
 // @widget list 4x2
 // @tags template, widget, javascript, form
 // @requires 0.5.33
 //
 // The JavaScript version of template-widget-form.
-// A tap on the + opens a sheet that Kolahal draws from the form below. Save runs this script
+// A tap on the + opens a sheet that Kolahal draws from the form below. Save runs this plugin
 // again with the action's args ("add"), and the values in event.values, by field name.
 // A long-press on a row shows its menu: Remove asks first, as its form has no fields.
 // The rows stay in store, one to a line. Nothing leaves the phone.

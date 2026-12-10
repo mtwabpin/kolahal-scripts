@@ -1,7 +1,7 @@
 // @title GPT
 // @desc Ask OpenAI's GPT a question with your own OpenAI API key: gpt <question>
 // @author Kolahal
-// @version 1.0
+// @version 1.1
 // @command
 // @usage <question>
 // @secret OPENAI_API_KEY api.openai.com An OpenAI API key: platform.openai.com → API keys
@@ -37,7 +37,7 @@ if (!question) return log(fmt.color("muted", "Usage: gpt <question>"), `Model: $
 
 const key = secrets.get("OPENAI_API_KEY");
 if (!key) {
-  const set = "script secret gpt OPENAI_API_KEY";
+  const set = "plugin secret gpt OPENAI_API_KEY";
   return fail("No OpenAI API key", ["Get one at platform.openai.com → API keys", `Then: ${set}`], set);
 }
 
@@ -65,7 +65,7 @@ try {
   });
 } catch (e) {
   if (/time.?out/i.test(String(e.message || e))) {
-    const faster = "script set gpt model gpt-6-luna";
+    const faster = "plugin set gpt model gpt-6-luna";
     // Already that model: only the first hint.
     if (faster.endsWith(` ${model}`)) return fail(`${NAME} took too long to answer`, ["Ask for a shorter answer"]);
     return fail(`${NAME} took too long to answer`, ["Ask for a shorter answer", `Or a faster model: ${faster}`], faster);
@@ -80,7 +80,7 @@ if (!r.ok) {
   const error = (json && json.error) || {};
   const code = error.code || "";
   if (r.status === 401 || code === "invalid_api_key") {
-    const set = "script secret gpt OPENAI_API_KEY";
+    const set = "plugin secret gpt OPENAI_API_KEY";
     return fail("OpenAI didn't accept the API key", [`Set it again: ${set}`], set);
   }
   // No credit, or a spending limit reached: waiting doesn't help.
@@ -89,7 +89,7 @@ if (!r.ok) {
   }
   if (r.status === 429) return fail(`Too many questions to ${NAME} for now`, ["Try again in a moment"]);
   if (r.status === 404 || code === "model_not_found") {
-    return fail(`${NAME} has no model called ${model}`, ["Choose another: script set gpt model <model>"], "script set gpt model ");
+    return fail(`${NAME} has no model called ${model}`, ["Choose another: plugin set gpt model <model>"], "plugin set gpt model ");
   }
   if (r.status >= 500) return fail(`${NAME} is busy`, ["Try again in a moment"]);
   return fail(`${NAME} answered with an error (HTTP ${r.status})`, error.message ? [String(error.message).slice(0, 300)] : []);

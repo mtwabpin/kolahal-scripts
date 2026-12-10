@@ -1,7 +1,7 @@
 -- @title Template: fetch
 -- @desc A starting point for a command that fetches JSON from the web and logs a line you can tap
 -- @author Kolahal
--- @version 1.0
+-- @version 1.1
 -- @command
 -- @usage [topic]
 -- @tags template
@@ -14,7 +14,7 @@
 -- The Lua version of template-js. It looks up a Wikipedia article's summary. Try `template-fetch`,
 -- then `template-fetch Lua (programming language)`. Talks to: en.wikipedia.org.
 --
--- In Lua, http.get waits for the answer and returns it: no await. `return` stops the script early.
+-- In Lua, http.get waits for the answer and returns it: no await. `return` stops the plugin early.
 
 -- Lua has no URL encoder built in: this one keeps letters, digits and - _ . ~, and escapes the rest.
 local function urlencode(s)

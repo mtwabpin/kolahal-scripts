@@ -3,7 +3,7 @@
 -- @icon hourglass_bottom
 -- @desc Today's screen time, over a bar for each of the last 7 days: a widget
 -- @author Kolahal
--- @version 1.4
+-- @version 1.5
 -- @widget chart 2x2
 -- @uses usage
 -- @tags screen time, usage, chart
@@ -41,7 +41,7 @@ if today == nil or days == nil then
       tap = { args = "today", page = "log", label = "Show what to do" } }
   end
   if started == nil or (args or {})[1] == "today" then
-    log("Screen time needs usage access", "Run allow usage, and turn on \"Your app usage\" on this script's sheet")
+    log("Screen time needs usage access", "Run allow usage, and turn on \"Your app usage\" on this plugin's sheet")
   end
   return
 end

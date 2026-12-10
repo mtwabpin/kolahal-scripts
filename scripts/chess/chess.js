@@ -2,7 +2,7 @@
 // @icon chess_knight
 // @desc Live chess from Lichess broadcasts: the event option's game as its status line, to pin at the top of home; chess games lists the rounds
 // @author Kolahal
-// @version 2.1
+// @version 2.2
 // @command
 // @usage [now|games|board|live|<player>]
 // @widget versus 4x1
@@ -362,7 +362,7 @@ async function showLive() {
   const on = (top.active || []).filter((b) => b.round && b.round.ongoing);
   if (!on.length) return show(fmt.color("muted", "No broadcasts on Lichess now"));
   const rows = on.map((b) => [cut(b.tour.name, 24), b.round.name]);
-  show(`${on.length} broadcasts on`, `${fmt.table(rows)}\n'script set chess event <words>' follows one`);
+  show(`${on.length} broadcasts on`, `${fmt.table(rows)}\n'plugin set chess event <words>' follows one`);
 }
 
 // The event's rounds: in a match each game's players and result, from the event's PGN (one

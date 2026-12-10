@@ -2,7 +2,7 @@
 // @icon ball
 // @desc Live football scores from one league: the team option's live match as its status line, to pin at the top of home; football live lists them all
 // @author Kolahal
-// @version 2.1
+// @version 2.2
 // @command
 // @usage [live|<team>]
 // @widget versus 4x1
@@ -293,7 +293,7 @@ try {
 
 if (words.toLowerCase() === "live") {
   const live = all.filter((e) => state(e) === "in");
-  if (!live.length) return show(fmt.color("muted", `No live matches in ${league}`), "script set football league <code> picks another league");
+  if (!live.length) return show(fmt.color("muted", `No live matches in ${league}`), "plugin set football league <code> picks another league");
   if (typeof fmt.table !== "function") return logs(live.map(line));
   // One row a match: home, the score, away and the clock. Tables need Kolahal 0.4.16; an older one
   // gets the lines above.

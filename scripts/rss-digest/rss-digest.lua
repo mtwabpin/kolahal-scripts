@@ -2,7 +2,7 @@
 -- @icon feed
 -- @desc New items from several feeds in one run, each line named after its feed
 -- @author Kolahal
--- @version 1.5
+-- @version 1.6
 -- @requires 0.4.7
 -- @every 1h
 -- @notify
@@ -33,7 +33,7 @@ end
 local PER_FEED = math.max(1, math.floor(tonumber(options.per_feed) or 5))
 
 if #FEEDS == 0 then
-  return log(fmt.color("muted", "No feeds: script set rss-digest feeds <addresses>"))
+  return log(fmt.color("muted", "No feeds: plugin set rss-digest feeds <addresses>"))
 end
 
 local total, first = 0, nil

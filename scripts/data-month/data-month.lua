@@ -3,7 +3,7 @@
 -- @icon data_usage
 -- @desc Mobile data since your plan's day, as a bar toward your plan: a widget
 -- @author Kolahal
--- @version 1.2
+-- @version 1.3
 -- @widget progress 2x1
 -- @uses usage
 -- @tags data, usage, progress
@@ -33,7 +33,7 @@ if month == nil then
       label = "Needs usage access", tap = tap }
   end
   if started == nil or (args or {})[1] == "month" then
-    log("Data this month needs usage access", "Run allow usage, and turn on \"Your app usage\" on this script's sheet")
+    log("Data this month needs usage access", "Run allow usage, and turn on \"Your app usage\" on this plugin's sheet")
   end
   return
 end

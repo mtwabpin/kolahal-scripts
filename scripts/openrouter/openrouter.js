@@ -1,7 +1,7 @@
 // @title OpenRouter
 // @desc Ask any of OpenRouter's models a question with your own OpenRouter API key: openrouter <question>
 // @author Kolahal
-// @version 1.0
+// @version 1.1
 // @command
 // @usage <question>
 // @secret OPENROUTER_API_KEY openrouter.ai An OpenRouter API key: openrouter.ai → Keys
@@ -38,7 +38,7 @@ if (!question) return log(fmt.color("muted", "Usage: openrouter <question>"), `M
 
 const key = secrets.get("OPENROUTER_API_KEY");
 if (!key) {
-  const set = "script secret openrouter OPENROUTER_API_KEY";
+  const set = "plugin secret openrouter OPENROUTER_API_KEY";
   return fail("No OpenRouter API key", ["Get one at openrouter.ai → Keys", `Then: ${set}`], set);
 }
 
@@ -65,7 +65,7 @@ try {
   });
 } catch (e) {
   if (/time.?out/i.test(String(e.message || e))) {
-    const faster = "script set openrouter model openai/gpt-6-luna";
+    const faster = "plugin set openrouter model openai/gpt-6-luna";
     // Already that model: only the first hint.
     if (faster.endsWith(` ${model}`)) return fail(`${model} took too long to answer`, ["Ask for a shorter answer"]);
     return fail(`${model} took too long to answer`, ["Ask for a shorter answer", `Or a faster model: ${faster}`], faster);
@@ -82,7 +82,7 @@ if (!r.ok || error) {
   const status = r.ok ? Number(error.code) || 0 : r.status;
   const message = String((error && error.message) || "");
   if (status === 401) {
-    const set = "script secret openrouter OPENROUTER_API_KEY";
+    const set = "plugin secret openrouter OPENROUTER_API_KEY";
     return fail("OpenRouter didn't accept the API key", [`Set it again: ${set}`], set);
   }
   if (status === 402) return fail("The OpenRouter account has no credit left", ["Add some at openrouter.ai, then try again"]);
@@ -90,7 +90,7 @@ if (!r.ok || error) {
   if (status === 403) return fail(`${model} declined to answer this`, message ? [message.slice(0, 300)] : []);
   if (status === 429) return fail(`Too many questions to ${model} for now`, ["Try again in a moment, or choose another model"]);
   if (status === 404 || /not a valid model|no endpoints found/i.test(message)) {
-    return fail(`${NAME} has no model called ${model}`, ["Choose another: script set openrouter model <model>"], "script set openrouter model ");
+    return fail(`${NAME} has no model called ${model}`, ["Choose another: plugin set openrouter model <model>"], "plugin set openrouter model ");
   }
   if (status >= 500) return fail(`${model} is busy`, ["Try again in a moment, or choose another model"]);
   return fail(`${NAME} answered with an error (HTTP ${status})`, message ? [message.slice(0, 300)] : []);

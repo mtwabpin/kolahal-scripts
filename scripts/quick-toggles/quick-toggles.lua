@@ -3,7 +3,7 @@
 -- @icon toggle_on
 -- @desc Switches for Do Not Disturb and the work profile: a widget
 -- @author Kolahal
--- @version 1.1
+-- @version 1.2
 -- @widget toggles 4x1
 -- @uses dnd, work
 -- @tags dnd, do not disturb, work profile, switches
@@ -27,7 +27,7 @@ local started = event and event.name
 -- The switch that was tapped: "dnd" or "work". Nothing in any other run.
 local word = (args or {})[1]
 if word ~= nil and word ~= "dnd" and word ~= "work" then
-  return log(fmt.color("muted", "Usage: script run quick-toggles [dnd|work]"))
+  return log(fmt.color("muted", "Usage: plugin run quick-toggles [dnd|work]"))
 end
 
 local function dndOn() return (device.dnd() or "off") ~= "off" end
