@@ -3,7 +3,7 @@
 -- @icon lock_clock
 -- @desc When you unlock the phone: today hour by hour, each day's first unlock, or today's longest stretch without one: a widget. Its page shows all three, with 30 days of first unlocks
 -- @author Kolahal
--- @version 1.3
+-- @version 1.4
 -- @widget chart 2x2
 -- @page today
 -- @on unlock
@@ -35,7 +35,7 @@
 --
 -- It runs at each unlock and keeps the times in its own store: today's unlocks, and the first
 -- unlock of each of the last 30 days. Android tells of an unlock at most once in 30 seconds, and
--- the times from before the script was switched on can't be read, so the log starts then: until
+-- the times from before the plugin was switched on can't be read, so the log starts then: until
 -- it has a day or a week, the cards say since when they count. The count of today's unlocks is
 -- the one the unlocks command shows. It needs no access.
 
@@ -74,7 +74,7 @@ local function duration(seconds)
   return minutes .. "m"
 end
 
--- When the log began: the first run of this script. Unlocks from before it are not in the log.
+-- When the log began: the first run of this plugin. Unlocks from before it are not in the log.
 local start = tonumber(store.get("start"))
 if not start then
   start = now
@@ -155,11 +155,11 @@ for back = DAYS - 1, 0, -1 do
 end
 local average = #points > 0 and sum / #points or nil
 
--- The view a card shows: its own option on a further card, the script's on the first one.
+-- The view a card shows: its own option on a further card, the plugin's on the first one.
 local view = options.view
 if view ~= "first" and view ~= "longest" then view = "hours" end
 
--- A tap on any card runs this script with "today" and opens the page.
+-- A tap on any card runs this plugin with "today" and opens the page.
 local tap = { args = "today", page = "plugin", label = "Show today's unlocks" }
 
 local function showHours()
