@@ -1,14 +1,15 @@
 // @title Live chess
 // @icon chess_knight
-// @desc Live chess from Lichess broadcasts: the event option's game as its status line, to pin at the top of home; chess games lists the rounds
+// @desc Live chess from Lichess broadcasts: the event option's game as its status line, to pin at the top of home; chess games lists the rounds, chess round opens a page of every board
 // @author Kolahal
-// @version 2.2
+// @version 2.3
 // @command
-// @usage [now|games|board|live|<player>]
+// @usage [now|games|board|live|<player>|round [<round id>] [<player>]]
 // @widget versus 4x1
+// @page round
 // @every 15m
 // @tags sport, chess, live
-// @requires 0.5.23
+// @requires 0.5.38
 // @option event top The broadcast it follows: top, the highest-ranked one on now, or words from its name, such as "world championship"
 // @option player any The player whose game it follows, such as Gukesh; any: the first board on
 // @option refresh 60 Seconds between updates while home shows the game (30 at the fastest)
@@ -37,7 +38,16 @@
 // player's clock, and a dot is by the player to move, whose clock counts down on the phone between
 // updates. In a match each row also has the player's match score. Once the game ends, each row has
 // its result (1, 0 or ½), or in a match the match score. While the page shows it, it is fetched again
-// every refresh seconds. A tap shows the game in the log.
+// every refresh seconds. A tap opens its page.
+//
+// Its page (a tap on the card, gui chess, or chess round) shows a round of the event: the followed
+// game large, as on the card, with its last move; every board of the round, each with its result
+// or "live", a tap putting that game on top; and the event's name with when the next round starts,
+// in the phone's time. Its buttons go to the round before and after, and Refresh fetches the round
+// again. Each asks Lichess for the round once, and for the game on top as chess now does; nothing
+// runs on a timer. `chess round <round id> <player>` opens it at a round and a player. Pages are in
+// Lab (Plugin pages on Settings' Lab page); without them, and in the TTY style, the tap shows the
+// game in the log as before.
 
 const API = "https://lichess.org";
 const RESULT_HOURS = 2;
@@ -213,8 +223,8 @@ function when(ms) {
   return d.toDateString() === new Date().toDateString() ? `today ${hm}` : `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]} ${hm}`;
 }
 
-// A tap on its widget shows the game in the log.
-const TAP = { args: "now", page: "log", label: "The game" };
+// A tap on its widget opens its page of the round. Without pages, it shows the game in the log.
+const TAP = { args: "round", page: "plugin", label: "The round" };
 
 // A player's mark on the card: the initials, the given name's first ("Carlsen, Magnus" is MC, "Lopez
 // Rayo, Sergio" SL); a name without a comma, its first and last words' ("Gukesh D" is GD). Two
@@ -349,9 +359,14 @@ if (!words) {
   return;
 }
 
-// A typed command shows "Fetching games…" at once, which turns into the answer in place.
-const pending = log(fmt.color("muted", "Fetching games…"));
-const show = (...a) => pending.set(...a);
+// What started this run: a tap or a menu ("action"), a page's button or row ("page"), or you (nil).
+const started = event && event.name;
+const forRound = /^round\b/i.test(words);
+
+// A typed command shows "Fetching games…" at once, which turns into the answer in place. The page's
+// runs log nothing first: where no page opens, their answer is a line of its own.
+const pending = forRound ? null : log(fmt.color("muted", "Fetching games…"));
+const show = (...a) => (pending ? pending.set(...a) : log(...a));
 const noEvent = () => show(fmt.color("muted", followsTop ? "No broadcasts on Lichess now" : `No broadcast matches ${want}`), "'chess live' lists those on now", { copy: "chess live" });
 const cut = (s, n) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -423,7 +438,83 @@ function showOne(at, board) {
   show(`${head} ${pair(g)}: ${state(g)}`, body.filter(Boolean).join("\n"), url);
 }
 
+// The page of a round: the game on top as a versus card, as the widget draws it; the round's boards,
+// 12 to a list, each with its result or "live" (live ones in the accent color), a tap putting that
+// game on top; the event's name and when the next round starts. Buttons: the round before, Refresh
+// and the round after. [roundId] and [who] (a game's id or words from a player's name) come from
+// the page's args; without them, the round on now, else the last played, and the followed game,
+// else the player option's. Where no page opens, the game on top goes in the log as chess now shows
+// it.
+async function showRound(roundId, who) {
+  const t = await findEvent();
+  if (!t) return noEvent();
+  const rounds = t.rounds || [];
+  // Words that are no round id are a player: chess round Gukesh.
+  if (roundId && !rounds.some((x) => x.id === roundId)) [roundId, who] = ["", [roundId, who].filter(Boolean).join(" ")];
+  const r = rounds.find((x) => x.id === roundId) || liveRound(t) || lastRound(t) || nextRound(t) || rounds[0];
+  if (!r) return show(fmt.color("muted", "No rounds yet"), t.tour.name);
+  const data = (await get(`/api/broadcast/-/-/${r.id}`, true)) || {};
+  const games = data.games || [];
+  const mine = game && game.round === r.id && games.find((x) => x.id === game.game);
+  const found = (who && (games.find((x) => x.id === who) || pick(games, who))) || mine || pick(games, player) || games[0];
+  // A round not begun has its pairings only: no game to fetch.
+  const begun = r.ongoing || r.finished;
+  let at = null;
+  if (found && begun) {
+    const one = { for: following, event: t.tour.name, name: (data.round && data.round.name) || r.name, round: r.id, game: found.id, counted: found.status !== "*" };
+    if (isMatch(t.tour)) {
+      one.score = {};
+      for (const p of (await get(`/broadcast/${t.tour.id}/players`, true)) || []) one.score[p.name] = p.score || 0;
+    }
+    const g = await load(r.id, found.id, data);
+    if (g) at = { t, game: one, g };
+  }
+  const cards = [];
+  if (at && begun) {
+    const d = card(at.g, at.game);
+    delete d.tap;
+    delete d.refresh;
+    delete d.staleAfter;
+    cards.push({ ...d, size: "4x2" });
+  }
+  const rows = games.slice(0, 24).map((x) => {
+    const on = begun && live(x);
+    const row = {
+      title: `${short(side(x, 0))} – ${short(side(x, 1))}`,
+      tap: { args: `round ${r.id} ${x.id}`, label: "Show this game" },
+    };
+    if (on) row.color = "accent";
+    const result = on ? "live" : begun && x.status !== "*" ? x.status.replace("1/2-1/2", "½–½").replace("-", "–") : "";
+    if (result) row.trailing = result;
+    return row;
+  });
+  for (let i = 0; i < rows.length || i === 0; i += 12) {
+    cards.push({ kind: "list", size: "4x4", items: rows.slice(i, i + 12), empty: "No boards yet" });
+  }
+  const next = nextRound(t);
+  cards.push({ kind: "text", size: "4x1", text: t.tour.name, caption: (next ? `${next.name} starts ${when(next.startsAt)}` : "No more rounds").slice(0, 60) });
+  const i = rounds.indexOf(r);
+  const buttons = [];
+  if (i > 0) buttons.push({ label: "Previous", icon: "chevron_left", args: `round ${rounds[i - 1].id}` });
+  buttons.push({ label: "Refresh", icon: "refresh", args: `round ${r.id} ${found ? found.id : ""}`.trim() });
+  if (i >= 0 && i < rounds.length - 1) buttons.push({ label: "Next", icon: "chevron_right", args: `round ${rounds[i + 1].id}` });
+  const stage = r.ongoing ? "on now" : r.finished ? "finished" : `starts ${when(r.startsAt)}`;
+  const shown = (started == null || started === "action" || started === "page") && page.show({
+    title: "Chess",
+    subtitle: `${r.name}, ${stage}`.slice(0, 80),
+    cards,
+    buttons,
+  });
+  if (shown) return;
+  if (!at || !begun) return show(`${r.name} ${stage}`, t.tour.name);
+  showOne(at);
+}
+
 try {
+  if (forRound) {
+    const [, roundId = "", ...rest] = words.split(/\s+/);
+    return await showRound(roundId, rest.join(" "));
+  }
   const asked = words.toLowerCase();
   if (asked === "live") return await showLive();
   if (asked === "games") return await showRounds();
