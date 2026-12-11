@@ -250,6 +250,69 @@ log(limit === null ? "No limit" : \`\${limit - device.unlocks()} left\`);
     ],
   },
   {
+    about: 'A page, a tap that opens it, and a chart\'s zones and last in a script for an older Kolahal, which has no pages',
+    name: 'month-dots',
+    lang: 'lua',
+    code: `-- @title Month of dots
+-- @desc The days of this month you walked, as dots
+-- @author Kolahal
+-- @version 1.0
+-- @requires 0.5.33
+-- @widget chart 4x2
+-- @page month
+local card = {
+  kind = "chart", style = "dots", points = { 1, 0, 1, 1 }, last = "2026-12-04",
+  zones = { { from = 0, color = "dim" }, { from = 1, color = "good" } },
+  tap = { args = "month", page = "plugin" },
+}
+if args[1] == "month" and page.show{ title = "This month", cards = { card } } then return end
+widget.show(card)
+`,
+    kolahal: [],
+    library: [
+      '5: It uses a chart\'s zones, a chart\'s last, so it needs \`-- @requires 0.5.38\` or newer',
+      '5: It calls page.show, so it needs \`-- @requires 0.5.38\` or newer',
+      '5: A tap opens its page, so it needs \`-- @requires 0.5.38\` or newer',
+    ],
+  },
+  {
+    about: 'The same in JavaScript with @requires 0.5.38: nothing to say',
+    name: 'month-dots-js',
+    lang: 'js',
+    code: `// @title Month of dots
+// @desc The days of this month you walked, as dots
+// @author Kolahal
+// @version 1.0
+// @requires 0.5.38
+// @widget chart 4x2
+// @page month
+const card = {
+  kind: "chart", style: "dots", points: [1, 0, 1, 1], last: "2026-12-04",
+  zones: [{ from: 0, color: "dim" }, { from: 1, color: "good" }],
+  tap: { args: "month", page: "plugin" },
+};
+if (!(args[0] === "month" && page.show({ title: "This month", cards: [card] }))) widget.show(card);
+`,
+    kolahal: [],
+    library: [],
+  },
+  {
+    about: 'A gauge\'s zones and a variable called last are no chart\'s: nothing to say for an older Kolahal',
+    name: 'battery-gauge',
+    lang: 'lua',
+    code: `-- @title Battery gauge
+-- @desc The battery as a gauge
+-- @author Kolahal
+-- @version 1.0
+-- @requires 0.5.17
+-- @widget progress 2x2
+local last = device.battery().level
+widget.show{ style = "gauge", value = last, max = 100, zones = { { from = 0, color = "error" }, { from = 20, color = "good" } } }
+`,
+    kolahal: [],
+    library: [],
+  },
+  {
     about: 'A form, a menu, a card\'s button and form.error in a script for an older Kolahal: said for the phone too',
     name: 'days',
     lang: 'lua',

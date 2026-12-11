@@ -141,6 +141,10 @@ whole site, a folder for each version branch, as GitHub publishes it.
   `@widget` line names `chart`.
 - `@requires 0.5.28` or newer for a `list` row's `image` or the list's `avatars`: an older Kolahal
   refuses them. The check looks for each in a plugin whose `@widget` line names `list`.
+- `@requires 0.5.38` or newer for a plugin that calls `page.show()` or has a tap with
+  `page = "plugin"`, and for a `chart`'s `zones` or `last`: an older Kolahal has no pages, and
+  refuses the fields. The check looks for `zones` and `last` in a plugin whose `@widget` line names
+  `chart`.
 - No syntax errors, at most 64 KB, and no line longer than 300 characters.
 
 ## What a reviewer looks for

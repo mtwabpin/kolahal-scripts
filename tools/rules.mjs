@@ -143,6 +143,7 @@ const SINCE = {
   listFields: '0.5.28', // the list fields of LIST_FIELDS_NEW
   unlockLimit: '0.5.28', // device.unlockLimit
   forms: '0.5.33', // form.error, and a form, a menu or a card's button in a widget or a log line's actions
+  pages: '0.5.38', // page.show, a tap's page "plugin", and the chart fields of CHART_FIELDS_PAGES
 };
 // Widgets of Kolahal 0.5.17: the versus and sky kinds, a progress widget's gauge, rings and stages, and a
 // stat's scene, each found in the code with its kind or field. A stat's `points` and a ring's `unit` and
@@ -192,6 +193,18 @@ const CHART_FIELDS_NEW = [
 const LIST_FIELDS_NEW = [
   [new RegExp(`${NOT_DECLARED}image["']?\\s*[:=](?!=)`), 'a list row\'s image', ['list']],
   [new RegExp(`${NOT_DECLARED}avatars["']?\\s*[:=](?!=)`), 'a list\'s avatars', ['list']],
+];
+// Plugin pages, Kolahal 0.5.38: page.show, and a tap that opens the plugin's page (`page = "plugin"`). An older
+// Kolahal has no `page`, so the run stops with an error, and it refuses the tap: "page must be 'log'".
+const PAGE_SHOW = /(?<![.\w])page\s*\.\s*show\b/;
+const TAP_PAGE = new RegExp(`${NOT_DECLARED}page["']?\\s*[:=]\\s*["'\`]\\s*plugin\\s*["'\`]`);
+// Widgets of Kolahal 0.5.38 too: a chart's zones (as a gauge's, for dots and bars) and last (the day of the last
+// dot), each found in the code with its field, in a script whose @widget line names chart, as a gauge and a
+// clock have zones of their own and `last` is a common word. An older Kolahal refuses them: "a chart widget has
+// no field 'zones'".
+const CHART_FIELDS_PAGES = [
+  [new RegExp(`${NOT_DECLARED}zones["']?\\s*[:=](?!=)`), 'a chart\'s zones', ['chart']],
+  [new RegExp(`${NOT_DECLARED}last["']?\\s*[:=](?!=)`), 'a chart\'s last', ['chart']],
 ];
 
 // ---- shaders (AGSL, Kolahal 0.5.17 and newer) -----------------------------------------------------------
@@ -632,6 +645,8 @@ function libraryIssues(name, code, lang) {
       if (chart.length) needs(widget.line, `It uses ${chart.join(', ')}`, SINCE.chartFields);
       const list = LIST_FIELDS_NEW.filter(([re, , kinds]) => kinds.includes(k) && re.test(body)).map(([, what]) => what);
       if (list.length) needs(widget.line, `It uses ${list.join(', ')}`, SINCE.listFields);
+      const chartPages = CHART_FIELDS_PAGES.filter(([re, , kinds]) => kinds.includes(k) && re.test(body)).map(([, what]) => what);
+      if (chartPages.length) needs(widget.line, `It uses ${chartPages.join(', ')}`, SINCE.pages);
     }
   }
 
@@ -674,6 +689,10 @@ function libraryIssues(name, code, lang) {
   if (webOpen) needs(webOpen, 'It calls web.open', SINCE.webOpen);
   const unlockLimit = firstHit(/(?<![.\w])device\s*\.\s*unlockLimit\b/);
   if (unlockLimit) needs(unlockLimit, 'It calls device.unlockLimit', SINCE.unlockLimit);
+  const pageShow = firstHit(PAGE_SHOW);
+  if (pageShow) needs(pageShow, 'It calls page.show', SINCE.pages);
+  const tapPage = firstHit(TAP_PAGE);
+  if (tapPage) needs(tapPage, 'A tap opens its page', SINCE.pages);
 
   // The hosts it reaches and the service it names (Kolahal 0.5.36). An older Kolahal ignores these lines.
   const mark = lang === 'lua' ? '--' : '//';
