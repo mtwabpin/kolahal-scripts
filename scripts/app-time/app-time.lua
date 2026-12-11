@@ -1,25 +1,35 @@
--- app-time.lua — today's time in one app, its daily average this week, and a line of the week. No network.
+-- app-time.lua — today's time in one app, its daily average this week, and a line of the week, and a page of any app. No network.
 -- @title App time
 -- @icon timer
--- @desc Today's time in one app, beside its daily average this week, over a line of the week: a widget
+-- @desc Today's time in one app, beside its daily average this week, over a line of the week: a widget. Its page shows an app over Android's weeks and months
 -- @author Kolahal
--- @version 1.1
+-- @version 1.2
 -- @widget stat 2x1
+-- @page app
 -- @every 1h
 -- @uses usage
 -- @option app "" The app: its name as the phone shows it, such as YouTube, or its package name
 -- @tags screen time, usage, app
--- @requires 0.5.32
+-- @requires 0.5.38
 --
 -- Usage:
 --   script set app-time app YouTube     the app the first card follows
 --   script run app-time                 that app's time today and on the days kept
+--   gui app-time                        the page of the first card's app
+--   gui app-time app <package>          the page of any app, such as com.google.android.youtube
 --
 -- Its widget, once you placed it on the widgets page, shows today's time in one app large, the
 -- app's daily average, and how far today is over it once it is, over a line of the app's
 -- time on each of the last 7 days. Set the app in the app option: on a further card, on its
 -- settings page under This card, so each card can follow another app. Until an app is set, the
--- card says how to set it. A tap on the card logs the app's days and turns home to the log.
+-- card says how to set it. A tap on the card opens the app's page.
+--
+-- The page shows the app's time today with its week's average, a line of its time on each day
+-- kept (up to 30), a bar for each of Android's months (its minutes a day), and a row for each of
+-- Android's weeks. Pick an app shows another app: any app, picked from your apps; the card's app
+-- stays as it is. An app that no card follows has no day-by-day line: the page says so. Pages are
+-- in Lab (Plugin pages on Settings' Lab page); without them, and in the TTY style, a tap logs the
+-- app's days and turns home to the log, as a run by hand does.
 --
 -- The name is matched, ignoring case, to the 30 apps used most today (a minute or more), then
 -- to the 5 used most over the weeks Android keeps, by the names the usage command shows. A name
@@ -29,15 +39,16 @@
 -- The daily average is Android's, over its current week (its weeks don't start on a Monday);
 -- until that week has run a day, over the weeks Android keeps. Scripts get no day-by-day time
 -- for one app, so the line is the script's own: it runs each hour and keeps the minutes of each
--- app a card follows, for 7 days. The line starts on the day a card first shows the app.
+-- app a card follows, for 30 days (the card draws the last 7). The line starts on the day a card
+-- first shows the app.
 -- It needs usage access for Kolahal (allow usage) and its own "Your app usage" switch.
 
 -- What started this run: its hourly timer ("every"), the widgets page ("widget"), a tap
--- ("action"), or you (nil).
+-- ("action"), a page's button or form ("page"), or you (nil).
 local started = event and event.name
 
--- The days it keeps and draws: today and the 6 before it.
-local DAYS = 7
+-- The days the card draws: today and the 6 before it. The days kept for the page: 30.
+local DAYS, KEEP = 7, 30
 
 -- The day that was `back` days before today, as "2026-12-04". Noon keeps clear of the hour that a
 -- clock change adds or removes.
@@ -46,6 +57,7 @@ local function noon(back)
   return os.time({ year = now.year, month = now.month, day = now.day - back, hour = 12 })
 end
 local function day(back) return os.date("%Y-%m-%d", noon(back)) end
+local function dayMonth(t) return (os.date("%d %b", t):gsub("^0", "")) end
 
 -- Minutes as people say them: "4h 12m", or "38m".
 local function duration(minutes)
@@ -80,13 +92,13 @@ if dropped then saveFollows() end
 local function daysOf(pkg)
   local days = {}
   for d, m in (store.get("days:" .. pkg) or ""):gmatch("(%d+%-%d+%-%d+)=(%d+)") do
-    if d >= day(DAYS - 1) then days[d] = tonumber(m) end
+    if d >= day(KEEP - 1) then days[d] = tonumber(m) end
   end
   return days
 end
 local function saveDays(pkg, days)
   local kept = {}
-  for back = DAYS - 1, 0, -1 do
+  for back = KEEP - 1, 0, -1 do
     if days[day(back)] then kept[#kept + 1] = day(back) .. "=" .. math.floor(days[day(back)]) end
   end
   store.set("days:" .. pkg, table.concat(kept, " "))
@@ -119,9 +131,10 @@ if started == "every" then
 end
 
 local word = (args or {})[1]
--- A tap on the card, or a run by hand, logs what the card shows.
-local logging = started == nil or (started == "action" and word == "days")
-local tap = { args = "days", page = "log", label = "Show the app's days" }
+-- The page: gui app-time, a tap on the card, or the page's Pick an app.
+local paging = (started == nil or started == "action" or started == "page") and word == "app"
+-- A tap on a card drawn before 1.2 ("days"), or a run by hand, logs what the card shows.
+local logging = (started == nil and not paging) or (started == "action" and word == "days")
 
 -- Nil without usage access or the switch: the card says so, and a tap says what to do.
 if today == nil then
@@ -129,30 +142,16 @@ if today == nil then
     widget.show{ title = "App time", icon = "timer", value = "–", label = "Needs usage access",
       tap = { args = "days", page = "log", label = "Show what to do" } }
   end
-  if logging then
+  if logging or paging then
     log("App time needs usage access", "Run allow usage, and turn on \"Your app usage\" on this plugin's sheet")
   end
   return
 end
 
--- The app the card follows: its own option on a further card, the script's on the first one.
-local wanted = (options.app or ""):gsub("^%s+", ""):gsub("%s+$", "")
-
-if wanted == "" then
-  if widget then
-    widget.show{ title = "App time", icon = "timer", value = "–", label = "Choose the app in the card's settings",
-      tap = { args = "days", page = "log", label = "Show how to set the app" } }
-  end
-  if logging then
-    log("No app chosen", "Set it in the card's settings, under This card\nOr run plugin set app-time app YouTube",
-      { copy = "plugin set app-time app YouTube" })
-  end
-  return
-end
-
--- The app's package and its name: from today's apps, the apps followed before, or the week's top
--- apps. Nil when no app by that name has been used.
-local function find()
+-- The app named `wanted` (a name or a package): from today's apps, the apps followed before, or the
+-- week's top apps, and with `wide` (for the page's name of an app) the months' too. Its package and
+-- its name, or nil and the name when no app by that name has been used.
+local function find(wanted, wide)
   local lower = wanted:lower()
   for _, a in ipairs(today.apps) do
     if a.app:lower() == lower or a.pkg == wanted then return a.pkg, a.app end
@@ -160,84 +159,221 @@ local function find()
   for pkg, f in pairs(follows) do
     if f.name:lower() == lower or pkg == wanted then return pkg, f.name end
   end
-  local week = usage.summary("week")
-  for _, a in ipairs((week and week.top) or {}) do
-    if a.app:lower() == lower or a.pkg == wanted then return a.pkg, a.app end
+  for _, period in ipairs(wide and { "week", "month" } or { "week" }) do
+    local s = usage.summary(period)
+    for _, a in ipairs((s and s.top) or {}) do
+      if a.app:lower() == lower or a.pkg == wanted then return a.pkg, a.app end
+    end
   end
   -- A package name: words of letters and digits joined by dots, no spaces.
   if wanted:match("^[%a_][%w_]*%.[%w_.]*[%w_]$") then return wanted, wanted end
   return nil, wanted
 end
 
-local pkg, name = find()
-
-if not pkg then
-  if widget then
-    widget.show{ title = name, icon = "timer", value = "–", label = name .. " not used today",
-      tap = { args = "days", page = "log", label = "Show what to do" } }
+-- The daily average of an app: Android's current week once it has run a day, else the weeks
+-- Android keeps. Its words, and the week's summary.
+local function averageOf(pkg)
+  local average, averageLabel = nil, "Week average"
+  local summary = usage.summary("week", pkg)
+  if summary then
+    for _, row in ipairs(summary.rows or {}) do
+      if row.current then average = row.perDay end
+    end
+    if average == nil and summary.perDay then average, averageLabel = summary.perDay, "Daily average" end
   end
-  if logging then
-    log("No app named " .. name .. " used today",
-      "The name is matched to the apps used a minute or more today\n" ..
-      "A package name works too, such as com.google.android.youtube")
-  end
-  return
-end
-
--- Today's minutes, kept for the line, and the app followed for the hourly timer.
-local minutes = minutesOf(pkg)
-local days = daysOf(pkg)
-days[day(0)] = minutes
-saveDays(pkg, days)
-if not follows[pkg] or follows[pkg].day ~= day(0) or follows[pkg].name ~= name then
-  follows[pkg] = { day = day(0), name = name:gsub("[\t\n]", " ") }
-  saveFollows()
-end
-
--- The daily average: Android's current week once it has run a day, else the weeks Android keeps.
-local average, averageLabel = nil, "Week average"
-local summary = usage.summary("week", pkg)
-if summary then
-  for _, row in ipairs(summary.rows or {}) do
-    if row.current then average = row.perDay end
-  end
-  if average == nil and summary.perDay then average, averageLabel = summary.perDay, "Daily average" end
-end
-
--- The line behind the value: the kept days, the oldest first. Two days at least make a line.
-local points, rows = {}, {}
-for back = DAYS - 1, 0, -1 do
-  local m = days[day(back)]
-  if m then
-    points[#points + 1] = m
-    rows[#rows + 1] = { back == 0 and "Today" or os.date("%a", noon(back)), m, duration(m) }
-  end
+  return average, averageLabel, summary
 end
 
 -- How far today is over the average: "+12m". Under it there is nothing to say yet: the day isn't
 -- over, and every morning would read as a good day.
-local delta, trend = nil, nil
-if average then
+local function over(minutes, average)
+  if not average then return nil, nil end
   local d = minutes - math.floor(average)
-  if d > 0 then delta, trend = "+" .. duration(d), "up" end
+  if d > 0 then return "+" .. duration(d), "up" end
+  return nil, nil
 end
 
-if widget then
-  widget.show{
-    title = name, icon = "timer", color = "info",
-    value = duration(minutes),
-    label = name .. " today",
-    delta = delta, trend = trend,
-    more = average and { { value = duration(average), label = averageLabel } } or nil,
-    points = #points > 1 and points or nil,
-    tap = tap,
-    -- Usage moves all the time: a new look when the card shows after 15 minutes.
-    staleAfter = 15 * 60,
-  }
-end
-
-if logging then
+-- The app's days in the log, with a bar for each of the last 7 days kept: where no page opens, a tap
+-- on a card drawn before 1.2, and a run by hand.
+local function logApp(pkg, name)
+  local minutes = minutesOf(pkg)
+  local average, averageLabel = averageOf(pkg)
+  local days, rows = daysOf(pkg), {}
+  for back = DAYS - 1, 0, -1 do
+    local m = days[day(back)]
+    if m then rows[#rows + 1] = { back == 0 and "Today" or os.date("%a", noon(back)), m, duration(m) } end
+  end
   local body = average and (averageLabel .. ": " .. duration(average) .. " a day") or "No average from Android yet"
   if #rows > 1 then body = body .. "\n" .. fmt.bars(rows) end
   log(name .. " today: " .. duration(minutes), body)
 end
+
+-- Pick an app: a form of one app, from your apps.
+local pick = {
+  label = "Pick an app", icon = "apps", args = "app",
+  form = { title = "Pick an app", fields = { { name = "app", kind = "app", label = "App" } } },
+}
+
+-- The page of the app `pkg` (named `name`): today's time with the week's average, a line of the
+-- days kept (for an app a card follows), a bar for each of Android's months and a row for each of
+-- its weeks. Without an app, a line that says how to pick one. Returns false where no page can open.
+local function showPage(pkg, name)
+  if not pkg then
+    return page.show{
+      title = "App time", subtitle = "No app chosen",
+      cards = { { kind = "text", size = "4x1", text = "Pick an app to see its time, or set the card's app in its settings." } },
+      buttons = { pick },
+    }
+  end
+  local minutes = minutesOf(pkg)
+  local average, averageLabel, weeks = averageOf(pkg)
+  local delta, trend = over(minutes, average)
+  local months = usage.summary("month", pkg)
+  local more = {}
+  if average then more[#more + 1] = { value = duration(average), label = averageLabel } end
+  if months and months.perDay then more[#more + 1] = { value = "≈" .. duration(months.perDay), label = "A day, by month" } end
+  local cards = {
+    {
+      kind = "stat", size = "4x1", color = "info", value = duration(minutes), label = "Today",
+      delta = delta, trend = trend, more = #more > 0 and more or nil,
+    },
+  }
+  -- The days kept, for an app a card follows: two days at least make a line.
+  local points, first = {}, nil
+  if follows[pkg] then
+    local days = daysOf(pkg)
+    for back = KEEP - 1, 0, -1 do
+      local m = days[day(back)]
+      if m then
+        points[#points + 1] = m
+        first = first or back
+      end
+    end
+  end
+  if #points > 1 then
+    cards[#cards + 1] = {
+      kind = "chart", size = "4x2", style = "line", color = "info", points = points, min = 0,
+      label = "Each day kept", labels = { dayMonth(noon(first)), "Today" },
+    }
+  else
+    cards[#cards + 1] = { kind = "text", size = "4x1",
+      text = follows[pkg] and "The days kept show here from tomorrow." or "No day-by-day line: only an app a card follows has one." }
+  end
+  if months and #months.rows > 0 then
+    local bars = {}
+    for i, r in ipairs(months.rows) do bars[i] = r.perDay end
+    cards[#cards + 1] = {
+      kind = "chart", size = "4x2", style = "bars", color = "info", points = bars, min = 0,
+      label = "A day, by Android's months",
+      labels = #months.rows > 1 and { dayMonth(months.rows[1].from), months.rows[#months.rows].current and "Now" or dayMonth(months.rows[#months.rows].from) } or nil,
+    }
+  end
+  if weeks and #weeks.rows > 0 then
+    local list = {}
+    for i, r in ipairs(weeks.rows) do
+      list[#weeks.rows - i + 1] = {
+        title = dayMonth(r.from) .. " – " .. (r.current and "now" or dayMonth(r.to)),
+        trailing = duration(r.perDay) .. " a day",
+        color = r.current and "accent" or nil,
+      }
+    end
+    cards[#cards + 1] = { kind = "list", size = "4x2", items = list }
+  end
+  return page.show{
+    title = name,
+    subtitle = "Today, " .. os.date("%a ", noon(0)) .. dayMonth(noon(0)),
+    cards = cards,
+    buttons = { pick },
+  }
+end
+
+-- The card: the app its option names, its time today kept for the line, the app followed for the
+-- hourly timer, and the widget. Returns the app's package and name, or nil when the card has none.
+local function fillCard()
+  -- The app the card follows: its own option on a further card, the script's on the first one.
+  local wanted = (options.app or ""):gsub("^%s+", ""):gsub("%s+$", "")
+
+  if wanted == "" then
+    if widget then
+      widget.show{ title = "App time", icon = "timer", value = "–", label = "Choose the app in the card's settings",
+        tap = { args = "days", page = "log", label = "Show how to set the app" } }
+    end
+    if logging then
+      log("No app chosen", "Set it in the card's settings, under This card\nOr run plugin set app-time app YouTube",
+        { copy = "plugin set app-time app YouTube" })
+    end
+    return nil
+  end
+
+  local pkg, name = find(wanted)
+
+  if not pkg then
+    if widget then
+      widget.show{ title = name, icon = "timer", value = "–", label = name .. " not used today",
+        tap = { args = "days", page = "log", label = "Show what to do" } }
+    end
+    if logging then
+      log("No app named " .. name .. " used today",
+        "The name is matched to the apps used a minute or more today\n" ..
+        "A package name works too, such as com.google.android.youtube")
+    end
+    return nil
+  end
+
+  -- Today's minutes, kept for the line, and the app followed for the hourly timer.
+  local minutes = minutesOf(pkg)
+  local days = daysOf(pkg)
+  days[day(0)] = minutes
+  saveDays(pkg, days)
+  if not follows[pkg] or follows[pkg].day ~= day(0) or follows[pkg].name ~= name then
+    follows[pkg] = { day = day(0), name = name:gsub("[\t\n]", " ") }
+    saveFollows()
+  end
+
+  local average, averageLabel = averageOf(pkg)
+
+  -- The line behind the value: the last 7 days kept, the oldest first. Two days at least make a line.
+  local points = {}
+  for back = DAYS - 1, 0, -1 do
+    if days[day(back)] then points[#points + 1] = days[day(back)] end
+  end
+
+  local delta, trend = over(minutes, average)
+
+  if widget then
+    widget.show{
+      title = name, icon = "timer", color = "info",
+      value = duration(minutes),
+      label = name .. " today",
+      delta = delta, trend = trend,
+      more = average and { { value = duration(average), label = averageLabel } } or nil,
+      points = #points > 1 and points or nil,
+      -- The page of this app opens at once; without pages, the tap logs the app's days.
+      tap = { args = "app " .. pkg, page = "plugin", label = "Show the app's time" },
+      -- Usage moves all the time: a new look when the card shows after 15 minutes.
+      staleAfter = 15 * 60,
+    }
+  end
+  return pkg, name
+end
+
+-- The page: of the app picked on it, of the app in the words (a card's tap), or of the card's app
+-- (gui app-time: the first card's). A tap fills its card too, as before; a page's button doesn't.
+-- An app picked on the page isn't followed, and the card keeps its app.
+if paging then
+  local cardPkg, cardName
+  if started ~= "page" then cardPkg, cardName = fillCard() end
+  local picked = (event and event.values and event.values.app) or (args or {})[2]
+  local pkg, name = cardPkg, cardName
+  if picked then
+    pkg = picked
+    name = select(2, find(picked, true))
+  end
+  if showPage(pkg, name) then return end
+  if pkg then return logApp(pkg, name) end
+  return log("No app chosen", "Set it in the card's settings, under This card\nOr run plugin set app-time app YouTube",
+    { copy = "plugin set app-time app YouTube" })
+end
+
+local pkg, name = fillCard()
+if logging and pkg then logApp(pkg, name) end
