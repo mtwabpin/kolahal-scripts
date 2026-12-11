@@ -123,6 +123,9 @@ whole site, a folder for each version branch, as GitHub publishes it.
 - For a full screen of its own (`@uses tty`): no `@every`, `@at`, `@on` or `@widget`, as it runs
   only when you start it.
 - For values that shaders follow: a `@gives` line naming each value that `shader.give` gives, at most 8.
+- For a page of its own: an `@page` line in a plugin that calls `page.show()`, as `gui <name>` opens
+  the page only with one, and a `page.show()` call in a plugin with an `@page` line. The code reads
+  the line's first word as a string, such as `"month"` for `@page month`; else it gets a warning.
 - `@requires 0.5.29` or newer for `@uses tty`, and `@requires 0.5.17` for `@uses effects` or `@gives`.
 - A `@widget` line names a kind of widget and a size that Kolahal has, such as `@widget stat 2x1`.
   A size the kind isn't made for (`@widget sky 4x4`) is only a warning: Kolahal draws it all the same.

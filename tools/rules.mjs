@@ -550,6 +550,30 @@ function callArguments(body, call) {
 }
 
 /**
+ * The text of each quoted string in [body], "…", '…' or `…`. A quote that isn't closed on its line (an
+ * apostrophe in a comment after the code) ends there; only a backtick's string goes on to the next line.
+ */
+function stringsOf(body) {
+  const out = [];
+  let quote = null;
+  let start = 0;
+  for (let i = 0; i < body.length; i++) {
+    const c = body[i];
+    if (quote) {
+      if (c === '\\') i++;
+      else if (c === quote || (c === '\n' && quote !== '`')) {
+        out.push(body.slice(start, i));
+        quote = null;
+      }
+    } else if (c === '"' || c === "'" || c === '`') {
+      quote = c;
+      start = i + 1;
+    }
+  }
+  return out;
+}
+
+/**
  * Features that an older Kolahal fails at without saying why, checked for the phone as for the library: each
  * needs a `@requires` of the Kolahal it came in.
  * - `http.request` with a `timeout` (0.5.23, up to 60 seconds): an older one stops a request after 30
@@ -703,6 +727,22 @@ function libraryIssues(name, code, lang) {
   if (pageShow) needs(pageShow, 'It calls page.show', SINCE.pages);
   const tapPage = firstHit(TAP_PAGE);
   if (tapPage) needs(tapPage, 'A tap opens its page', SINCE.pages);
+
+  // Its page: `gui <name>` opens it only for a plugin with an @page line, and runs the plugin with the first
+  // line's words, so the code compares the first word with a string of its own (`args[1] == "month"`).
+  const pageLine = every(code, 'page')[0];
+  const gui = `gui ${name ?? '<name>'}`;
+  if (pageShow && !pageLine) {
+    add(pageShow, `page.show needs a \`${lang === 'lua' ? '--' : '//'} @page\` line\n${gui} opens the page only with one, and runs the plugin with its words`);
+  }
+  if (pageLine && !pageShow) add(pageLine.line, `@page needs a page.show call\nWithout one ${gui} has no page to open`);
+  const pageWord = pageLine?.rest.trim().split(/\s+/)[0];
+  if (pageShow && pageWord) {
+    const word = new RegExp(`(?<![\\w-])${pageWord.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w-])`);
+    if (!stringsOf(body).some((s) => word.test(s))) {
+      add(pageLine.line, `@page ${pageWord}: the code never reads "${pageWord}"\n${gui} runs the plugin with it to open the page`, 'warning');
+    }
+  }
 
   // The hosts it reaches and the service it names (Kolahal 0.5.36). An older Kolahal ignores these lines.
   const mark = lang === 'lua' ? '--' : '//';

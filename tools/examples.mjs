@@ -421,7 +421,7 @@ log(r.body)
 -- @requires 0.5.38
 -- @command
 -- @page week
-local shown = page.show{ title = "Steps", cards = { { kind = "stat", size = "4x1", value = "6,240" } } }
+local shown = args[1] == "week" and page.show{ title = "Steps", cards = { { kind = "stat", size = "4x1", value = "6,240" } } }
 if not shown then log("Steps today: 6,240") end
 `,
     kolahal: [],
@@ -443,6 +443,60 @@ if (!page.shw({ title: "Steps", cards: [] })) log("Steps today: 6,240");
 `,
     kolahal: ['7: Unknown directive @pgae: @page?', '8: page.shw isn\'t in the API: page.show?'],
     library: [],
+  },
+  {
+    about: 'page.show with no @page line, so gui <name> doesn\'t offer the page',
+    name: 'steps-page',
+    lang: 'js',
+    code: `// @title Steps
+// @desc Steps a day, on a page of its own
+// @author Kolahal
+// @version 1.0
+// @requires 0.5.38
+// @command
+if (!page.show({ title: "Steps", cards: [{ kind: "stat", size: "4x1", value: "6,240" }] })) log("Steps today: 6,240");
+`,
+    kolahal: [],
+    library: [
+      '7: page.show needs a `// @page` line\ngui steps-page opens the page only with one, and runs the plugin with its words',
+    ],
+  },
+  {
+    about: 'An @page line whose word the code never reads, so the page gui <name> opens doesn\'t fill as meant',
+    name: 'steps-week',
+    lang: 'lua',
+    code: `-- @title Steps
+-- @desc Steps a day, on a page of its own
+-- @author Kolahal
+-- @version 1.0
+-- @requires 0.5.38
+-- @command
+-- @page week
+if args[1] == "month" then page.show{ title = "Steps", cards = { { kind = "stat", size = "4x1", value = "6,240" } } } end
+log("Steps today: 6,240") -- the week's isn't kept
+`,
+    kolahal: [],
+    library: [
+      '7: @page week: the code never reads "week"\ngui steps-week runs the plugin with it to open the page',
+    ],
+  },
+  {
+    about: 'An @page line in a plugin that never calls page.show: gui <name> has no page to open',
+    name: 'steps-log',
+    lang: 'lua',
+    code: `-- @title Steps
+-- @desc Steps a day
+-- @author Kolahal
+-- @version 1.0
+-- @requires 0.5.38
+-- @command
+-- @page week
+if args[1] == "week" then log("Steps this week: 41,200") end
+`,
+    kolahal: [],
+    library: [
+      '7: @page needs a page.show call\nWithout one gui steps-log has no page to open',
+    ],
   },
   {
     about: 'A service named in full: the hosts it reaches, its name, its terms and what its answers are',
