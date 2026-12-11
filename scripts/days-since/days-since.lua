@@ -1,17 +1,20 @@
 -- days-since.lua — the days since you last did things, such as watering the plants: a tap sets one to today. No network.
 -- @command
--- @desc The days since you last did things, such as watering the plants: a widget. days-since [add|done|set|every|rename|rm|undo]
--- @usage [add [<YYYY-MM-DD>] <what>|done <n>|set <n> <YYYY-MM-DD>|every <n> <days>|rename <n> <what>|rm <n>|undo]
+-- @desc The days since you last did things, such as watering the plants: a widget, and a page of them all. days-since [list|add|done|set|every|rename|rm|undo]
+-- @usage [list|add [<YYYY-MM-DD>] <what>|done <n>|set <n> <YYYY-MM-DD>|every <n> <days>|rename <n> <what>|rm <n>|undo]
 -- @title Days since
 -- @icon check
 -- @author Kolahal
--- @version 1.3
+-- @version 1.4
 -- @widget list 4x2
+-- @page list
 -- @tags days since, reminder, chores, list
--- @requires 0.5.33
+-- @requires 0.5.38
 --
 -- Usage:
---   days-since                                the list, with the days since each
+--   days-since                                the page of every thing; gui days-since opens it too
+--                                             (in the log: the list, with the days since each)
+--   days-since list                           the same
 --   days-since add Watered the plants         add one, last done today
 --   days-since add 2026-11-02 Haircut         add one, last done on that day (a thing already
 --                                             in the list, in any capitals, isn't added again)
@@ -33,16 +36,22 @@
 -- A thing that is due every 60 days says when it is due, and its row is in the warning color from
 -- the day it is due; the card's badge counts those. A long-press on the card outside the rows
 -- shows Undo the last change, which puts back the day that a tap or Set a day replaced, or the
--- last thing removed. A tap on the card elsewhere logs the list. It needs no access: the list is
+-- last thing removed. A tap on the card elsewhere opens the page. It needs no access: the list is
 -- kept in its own store.
+--
+-- The page shows how many things are due (or the one done last), and every thing with the same
+-- rows as the card: a tap sets one to today and a long-press shows its menu, and the page changes
+-- in place. Its buttons add a thing and undo the last change. Pages are in Lab (Plugin pages on
+-- Settings' Lab page); without them, and typed in the TTY style, days-since writes the list in the
+-- log.
 
--- What started this run: a tap, a menu entry or a form on the card ("action"), the widgets page
--- ("widget"), or you (nil).
+-- What started this run: a tap, a menu entry or a form on the card ("action"), the page's rows and
+-- buttons ("page"), the widgets page ("widget"), or you (nil).
 local started = event and event.name
 -- A form's values, by field name: only in the run that a form's Save started.
 local values = event and event.values
--- A change from the card logs nothing: the card shows it.
-local quiet = started == "action"
+-- A change from the card or the page logs nothing: they show it.
+local quiet = started == "action" or started == "page"
 
 -- At most this many things: a list card keeps 12 rows.
 local MAX = 12
@@ -233,10 +242,9 @@ end
 -- says some are due. The + adds a thing, and the card's menu has Undo while there is something to
 -- take back; so does the menu of the row whose day the last change set, as its first entry. The
 -- content is old at midnight, when every count goes up.
-local function fillWidget()
-  if not widget then return end
-  local rows, due, names = {}, 0, {}
-  for i, item in ipairs(list) do names[i] = item.what end
+-- The rows of the card and the page, and how many things are due.
+local function rowsOf()
+  local rows, due = {}, 0
   for i, item in ipairs(list) do
     local t, days, left, color = standing(item)
     if color == "warn" then due = due + 1 end
@@ -246,19 +254,67 @@ local function fillWidget()
       menu = rowMenu(item),
     }
   end
+  return rows, due
+end
+
+-- The form that adds a thing, on the card's + and the page's Add.
+local function addForm()
+  local names = {}
+  for i, item in ipairs(list) do names[i] = item.what end
+  return { button = "Add", fields = {
+    { name = "what", kind = "text", label = "What", hint = "Watered the plants", max = 80, notIn = names },
+    { name = "since", kind = "date", label = "Last done", value = "today", max = "today" },
+    { name = "every", kind = "number", label = "Due every", unit = "days", min = 1, max = 3650, optional = true },
+  } }
+end
+
+-- The page: how many are due, or the thing done last; then every thing, as on the card. Its buttons
+-- add a thing and, while there is something to take back, undo the last change. Returns false
+-- where no page can open.
+local function showPage()
+  local rows, due = rowsOf()
+  local stat
+  if #list == 0 then
+    stat = { kind = "stat", size = "4x1", icon = "check", value = "None yet", label = "Tap Add to add a thing" }
+  elseif due > 0 then
+    stat = { kind = "stat", size = "4x1", icon = "check", value = due .. " due", label = "Of " .. plural(#list, "thing") }
+  else
+    local last, lastT
+    for _, item in ipairs(list) do
+      local t = parseDay(item.since) or today
+      if not lastT or t > lastT then last, lastT = item, t end
+    end
+    local days = daysAgo(lastT)
+    stat = { kind = "stat", size = "4x1", icon = "check", value = days == 0 and "Today" or (plural(days, "day") .. " ago"),
+      label = "Last done: " .. cut(last.what, 40), more = { { value = tostring(#list), label = "things" } } }
+  end
+  local buttons = { { label = "Add", icon = "add", args = "add", form = addForm() } }
+  if canUndo() then buttons[#buttons + 1] = { label = "Undo", icon = "undo", args = "undo" } end
+  return page.show{
+    title = "Days since",
+    subtitle = due > 0 and (plural(#list, "thing") .. ", " .. due .. " due") or plural(#list, "thing"),
+    cards = {
+      stat,
+      { kind = "list", size = "4x4", items = rows, empty = "Nothing yet. Tap Add to add one" },
+    },
+    buttons = buttons,
+  }
+end
+
+local function fillWidget()
+  -- A run from the page shows the change there too.
+  if started == "page" then showPage() end
+  if not widget then return end
+  local rows, due = rowsOf()
   local midnight = os.time({ year = now.year, month = now.month, day = now.day + 1, hour = 0 })
   widget.show{
     title = "Days since", icon = "check",
     items = rows,
     empty = "Nothing yet. Tap + to add one",
     badge = due > 0 and (due .. " due") or nil,
-    button = { icon = "add", tap = { args = "add", label = "Add a thing", form = { button = "Add", fields = {
-      { name = "what", kind = "text", label = "What", hint = "Watered the plants", max = 80, notIn = names },
-      { name = "since", kind = "date", label = "Last done", value = "today", max = "today" },
-      { name = "every", kind = "number", label = "Due every", unit = "days", min = 1, max = 3650, optional = true },
-    } } } },
+    button = { icon = "add", tap = { args = "add", label = "Add a thing", form = addForm() } },
     menu = canUndo() and { { label = "Undo the last change", args = "undo" } } or nil,
-    tap = { args = "list", page = "log", label = "Show the list" },
+    tap = { args = "list", page = "plugin", label = "Open the list" },
     -- A change on another card, or typed, fills only that card or the first one. So the content
     -- is old after 15 minutes, and at midnight at the latest: this card shows the change then.
     staleAfter = math.max(60, math.min(900, midnight - os.time())),
@@ -334,9 +390,10 @@ if cmd == "tap" then
   return fillWidget()
 end
 
--- A tap elsewhere on the card: the list in the log.
+-- A tap elsewhere on the card, or typed: the page, or the list in the log where no page opens.
 if cmd == "list" then
   fillWidget()
+  if started == "page" or showPage() then return end
   return logList()
 end
 
@@ -474,6 +531,7 @@ end
 
 if cmd ~= "" then return usage() end
 
--- No words: the list in the log. A run the widgets page asked for fills the card and logs nothing.
+-- No words: the page, or the list in the log where no page opens. A run the widgets page asked for
+-- fills the card and logs nothing.
 fillWidget()
-if started == nil then logList() end
+if started == nil and not showPage() then logList() end
