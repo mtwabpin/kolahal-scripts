@@ -1,17 +1,19 @@
--- unlock-times.lua — when you unlock the phone: today hour by hour, each day's first unlock, the longest stretch without one. No network.
+-- unlock-times.lua — when you unlock the phone: today hour by hour, each day's first unlock, the longest stretch without one, and a page of all three. No network.
 -- @title Unlock times
 -- @icon lock_clock
--- @desc When you unlock the phone: today hour by hour, each day's first unlock, or today's longest stretch without one: a widget
+-- @desc When you unlock the phone: today hour by hour, each day's first unlock, or today's longest stretch without one: a widget. Its page shows all three, with 30 days of first unlocks
 -- @author Kolahal
--- @version 1.1
+-- @version 1.2
 -- @widget chart 2x2
+-- @page today
 -- @on unlock
 -- @option view hours|first|longest What a card shows: today's unlocks by the hour, the first unlock of each day, or today's longest stretch without one
 -- @tags unlocks, screen time, chart
--- @requires 0.5.32
+-- @requires 0.5.38
 --
 -- Usage:
 --   script run unlock-times      today's unlocks, the first one, and the longest stretch without one
+--   gui unlock-times             its page of all three
 --
 -- Its widget, once you placed it on the widgets page, shows one of three views, picked with the
 -- view option:
@@ -25,20 +27,26 @@
 --            so the minutes the phone was in use after an unlock are in it too
 -- To see more than one view, place the widget again and set the further card's view on its
 -- settings page, under This card. Starting a card at 2x1 suits the longest view.
--- A tap on a card logs today's unlocks and turns home to the log. Run by hand, it logs them too.
+-- A tap on a card opens its page: today's unlocks by the hour, today's longest stretch without
+-- one with the time between the last two unlocks and today's count, and a bar for each of the last
+-- 30 days' first unlock, with their average as a dashed line. Pages are in Lab (Plugin pages on
+-- Settings' Lab page); without them, and in the TTY style, a tap logs today's unlocks and turns home
+-- to the log, as a run by hand does.
 --
 -- It runs at each unlock and keeps the times in its own store: today's unlocks, and the first
--- unlock of each of the last 7 days. Android tells of an unlock at most once in 30 seconds, and
+-- unlock of each of the last 30 days. Android tells of an unlock at most once in 30 seconds, and
 -- the times from before the script was switched on can't be read, so the log starts then: until
 -- it has a day or a week, the cards say since when they count. The count of today's unlocks is
 -- the one the unlocks command shows. It needs no access.
 
--- What started this run: an unlock, the widgets page ("widget"), a tap ("action"), or you (nil).
+-- What started this run: an unlock, the widgets page ("widget"), a tap ("action"), a page's button
+-- ("page"), or you (nil).
 local started = event and event.name
 local word = (args or {})[1]
 
--- The days the first view shows: today and the 6 before it.
-local DAYS = 7
+-- The days the first view shows: today and the 6 before it. The days of first unlocks kept, for
+-- the page: 30.
+local DAYS, KEEP = 7, 30
 
 local now = os.time()
 local today = os.date("*t", now)
@@ -85,10 +93,10 @@ end
 local last = tonumber(store.get("last"))
 local previous = tonumber(store.get("previous"))
 
--- Each day's first unlock in minutes after midnight, kept for 7 days: "2026-12-03=408 2026-12-04=395".
+-- Each day's first unlock in minutes after midnight, kept for 30 days: "2026-12-03=408 2026-12-04=395".
 local firsts = {}
 for d, m in (store.get("firsts") or ""):gmatch("(%d+%-%d+%-%d+)=(%d+)") do
-  if d >= day(DAYS - 1) and d <= day(0) then firsts[d] = tonumber(m) end
+  if d >= day(KEEP - 1) and d <= day(0) then firsts[d] = tonumber(m) end
 end
 
 -- An unlock: add it to the log. It is the day's first only when the log ran through the midnight
@@ -99,7 +107,7 @@ if started == "unlock" then
   times[#times + 1] = now
   previous, last = last, now
   local kept = {}
-  for back = DAYS - 1, 0, -1 do
+  for back = KEEP - 1, 0, -1 do
     if firsts[day(back)] then kept[#kept + 1] = day(back) .. "=" .. math.floor(firsts[day(back)]) end
   end
   store.set("day", day(0))
@@ -151,8 +159,8 @@ local average = #points > 0 and sum / #points or nil
 local view = options.view
 if view ~= "first" and view ~= "longest" then view = "hours" end
 
--- A tap on any card runs this script with "today" and turns home to the log.
-local tap = { args = "today", page = "log", label = "Show today's unlocks" }
+-- A tap on any card runs this script with "today" and opens the page.
+local tap = { args = "today", page = "plugin", label = "Show today's unlocks" }
 
 local function showHours()
   local label = count == 1 and "Unlock today" or "Unlocks today"
@@ -257,8 +265,72 @@ if widget then
   if view == "first" then showFirst() elseif view == "longest" then showLongest() else showHours() end
 end
 
--- A tap on a card, or a run by hand: today's unlocks in the log. Other runs log nothing.
-if started == nil or (started == "action" and word == "today") then
+-- The page: today's unlocks by the hour; today's longest stretch without one, with the time
+-- between the last two unlocks and today's count; and a bar for each of the last 30 days' first
+-- unlock (a later unlock is a taller bar), with their average as a dashed line. Returns false where
+-- no page can open.
+local function showPage()
+  local cards = {}
+  local label = count == 1 and "Unlock today" or "Unlocks today"
+  if busiest then label = label .. ", most at " .. hourName(busiest) end
+  if startedToday then label = label .. ", bars from " .. clock(start) end
+  cards[#cards + 1] = {
+    kind = "chart", size = "4x2", style = "bars", color = "link", points = hours, min = 0,
+    value = tostring(count), label = label,
+    labels = #hours > 1 and { "00:00", hourName(#hours) } or nil,
+  }
+  local stretch, stretchLabel = "–", "No stretch yet: it needs two unlocks today"
+  if longest then
+    stretch = duration(longest)
+    stretchLabel = "Longest without unlocking, " .. clock(from) .. " to " .. clock(to)
+  end
+  cards[#cards + 1] = {
+    kind = "stat", size = "4x1", color = "good", value = stretch, label = stretchLabel,
+    more = {
+      { value = (last and previous) and (last - previous < 60 and "Under 1m" or duration(last - previous)) or "–", label = "Last two apart" },
+      { value = tostring(count), label = "Unlocks today" },
+    },
+  }
+  -- The first unlock of each kept day, as hours after midnight, the oldest first, and their average.
+  local month, firstBack, lastBack, sum = {}, nil, nil, 0
+  local function dm(back) return (os.date("%d %b", noon(back)):gsub("^0", "")) end
+  for back = KEEP - 1, 0, -1 do
+    local m = firsts[day(back)]
+    if m then
+      month[#month + 1] = m / 60
+      firstBack, lastBack = firstBack or back, back
+      sum = sum + m
+    end
+  end
+  if #month > 0 then
+    local mean = sum / #month
+    local low, high = mean / 60, mean / 60
+    for _, p in ipairs(month) do low, high = math.min(low, p), math.max(high, p) end
+    cards[#cards + 1] = {
+      kind = "chart", size = "4x2", style = "bars", color = "accent", points = month,
+      min = math.max(0, math.floor(low) - 1), max = math.min(24, math.floor(high) + 1),
+      value = firsts[day(0)] and minutesClock(firsts[day(0)]) or "–",
+      label = firsts[day(0)] and "First unlock today" or "No first unlock kept today",
+      labels = #month > 1 and { dm(firstBack), lastBack == 0 and "Today" or dm(lastBack) } or nil,
+      goal = #month > 1 and { value = mean / 60, label = "Average " .. minutesClock(mean) } or nil,
+      summary = "First unlocks on " .. #month .. " days" .. (#month > 1 and (", on average at " .. minutesClock(mean)) or "") .. ".",
+    }
+  else
+    cards[#cards + 1] = { kind = "text", size = "4x1",
+      text = startedToday and "First unlocks show from tomorrow: the log began today." or "No first unlock kept yet." }
+  end
+  return page.show{
+    title = "Unlock times",
+    subtitle = startedToday and ("Kept since " .. clock(start)) or ("Today, " .. os.date("%a ", noon(0)) .. dm(0)),
+    cards = cards,
+  }
+end
+
+-- A tap on a card, gui unlock-times, or a run by hand: the page, or today's unlocks in the log. A run
+-- by hand with no words logs, as it did. Other runs log nothing.
+local asked = started == nil or started == "action" or started == "page"
+if asked and word == "today" and showPage() then return end
+if started == nil or (asked and word == "today") then
   local lines = {}
   if busiest then lines[#lines + 1] = "Most at " .. hourName(busiest) .. ", " .. hours[busiest] .. " of them" end
   if firsts[day(0)] then
