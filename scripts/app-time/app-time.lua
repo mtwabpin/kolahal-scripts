@@ -3,7 +3,7 @@
 -- @icon timer
 -- @desc Today's time in one app, beside its daily average this week, over a line of the week: a widget. Its page shows an app over Android's weeks and months
 -- @author Kolahal
--- @version 1.6
+-- @version 1.7
 -- @widget stat 2x1
 -- @page app
 -- @every 1h
@@ -26,9 +26,9 @@
 --
 -- The page shows the app's time today with its week's average, a line of its time on each day
 -- kept (up to 30), each day named, a bar for each of Android's months (its minutes a day), and a
--- table of Android's weeks. Pick an app shows another app: any app, picked from your apps; the
--- card's app stays as it is, and a button with its name goes back to it. Only an app a card
--- follows has a day-by-day line. A drag down at the top shows it again. With its page switched
+-- table of Android's weeks. Pick an app opens another app's page over it: any app, picked from
+-- your apps; the card's app stays as it is, and Back goes back to it. Only an app a card follows
+-- has a day-by-day line. A drag down at the top shows it again. With its page switched
 -- off on its sheet, a tap logs the app's days and turns home to the log, as a run by hand does. A
 -- typed command writes to the log; gui app-time opens the page.
 --
@@ -205,18 +205,18 @@ local function logApp(pkg, name)
   log(name .. " today: " .. duration(minutes), body)
 end
 
--- Pick an app: a form of one app, from your apps.
+-- Pick an app: a form of one app, from your apps. The picked app's page opens over this one, and
+-- Back returns to it.
 local pick = {
-  label = "Pick an app", icon = "apps", args = "app",
+  label = "Pick an app", icon = "apps", args = "app", page = "plugin",
   form = { title = "Pick an app", fields = { { name = "app", kind = "app", label = "App" } } },
 }
 
 -- The page of the app `pkg` (named `name`): today's time with the week's average, a line of the
 -- days kept (for an app a card follows), each named, a bar for each of Android's months and a
--- table of its weeks. Without an app, a line that says how to pick one. While it shows another app
--- than the card's (`cardPkg`, named `cardName`), a button goes back to the card's. Returns false
--- where no page can open.
-local function showPage(pkg, name, cardPkg, cardName)
+-- table of its weeks. Without an app, a line that says how to pick one. Returns false where no page
+-- can open.
+local function showPage(pkg, name)
   if not pkg then
     return page.show{
       title = "App time", subtitle = "No app chosen",
@@ -281,10 +281,6 @@ local function showPage(pkg, name, cardPkg, cardName)
     end
     cards[#cards + 1] = { kind = "table", title = "Weeks", rows = rows, header = true, align = "lrr" }
   end
-  local buttons = { pick }
-  if cardPkg and cardPkg ~= pkg then
-    table.insert(buttons, 1, { label = cardName, icon = "timer", args = "app " .. cardPkg })
-  end
   return page.show{
     title = name,
     subtitle = "Today, " .. os.date("%a ", noon(0)) .. dayMonth(noon(0)),
@@ -292,7 +288,7 @@ local function showPage(pkg, name, cardPkg, cardName)
     -- Usage moves all the time: the page is old after 15 minutes, as the card is.
     staleAfter = 15 * 60,
     cards = cards,
-    buttons = buttons,
+    buttons = { pick },
   }
 end
 
@@ -383,7 +379,7 @@ if paging then
     local found, foundName = find(picked, true)
     pkg, name = found or picked, foundName
   end
-  if showPage(pkg, name, cardPkg, cardName) then return end
+  if showPage(pkg, name) then return end
   if pkg then return logApp(pkg, name) end
   return log("No app chosen", "Set it in the card's settings, under This card\nOr run plugin set app-time app YouTube",
     { copy = "plugin set app-time app YouTube" })
