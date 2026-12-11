@@ -5,7 +5,7 @@
 -- @title Days since
 -- @icon check
 -- @author Kolahal
--- @version 1.7
+-- @version 1.8
 -- @widget list 4x2
 -- @page list
 -- @tags days since, reminder, chores, list
@@ -33,15 +33,16 @@
 -- moves out from under your finger. A tap on a row sets it to today, and the row turns to the good
 -- color. A long-press on a row shows its menu: Set a day, Due every (empty takes it away), Rename,
 -- and Remove, which asks first; the row whose day the last change set starts its menu with Undo.
--- A thing that is due every 60 days says when it is due, and its row is in the warning color from
--- the day it is due; the card's badge counts those. A long-press on the card outside the rows
+-- A thing that is due every 60 days says when it is due, and from the day it is due its row is in
+-- the warning color and says so on a chip; the card's badge counts those. The card shows its first
+-- 12 things, the page every one. A long-press on the card outside the rows
 -- shows Undo the last change, which puts back the day that a tap or Set a day replaced, or the
 -- last thing removed. A tap on the card elsewhere opens the page. It needs no access: the list is
 -- kept in its own store.
 --
--- The page shows how many things are due (or the one done last), and every thing with the same
--- rows as the card: a tap sets one to today and a long-press shows its menu, and the page changes
--- in place. Its buttons add a thing and undo the last change. A typed command writes to the log:
+-- The page shows the things that are due in a list of their own, then the rest, with the same rows
+-- as the card: a tap sets one to today and a long-press shows its menu, and the page changes in
+-- place. Its buttons add a thing and undo the last change. A typed command writes to the log:
 -- days-since writes the list there.
 
 -- What started this run: a tap, a menu entry or a form on the card ("action"), the page's rows and
@@ -52,8 +53,8 @@ local values = event and event.values
 -- A change from the card or the page logs nothing: they show it.
 local quiet = started == "action" or started == "page"
 
--- At most this many things: a list card keeps 12 rows.
-local MAX = 12
+-- At most this many things: a page's list keeps 60 rows.
+local MAX = 60
 local DAY = 86400
 
 -- Today at local noon, and the day of a time as "2026-12-04". Noon keeps clear of the hour that a
@@ -181,19 +182,19 @@ local function standing(item)
   return t, days, left, color
 end
 
--- The row's second line: "Every 60 days, due in 6 days", "Every 60 days, 3 days over", or the
--- day it was last done, "Since 2 Nov".
+-- The row's second line: "Every 60 days, due in 6 days", or the day it was last done, "Since
+-- 2 Nov". A thing that is due says so on a chip: "Due today", "3 days over".
 local function detail(item, t, left)
   if not left then return "Since " .. dayMonth(t) end
   local every = "Every " .. plural(item.every, "day")
   if left > 1 then return every .. ", due in " .. left .. " days" end
   if left == 1 then return every .. ", due tomorrow" end
-  if left == 0 then return every .. ", due today" end
-  return every .. ", " .. plural(-left, "day") .. " over"
+  if left == 0 then return every .. " " .. fmt.tag("warn", "Due today") end
+  return every .. " " .. fmt.tag("warn", plural(-left, "day") .. " over")
 end
 
--- The days on a row: "Today", or "54 d" as the card has room for.
-local function trailing(days) return days == 0 and "Today" or (days .. " d") end
+-- The days on a row: "Today", or "54 days".
+local function trailing(days) return days == 0 and "Today" or plural(days, "day") end
 
 -- A form's title of up to 40 characters: [name] between [before] and [after], cut with "…" to fit.
 local function titled(before, name, after)
@@ -267,42 +268,40 @@ local function addForm()
   } }
 end
 
--- The page: how many are due, or the thing done last; then every thing, as on the card. Its buttons
--- add a thing and, while there is something to take back, undo the last change. Returns false
--- where no page can open.
+-- The page: the things that are due, in a list of their own, then the rest, each as on the card.
+-- Its buttons add a thing and undo the last change; with nothing to take back, Undo says so at
+-- the bottom. The page is old at midnight, when every count goes up. Returns false where no page
+-- can open.
 local function showPage()
-  local rows, due = rowsOf()
-  local stat
-  if #list == 0 then
-    stat = { kind = "stat", size = "4x1", icon = "check", value = "None yet", label = "Tap Add to add a thing" }
-  elseif due > 0 then
-    stat = { kind = "stat", size = "4x1", icon = "check", value = due .. " due", label = "Of " .. plural(#list, "thing") }
-  else
-    local last, lastT
-    for _, item in ipairs(list) do
-      local t = parseDay(item.since) or today
-      if not lastT or t > lastT then last, lastT = item, t end
-    end
-    local days = daysAgo(lastT)
-    stat = { kind = "stat", size = "4x1", icon = "check", value = days == 0 and "Today" or (plural(days, "day") .. " ago"),
-      label = "Last done: " .. cut(last.what, 40), more = { { value = tostring(#list), label = #list == 1 and "thing" or "things" } } }
+  local rows = rowsOf()
+  local due, rest = {}, {}
+  for _, row in ipairs(rows) do
+    if row.color == "warn" then due[#due + 1] = row else rest[#rest + 1] = row end
   end
-  local buttons = { { label = "Add", icon = "add", args = "add", form = addForm() } }
-  if canUndo() then buttons[#buttons + 1] = { label = "Undo", icon = "undo", args = "undo" } end
+  local cards
+  if #due == 0 then
+    cards = { { kind = "list", items = rest, empty = "Nothing yet. Tap Add to add one" } }
+  else
+    cards = { { kind = "list", title = "Due", badge = tostring(#due), items = due } }
+    if #rest > 0 then cards[2] = { kind = "list", title = "Not due", items = rest } end
+  end
   return page.show{
     title = "Days since",
-    subtitle = due > 0 and (plural(#list, "thing") .. ", " .. due .. " due") or plural(#list, "thing"),
-    cards = {
-      stat,
-      { kind = "list", size = "4x4", items = rows, empty = "Nothing yet. Tap Add to add one" },
+    subtitle = #list > 0 and plural(#list, "thing") or nil,
+    cards = cards,
+    refresh = { args = "list" },
+    staleAfter = math.max(60, os.time({ year = now.year, month = now.month, day = now.day + 1, hour = 0 }) - os.time()),
+    buttons = {
+      { label = "Add", icon = "add", args = "add", form = addForm() },
+      { label = "Undo", icon = "undo", args = "undo" },
     },
-    buttons = buttons,
   }
 end
-
-local function fillWidget()
+-- [keepPage]: a run from the page that changed nothing leaves the page as it is, so the page says
+-- the line the run logs.
+local function fillWidget(keepPage)
   -- A run from the page shows the change there too.
-  if started == "page" then showPage() end
+  if started == "page" and not keepPage then showPage() end
   if not widget then return end
   local rows, due = rowsOf()
   local midnight = os.time({ year = now.year, month = now.month, day = now.day + 1, hour = 0 })
@@ -500,7 +499,7 @@ end
 if cmd == "undo" then
   local last = undo
   if not last then
-    fillWidget()
+    fillWidget(true)
     return log("Nothing to undo")
   end
   if last.item then
@@ -517,7 +516,7 @@ if cmd == "undo" then
   local item = byId(last.id)
   keepUndo(nil)
   if not item then
-    fillWidget()
+    fillWidget(true)
     return log("Nothing to undo", "The thing it changed was removed")
   end
   item.since = last.since
