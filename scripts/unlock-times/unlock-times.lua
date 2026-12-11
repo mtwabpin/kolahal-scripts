@@ -3,7 +3,7 @@
 -- @icon lock_clock
 -- @desc When you unlock the phone: today hour by hour, each day's first unlock, or today's longest stretch without one: a widget. Its page shows all three, with 30 days of first unlocks
 -- @author Kolahal
--- @version 1.4
+-- @version 1.5
 -- @widget chart 2x2
 -- @page today
 -- @on unlock
@@ -29,9 +29,9 @@
 -- settings page, under This card. Starting a card at 2x1 suits the longest view.
 -- A tap on a card opens its page: today's unlocks by the hour, today's longest stretch without
 -- one with the time between the last two unlocks and today's count, and a bar for each of the last
--- 30 days' first unlock, with their average as a dashed line. Pages are in Lab (Plugin pages on
--- Settings' Lab page); without them, a tap logs today's unlocks and turns home to the log, as a run
--- by hand does. A run by hand writes to the log; gui unlock-times opens the page.
+-- 30 days' first unlock, with their average as a dashed line. With its page switched off on its
+-- sheet, a tap logs today's unlocks and turns home to the log, as a run by hand does. A run by hand
+-- writes to the log; gui unlock-times opens the page.
 --
 -- It runs at each unlock and keeps the times in its own store: today's unlocks, and the first
 -- unlock of each of the last 30 days. Android tells of an unlock at most once in 30 seconds, and
