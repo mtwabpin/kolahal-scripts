@@ -1,11 +1,11 @@
 -- subscriptions.lua — your subscriptions in renewal order, with their prices and the monthly total. No network.
 -- @command
--- @desc Your subscriptions in renewal order, with the monthly total: a widget, and a page with the next two weeks. subscriptions [list|add|rm]
+-- @desc Your subscriptions in renewal order, with the monthly total: a widget, and a page of them all. subscriptions [list|add|rm]
 -- @usage [list|add <price> <day> [monthly|yearly] <name>|rm <n>]
 -- @title Subscriptions
 -- @icon calendar
 -- @author Kolahal
--- @version 1.4
+-- @version 1.5
 -- @widget list 4x2
 -- @page list
 -- @option currency $ The sign before each price, such as $, € or £
@@ -34,11 +34,10 @@
 -- renews, or its date from a week on. A yearly price counts a twelfth toward the monthly total.
 -- A renewal within 3 days is in the warning color. A tap on it opens the page.
 --
--- The page shows what they cost a month and a year in all, how many there are and the next
--- renewal; the renewals of the next 14 days as a calendar; and every subscription with its price
--- and when it renews. A long-press on a row removes it (it asks first), and Add adds one: its
--- name, price, monthly or yearly, and its next renewal, whose day of the month (monthly) or date
--- (yearly) it keeps. With its page switched off on its sheet, a tap writes the list in the log. A
+-- The page shows what they cost a month and a year in all, and every subscription with its price
+-- and when it renews, the next renewal first and named in the line under the title. A long-press
+-- on a row removes it (it asks first), and Add adds one: its name, price, monthly or yearly, and
+-- its next renewal, whose day of the month (monthly) or date (yearly) it keeps. With its page switched off on its sheet, a tap writes the list in the log. A
 -- typed command writes to the log; gui subscriptions opens the page.
 --
 -- Its currency option is the sign written before each price ($). Nothing is fetched and nothing is
@@ -145,16 +144,14 @@ end
 
 local function daysUntil(t) return math.floor(os.difftime(t, today) / DAY + 0.5) end
 
--- When it renews: "Today", "Tomorrow", "in 6 days", then its day, "18 Dec". A renewal is within a
--- year, so its day needs no year; only a yearly one whose first renewal is further off has it.
+-- When it renews: "Today", "Tomorrow", "in 6 days", then its day as Kolahal writes days, "Fri 18
+-- Dec", with the year when it isn't this one.
 local function when(t)
   local days = daysUntil(t)
   if days == 0 then return "Today" end
   if days == 1 then return "Tomorrow" end
   if days < 7 then return "in " .. days .. " days" end
-  local text = tonumber(os.date("%d", t)) .. " " .. os.date("%b", t)
-  if days >= 365 then text = text .. " " .. os.date("%Y", t) end
-  return text
+  return fmt.day(t)
 end
 
 -- How it renews, in words: "on the 15th of each month", "each year on 3 Mar".
@@ -235,51 +232,47 @@ local function yearly(list)
   return total
 end
 
--- The page: the totals, the next 14 days' renewals as all-day events, and every subscription, 12
--- rows a card. A long-press on a row removes it; Add adds one. Returns false where no page can open.
+-- The page: what they cost a month and a year, and every subscription in renewal order, with the
+-- next renewal in the line under the title. A long-press on a row removes it; Add adds one. The
+-- page is old at midnight, when every count of days goes down. Returns false where no page can
+-- open.
 local function showPage(list, at)
-  local rows, events = {}, {}
-  local soonest
+  local rows = {}
   for i, sub in ipairs(list) do
-    local days = daysUntil(at[sub])
     rows[#rows + 1] = {
       title = sub.name, detail = money(sub.price) .. " " .. (sub.yearly and "yearly" or "monthly") .. ", " .. renews(sub),
-      trailing = when(at[sub]), color = days <= SOON and "warn" or nil,
+      trailing = when(at[sub]), color = daysUntil(at[sub]) <= SOON and "warn" or nil,
       menu = { {
         label = "Remove", args = "rm " .. i, danger = true,
         form = { title = "Remove " .. cut(sub.name, 30) .. "?", button = "Remove" },
       } },
     }
-    if days < 14 then
-      local d = os.date("*t", at[sub])
-      events[#events + 1] = {
-        title = sub.name .. ", " .. money(sub.price), allDay = true, color = days <= SOON and "warn" or nil,
-        starts = os.time({ year = d.year, month = d.month, day = d.day, hour = 0 }),
-      }
-    end
-    if not soonest then soonest = sub end
   end
-  local cards = {
-    {
-      kind = "stat", size = "4x1", icon = "calendar", value = money(monthly(list)), label = "A month in all",
-      more = {
-        { value = money(yearly(list)), label = "a year" },
-        { value = tostring(#list), label = #list == 1 and "service" or "services" },
-        { value = soonest and when(at[soonest]) or "–", label = "next renewal" },
+  local cards
+  local subtitle
+  if #list == 0 then
+    cards = { { kind = "list", items = rows, empty = "No subscriptions yet. Tap Add to add one" } }
+  else
+    cards = {
+      {
+        kind = "stat", size = "4x1", icon = "calendar", value = money(monthly(list)), label = "A month in all",
+        more = { { value = money(yearly(list)), label = "a year" } },
       },
-    },
-    { kind = "agenda", size = "4x2", days = 14, events = events, empty = "No renewals in the next 14 days" },
-  }
-  -- 12 rows a card: up to 40 subscriptions take 4 cards.
-  for first = 1, math.max(1, #rows), 12 do
-    local part = {}
-    for i = first, math.min(first + 11, #rows) do part[#part + 1] = rows[i] end
-    cards[#cards + 1] = { kind = "list", size = "4x4", items = part, empty = "No subscriptions yet. Tap Add to add one" }
+      { kind = "list", title = "All", badge = tostring(#list), items = rows },
+    }
+    -- "Next: Music, in 3 days"; "today", "tomorrow", or its day from a week on.
+    local first = list[1]
+    local days = daysUntil(at[first])
+    local words = (days == 0 and "today") or (days == 1 and "tomorrow") or (days < 7 and ("in " .. days .. " days"))
+      or ("on " .. fmt.day(at[first]))
+    subtitle = "Next: " .. cut(first.name, 40) .. ", " .. words
   end
   return page.show{
     title = "Subscriptions",
-    subtitle = plural(#list, "service") .. ", " .. money(monthly(list)) .. " a month",
+    subtitle = subtitle,
     cards = cards,
+    refresh = { args = "list" },
+    staleAfter = math.max(60, os.time({ year = now.year, month = now.month, day = now.day + 1, hour = 0 }) - os.time()),
     buttons = { {
       label = "Add", icon = "add", args = "add",
       form = { title = "Add a subscription", button = "Add", fields = {
@@ -291,6 +284,7 @@ local function showPage(list, at)
     } },
   }
 end
+
 
 local function usage()
   log("Usage: subscriptions [<word> …]",
