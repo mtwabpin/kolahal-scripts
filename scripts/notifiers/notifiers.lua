@@ -1,22 +1,27 @@
--- notifiers.lua — the apps that sent the most notifications today, with at least how many. No network.
+-- notifiers.lua — the apps that sent the most notifications today, with at least how many, and a page of every app and 30 days. No network.
 -- @title Busiest notifiers
 -- @icon notifications_active
--- @desc The apps that sent the most notifications today, as rings with at least how many: a widget
+-- @desc The apps that sent the most notifications today, as rings with at least how many: a widget. Its page lists every app today and the totals of 30 days
 -- @author Kolahal
--- @version 1.2
+-- @version 1.3
 -- @widget progress 4x2
+-- @page today
 -- @every 30m
 -- @uses notifications
 -- @tags notifications, apps, rings
--- @requires 0.5.32
+-- @requires 0.5.38
 --
 -- Usage:
 --   script run notifiers     today's count, at least, for each app that sent notifications
+--   gui notifiers            its page: every app today, and each day's total
 --
 -- Its widget, once you placed it on the widgets page, shows the four apps that sent the most
 -- notifications today as rings, each with its count, and the day's total under them. The counts
 -- are lower bounds (see below), so the card says "12+" and "At least 84 notifications today". A
--- tap on it logs every app's count and turns home to the log. Run by hand, it logs them too.
+-- tap on it opens its page: today's total, every app's count with a bar on one scale, and a bar
+-- for each of the last 30 days' total. Pages are in Lab (Plugin pages on Settings' Lab page);
+-- without them, and in the TTY style, a tap logs every app's count and turns home to the log, as a
+-- run by hand does.
 --
 -- Every 30 minutes, and each time the card runs, it reads the 50 newest notifications Kolahal
 -- keeps and counts those newer than the last it counted, by app, for today. So a burst of more
@@ -24,11 +29,13 @@
 -- notification still showing: those count once a run. Notifications that Kolahal keeps from
 -- scripts (silent ones, ongoing ones such as music, those an app marks secret) aren't counted.
 -- Counting begins at the first run that reads a notification, with today's among the 50: on
--- that day the card says since when it counts. Only today's counts are kept.
+-- that day the card says since when it counts. Today's counts by app are kept, and each day's
+-- total for 30 days, from the first day of 1.3 on.
 -- It needs notification access for Kolahal (allow read-notifications) and its own "Your
 -- notifications" switch.
 
--- What started this run: its timer ("every"), the widgets page ("widget"), a tap ("action"), or you (nil).
+-- What started this run: its timer ("every"), the widgets page ("widget"), a tap ("action"), a
+-- page's button ("page"), or you (nil).
 local started = event and event.name
 local word = (args or {})[1]
 
@@ -88,6 +95,24 @@ if newest ~= last or store.get("day") ~= today then
   store.set("last", string.format("%d", newest))
 end
 
+-- Each day's total, kept for 30 days from the first day of 1.3 on: "2026-12-10=84 2026-12-11=12".
+local KEEP = 30
+local function dayAgo(back) return os.date("%Y-%m-%d", os.time({ year = now.year, month = now.month, day = now.day - back, hour = 12 })) end
+local totals = {}
+for d, n in (store.get("totals") or ""):gmatch("(%d+%-%d+%-%d+)=(%d+)") do
+  if d >= dayAgo(KEEP - 1) and d <= today then totals[d] = tonumber(n) end
+end
+local dayTotal = 0
+for _, n in pairs(counts) do dayTotal = dayTotal + n end
+if totals[today] ~= dayTotal then
+  totals[today] = dayTotal
+  local kept = {}
+  for back = KEEP - 1, 0, -1 do
+    if totals[dayAgo(back)] then kept[#kept + 1] = dayAgo(back) .. "=" .. totals[dayAgo(back)] end
+  end
+  store.set("totals", table.concat(kept, " "))
+end
+
 -- Its timer: with nothing counted, or no widget placed, there is nothing more to do.
 if started == "every" and not (changed and widget and allowed("widget")) then return end
 
@@ -107,9 +132,10 @@ end)
 local when = startedToday and (" since " .. os.date("%H:%M", start)) or " today"
 local headline = "At least " .. total .. (total == 1 and " notification" or " notifications") .. when
 
--- A tap on the card runs this script with "today" and turns home to the log.
-local tap = { args = "today", page = "log", label = "Show today's counts" }
-local logging = started == nil or (started == "action" and word == "today")
+-- A tap on the card runs this script with "today" and opens the page.
+local tap = { args = "today", page = "plugin", label = "Show today's counts" }
+local asked = started == nil or started == "action" or started == "page"
+local logging = started == nil or (asked and word == "today")
 
 -- The script's "Your notifications" switch is off: the card says so, and a tap says what to do.
 if not access then
@@ -154,7 +180,41 @@ if widget then
   end
 end
 
--- A tap on the card, or a run by hand: every app's count in the log, each with its bar.
+-- The page: today's total, every app's count (12 at most) with a bar on one scale, and a bar for
+-- each day's total over the last 30 days kept. Returns false where no page can open.
+local function showPage()
+  local rows = {}
+  for i = 1, math.min(12, #apps) do
+    local a = apps[i]
+    rows[i] = { title = a.app, trailing = a.n .. "+", range = { low = 0, high = a.n } }
+  end
+  local points, first = {}, nil
+  for back = KEEP - 1, 0, -1 do
+    local n = totals[dayAgo(back)]
+    if n or first then
+      first = first or back
+      points[#points + 1] = n or 0
+    end
+  end
+  local function dm(back) return (os.date("%d %b", os.time({ year = now.year, month = now.month, day = now.day - back, hour = 12 })):gsub("^0", "")) end
+  local cards = {
+    { kind = "stat", size = "4x1", color = "accent", value = "At least " .. total,
+      label = (total == 1 and "Notification" or "Notifications") .. when },
+    { kind = "list", size = "4x4", items = rows, empty = #recent == 0 and "None yet, or no notification access" or ("No notifications counted" .. when) },
+  }
+  if #points > 1 then
+    cards[#cards + 1] = {
+      kind = "chart", size = "4x2", style = "bars", color = "accent", points = points, min = 0,
+      label = first < KEEP - 1 and ("Each day since " .. dm(first)) or "Each day",
+      labels = { dm(first), "Today" },
+    }
+  end
+  return page.show{ title = "Notifications", subtitle = "Today, " .. os.date("%a ", nowSeconds) .. dm(0), cards = cards }
+end
+
+-- A tap on the card, gui notifiers, or a run by hand: the page, or every app's count in the log,
+-- each with its bar. A run by hand with no words logs, as it did.
+if asked and word == "today" and showPage() then return end
 if logging then
   if total == 0 then
     if #recent == 0 then
