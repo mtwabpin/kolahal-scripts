@@ -3,7 +3,7 @@
 // @desc The subscribers of a YouTube channel, set by its channel option: a widget, and a page of their course
 // @usage [channel [<@handle|UC…>]]
 // @author Kolahal
-// @version 1.3
+// @version 1.4
 // @widget stat 2x1
 // @page channel
 // @every 1h
@@ -25,8 +25,8 @@
 // It is kept encrypted, never in the code, backups or the log.
 //
 // Its widget, once you placed it on the widgets page, shows the subscribers large, with the
-// channel's name under it. A tap opens the channel; History in its menu (a long-press) opens its
-// page. Set the channel in the plugin's sheet (Options), or with:
+// channel's name under it. A tap opens its page; Open on YouTube in its menu (a long-press) opens
+// the channel. Set the channel in the plugin's sheet (Options), or with:
 //   plugin set youtube-subscribers channel @NASA
 // YouTube rounds a public count to 3 figures, so the number moves in steps. It logs no number:
 // the widget is what it is for.
@@ -35,26 +35,26 @@
 //   gui youtube-subscribers                    the page of its channel
 //   gui youtube-subscribers channel @handle    the page of another one
 //
-// The page shows the subscribers with their change over the last 30 days, a line of one count a
-// day for the last 60 days (in YouTube's steps), the channel's views and videos from the same
-// answer, and a row that opens the channel. Refresh asks YouTube again: 1 unit of the 10,000 a day.
-// It keeps the last count of each day, 60 days, from its hourly runs; the page asks nothing more.
-// With its page switched off on its sheet, it writes the figures in the log.
+// The page shows the subscribers with their change over the last 30 days, since yesterday and over
+// the last 7 days, a line of one count a day for the last 60 days (in YouTube's steps; a finger on
+// it says each day's count), and the channel's views, videos and views a video from the same
+// answer; Open on YouTube opens the channel. Refresh, or a drag down, asks YouTube again: 1 unit of
+// the 10,000 a day. It keeps the last count of each day, 60 days, from its hourly runs; the page
+// asks nothing more. A failure shows on the page, with Try again. With its page switched off on its
+// sheet, it writes the figures in the log.
 
 // The widgets page asked for this run.
 const quiet = !!event && event.name === "widget";
-// channel [@handle|UC…]: the page, from gui youtube-subscribers or the card's menu.
+// channel [@handle|UC…]: the page, from gui youtube-subscribers or a tap on the card.
 const paged = (args[0] || "").toLowerCase() === "channel";
 // The card's heading and the page's title: the same words as its @title line.
 const TITLE = "YouTube subscribers";
 
 // A failure: what didn't work, in the theme's bad color, and why under it. In a run for the
 // widget it is an error instead, so the run counts as failed and the card says so. The card keeps
-// the number it had.
-// For the page it is the page's one card, so a page that opens loading says why.
+// the number it had. A page that opens loading shows the line, with Try again.
 const fail = (what, why) => {
   if (quiet) throw new Error(`${what}: ${why}`);
-  if (paged && page.show({ title: TITLE, cards: [{ kind: "text", size: "4x1", text: `${what}: ${why}` }] })) return;
   log(fmt.color("bad", what), why);
 };
 
@@ -114,14 +114,16 @@ const channel = data.items && data.items[0];
 if (!channel) return fail("No subscribers", `YouTube has no channel ${byId ? raw : "@" + handle}`);
 
 const title = (channel.snippet && channel.snippet.title) || (byId ? raw : "@" + handle);
-const tap = { url: `https://www.youtube.com/channel/${channel.id}`, label: "Open the channel" };
+const home = `https://www.youtube.com/channel/${channel.id}`;
+const tap = { args: `channel ${raw}`, page: "plugin", label: "Show its history" };
+const menu = [{ label: "Open on YouTube", url: home }];
 const stats = channel.statistics || {};
 
 // A channel can hide its count.
 if (stats.hiddenSubscriberCount) {
   if (paged) return fail("No subscribers", `${title} hides its count`);
   if (!own) return;
-  widget.show({ title: TITLE, icon: "play", value: "–", label: `${title} hides its count`, tap, staleAfter: 2 * 3600 });
+  widget.show({ title: TITLE, icon: "play", value: "–", label: `${title} hides its count`, menu, staleAfter: 2 * 3600 });
   return;
 }
 const count = Number(stats.subscriberCount);
@@ -151,13 +153,9 @@ days = days.filter(([d]) => d !== today).concat([[today, count]]).sort((a, b) =>
 store.set(daysKey, JSON.stringify(days));
 
 // Its timer fills it every hour, and it counts as old after two hours: after a run that was missed.
-// History in its menu opens the page of this channel.
+// A tap opens the page of this channel, and Open on YouTube in its menu the channel.
 if (own) {
-  widget.show({
-    title: TITLE, icon: "play", value: compact(count), label: title, tap,
-    menu: [{ label: "History", args: `channel ${raw}` }],
-    staleAfter: 2 * 3600,
-  });
+  widget.show({ title: TITLE, icon: "play", value: compact(count), label: title, tap, menu, staleAfter: 2 * 3600 });
 }
 if (!paged) return;
 
@@ -167,43 +165,56 @@ const at = (d) => Date.parse(`${d}T12:00:00`);
 const back = days.find(([d]) => d !== today && at(today) - at(d) <= 30 * 86400000);
 const change = back ? count - back[1] : null;
 const span = back ? Math.round((at(today) - at(back[0])) / 86400000) : 0;
-const moved = change == null ? null : `${change >= 0 ? "+" : "−"}${compact(Math.abs(change))}`;
+const signed = (n) => `${n >= 0 ? "+" : "−"}${compact(Math.abs(n))}`;
+const moved = change == null ? null : signed(change);
 const over = `${span} day${span === 1 ? "" : "s"}`;
 const delta = moved == null ? undefined : `${moved}, ${over}`;
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const short = (d) => `${Number(d.slice(8, 10))} ${MONTHS[Number(d.slice(5, 7)) - 1]}`;
+// The change since a kept day [n] days back, as "+1.2K", or null when that day has no count.
+const since = (n) => {
+  const then = dayOf(new Date(Date.now() - n * 86400000));
+  const kept = days.find(([d]) => d === then);
+  return kept ? signed(count - kept[1]) : null;
+};
+const more = [[since(1), "since yesterday"], [since(7), "in 7 days"]]
+  .filter(([v]) => v != null).map(([value, label]) => ({ value, label }));
+// A kept day ("2026-12-11") as Kolahal names a day: "Thu 11 Dec", or "Today".
+const dayName = (d) => fmt.day(at(d) / 1000);
 const figure = (v) => (Number.isFinite(Number(v)) && v !== undefined ? compact(Number(v)) : "–");
-const line = days.length >= 2
-  ? {
-    kind: "chart", size: "4x2", style: "line", points: days.map(([, n]) => n), label: "A count a day",
-    labels: [short(days[0][0]), "Today"],
-    summary: `Subscribers from ${compact(days[0][1])} on ${short(days[0][0])} to ${compact(count)} today, ${days.length} days.`,
-  }
-  : { kind: "text", size: "4x1", text: "It keeps one count a day: the line starts tomorrow." };
+const views = Number(stats.viewCount);
+const videos = Number(stats.videoCount);
+// Refresh and a drag down ask YouTube again; after two hours the page says its age, as the card does.
 const shown = page.show({
   title: TITLE,
   subtitle: title,
   cards: [
     {
-      kind: "stat", size: "4x1", icon: "play", value: compact(count), label: title, delta,
+      kind: "stat", icon: "play", value: compact(count), label: "Subscribers", delta,
       trend: change == null ? undefined : change > 0 ? "up" : change < 0 ? "down" : "flat",
+      more: more.length ? more : undefined,
     },
-    line,
     {
-      kind: "list", size: "4x2",
+      kind: "chart", style: "line", points: days.map(([, n]) => n), label: "A count a day",
+      labels: days.map(([d]) => dayName(d)),
+      texts: days.map(([, n]) => compact(n)),
+      empty: "It keeps one count a day: the line starts tomorrow",
+    },
+    {
+      kind: "list", title: "About",
       items: [
         { title: "Views", trailing: figure(stats.viewCount), icon: "visibility" },
         { title: "Videos", trailing: figure(stats.videoCount), icon: "play" },
-        { title: "Open on YouTube", icon: "link", color: "link", tap },
+        ...(Number.isFinite(views) && videos > 0 ? [{ title: "Views a video", trailing: compact(Math.round(views / videos)), icon: "chart" }] : []),
       ],
     },
   ],
-  buttons: [{ label: "Refresh", icon: "refresh", args: `channel ${raw}` }],
+  buttons: [{ label: "Open on YouTube", url: home }],
+  refresh: { args: `channel ${raw}` },
+  staleAfter: 2 * 3600,
 });
 if (!shown) {
   log(title, fmt.stats([
     [compact(count), moved == null ? "subscribers" : `subscribers, ${moved} in ${over}`],
     [figure(stats.viewCount), "views"],
     [figure(stats.videoCount), "videos"],
-  ]), { url: tap.url });
+  ]), { url: home });
 }
