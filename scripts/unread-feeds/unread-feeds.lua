@@ -5,7 +5,7 @@
 -- @title Unread by feed
 -- @icon feed
 -- @author Kolahal
--- @version 1.4
+-- @version 1.5
 -- @widget list 4x2
 -- @page feeds
 -- @uses feeds
@@ -33,9 +33,8 @@
 -- The page of every feed shows the unread in all large, over a row for each feed as on the card; a
 -- tap on a row shows that feed's unread titles, the newest first, each with its date, and All feeds
 -- goes back. The titles open nothing: a link needs internet access, which this plugin hasn't got.
--- Pages are in Lab (Plugin pages on Settings' Lab page); without them, the taps write the counts or
--- the feed's titles in the log as unread-feeds does. A typed command writes to the log; gui
--- unread-feeds opens the page.
+-- With its page switched off on its sheet, the taps write the counts or the feed's titles in the
+-- log as unread-feeds does. A typed command writes to the log; gui unread-feeds opens the page.
 
 -- What started this run: a tap ("action"), a page's button or row ("page"), the widgets page
 -- ("widget"), or you (nil).
@@ -115,8 +114,8 @@ local function same(name) return (name:gsub("%s+", " "):gsub("^ ", ""):gsub(" $"
 -- Its widget: the total large, over a row for each feed, the fullest first. With nothing unread,
 -- the total reads 0 and the card says how to follow a feed. With 50 or more, a row shows the
 -- feed's newest unread title, its first: a feed's newest is always among the newest 50. A tap on a
--- row opens that feed's page, a tap elsewhere the page of every feed; without pages, they log as
--- typed. The content is old after 15 minutes: feeds are fetched on their own timers.
+-- row opens that feed's page, a tap elsewhere the page of every feed; where no page opens, they log
+-- as typed. The content is old after 15 minutes: feeds are fetched on their own timers.
 if widget then
   local rows = {}
   for i, f in ipairs(feedsList) do
