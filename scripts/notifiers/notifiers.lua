@@ -3,7 +3,7 @@
 -- @icon notifications_active
 -- @desc The apps that sent the most notifications today, as rings with at least how many: a widget. Its page lists every app today and the totals of 30 days
 -- @author Kolahal
--- @version 1.4
+-- @version 1.5
 -- @widget progress 4x2
 -- @page today
 -- @every 30m
@@ -12,7 +12,7 @@
 -- @requires 0.5.38
 --
 -- Usage:
---   script run notifiers     today's count, at least, for each app that sent notifications
+--   plugin run notifiers     today's count, at least, for each app that sent notifications
 --   gui notifiers            its page: every app today, and each day's total
 --
 -- Its widget, once you placed it on the widgets page, shows the four apps that sent the most
@@ -27,7 +27,7 @@
 -- keeps and counts those newer than the last it counted, by app, for today. So a burst of more
 -- than 50 between two runs is counted short, and so are a chat's messages that replace one
 -- notification still showing: those count once a run. Notifications that Kolahal keeps from
--- scripts (silent ones, ongoing ones such as music, those an app marks secret) aren't counted.
+-- plugins (silent ones, ongoing ones such as music, those an app marks secret) aren't counted.
 -- Counting begins at the first run that reads a notification, with today's among the 50: on
 -- that day the card says since when it counts. Today's counts by app are kept, and each day's
 -- total for 30 days, from the first day of 1.3 on.
@@ -132,12 +132,12 @@ end)
 local when = startedToday and (" since " .. os.date("%H:%M", start)) or " today"
 local headline = "At least " .. total .. (total == 1 and " notification" or " notifications") .. when
 
--- A tap on the card runs this script with "today" and opens the page.
+-- A tap on the card runs this plugin with "today" and opens the page.
 local tap = { args = "today", page = "plugin", label = "Show today's counts" }
 local asked = started == nil or started == "action" or started == "page"
 local logging = started == nil or (asked and word == "today")
 
--- The script's "Your notifications" switch is off: the card says so, and a tap says what to do.
+-- The plugin's "Your notifications" switch is off: the card says so, and a tap says what to do.
 if not access then
   if widget then
     widget.show{ kind = "stat", title = "Notifications today", icon = "bell", value = "–",
