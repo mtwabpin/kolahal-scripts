@@ -5,7 +5,7 @@
 -- @title Subscriptions
 -- @icon calendar
 -- @author Kolahal
--- @version 1.3
+-- @version 1.4
 -- @widget list 4x2
 -- @page list
 -- @option currency $ The sign before each price, such as $, € or £
@@ -38,8 +38,8 @@
 -- renewal; the renewals of the next 14 days as a calendar; and every subscription with its price
 -- and when it renews. A long-press on a row removes it (it asks first), and Add adds one: its
 -- name, price, monthly or yearly, and its next renewal, whose day of the month (monthly) or date
--- (yearly) it keeps. Pages are in Lab (Plugin pages on Settings' Lab page); without them, a tap
--- writes the list in the log. A typed command writes to the log; gui subscriptions opens the page.
+-- (yearly) it keeps. With its page switched off on its sheet, a tap writes the list in the log. A
+-- typed command writes to the log; gui subscriptions opens the page.
 --
 -- Its currency option is the sign written before each price ($). Nothing is fetched and nothing is
 -- paid: it is a list of dates, kept in its own store. It needs no access.
