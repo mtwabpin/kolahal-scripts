@@ -5,7 +5,7 @@
 -- @title Subscriptions
 -- @icon calendar
 -- @author Kolahal
--- @version 1.2
+-- @version 1.3
 -- @widget list 4x2
 -- @page list
 -- @option currency $ The sign before each price, such as $, € or £
@@ -372,12 +372,12 @@ end
 
 if cmd ~= "" and cmd ~= "list" then return usage() end
 
--- No words, or list: the page from gui subscriptions or a tap, else the list in the log; and the
--- card. A run the widgets page asked for logs nothing.
+-- list (gui subscriptions, the card's tap): the page where one opens. Else, and with no words, the
+-- list in the log; and the card. A run the widgets page asked for logs nothing.
 local list, at = sorted(load())
 fillWidget(list, at)
 if event and event.name == "widget" then return end
-local asked = started == nil or started == "page" or (started == "action" and cmd == "list")
+local asked = started == "page" or ((started == nil or started == "action") and cmd == "list")
 if asked and showPage(list, at) then return end
 if #list == 0 then
   return log("No subscriptions yet", "To add one: subscriptions add 10.99 15 Music", { copy = "subscriptions add 10.99 15 Music" })
