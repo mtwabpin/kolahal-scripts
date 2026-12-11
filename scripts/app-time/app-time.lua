@@ -3,7 +3,7 @@
 -- @icon timer
 -- @desc Today's time in one app, beside its daily average this week, over a line of the week: a widget. Its page shows an app over Android's weeks and months
 -- @author Kolahal
--- @version 1.3
+-- @version 1.4
 -- @widget stat 2x1
 -- @page app
 -- @every 1h
@@ -13,8 +13,8 @@
 -- @requires 0.5.38
 --
 -- Usage:
---   script set app-time app YouTube     the app the first card follows
---   script run app-time                 that app's time today and on the days kept
+--   plugin set app-time app YouTube     the app the first card follows
+--   plugin run app-time                 that app's time today and on the days kept
 --   gui app-time                        the page of the first card's app
 --   gui app-time app <package>          the page of any app, such as com.google.android.youtube
 --
@@ -38,8 +38,8 @@
 -- as com.google.android.youtube, is taken as it is.
 --
 -- The daily average is Android's, over its current week (its weeks don't start on a Monday);
--- until that week has run a day, over the weeks Android keeps. Scripts get no day-by-day time
--- for one app, so the line is the script's own: it runs each hour and keeps the minutes of each
+-- until that week has run a day, over the weeks Android keeps. Plugins get no day-by-day time
+-- for one app, so the line is the plugin's own: it runs each hour and keeps the minutes of each
 -- app a card follows, for 30 days (the card draws the last 7). The line starts on the day a card
 -- first shows the app.
 -- It needs usage access for Kolahal (allow usage) and its own "Your app usage" switch.
@@ -291,7 +291,7 @@ end
 -- The card: the app its option names, its time today kept for the line, the app followed for the
 -- hourly timer, and the widget. Returns the app's package and name, or nil when the card has none.
 local function fillCard()
-  -- The app the card follows: its own option on a further card, the script's on the first one.
+  -- The app the card follows: its own option on a further card, the plugin's on the first one.
   local wanted = (options.app or ""):gsub("^%s+", ""):gsub("%s+$", "")
 
   if wanted == "" then
@@ -359,7 +359,7 @@ local function fillCard()
 end
 
 -- The page: of the app picked on it, of the app in the words (a card's tap), or of the card's app
--- (gui app-time: the first card's). A tap fills its card too, as before; a page's button doesn't.
+-- (gui app-time: the first card's). A tap fills its card too; a page's button doesn't.
 -- An app picked on the page isn't followed, and the card keeps its app.
 if paging then
   local cardPkg, cardName
@@ -367,8 +367,8 @@ if paging then
   local picked = (event and event.values and event.values.app) or (args or {})[2]
   local pkg, name = cardPkg, cardName
   if picked then
-    pkg = picked
-    name = select(2, find(picked, true))
+    local found, foundName = find(picked, true)
+    pkg, name = found or picked, foundName
   end
   if showPage(pkg, name) then return end
   if pkg then return logApp(pkg, name) end
