@@ -5,7 +5,7 @@
 -- @title Days since
 -- @icon check
 -- @author Kolahal
--- @version 1.5
+-- @version 1.6
 -- @widget list 4x2
 -- @page list
 -- @tags days since, reminder, chores, list
@@ -76,7 +76,7 @@ end
 -- The whole days from [t]'s day to today.
 local function daysAgo(t) return math.floor(os.difftime(today, t) / DAY + 0.5) end
 
--- The day as the other scripts write it: "2 Nov", with the year when it isn't this one.
+-- The day as the other plugins write it: "2 Nov", with the year when it isn't this one.
 local function dayMonth(t)
   local text = tonumber(os.date("%d", t)) .. " " .. os.date("%b", t)
   if os.date("%Y", t) ~= os.date("%Y", today) then text = text .. " " .. os.date("%Y", t) end
@@ -235,7 +235,7 @@ local function rowMenu(item)
   return menu
 end
 
--- Its widget: a row for each thing, in the order added. A tap on a row runs this script with
+-- Its widget: a row for each thing, in the order added. A tap on a row runs this plugin with
 -- "tap" and the thing's id; a long-press shows the thing's menu. Things that are due have the
 -- warning color, and the badge counts them, so a small card that shows only the first rows still
 -- says some are due. The + adds a thing, and the card's menu has Undo while there is something to
@@ -285,7 +285,7 @@ local function showPage()
     end
     local days = daysAgo(lastT)
     stat = { kind = "stat", size = "4x1", icon = "check", value = days == 0 and "Today" or (plural(days, "day") .. " ago"),
-      label = "Last done: " .. cut(last.what, 40), more = { { value = tostring(#list), label = "things" } } }
+      label = "Last done: " .. cut(last.what, 40), more = { { value = tostring(#list), label = #list == 1 and "thing" or "things" } } }
   end
   local buttons = { { label = "Add", icon = "add", args = "add", form = addForm() } }
   if canUndo() then buttons[#buttons + 1] = { label = "Undo", icon = "undo", args = "undo" } end
@@ -531,7 +531,7 @@ end
 
 if cmd ~= "" then return usage() end
 
--- No words: the page, or the list in the log where no page opens. A run the widgets page asked for
+-- No words: the list in the log (gui days-since runs with list). A run the widgets page asked for
 -- fills the card and logs nothing.
 fillWidget()
-if started == nil and not showPage() then logList() end
+if started == nil then logList() end
