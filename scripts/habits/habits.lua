@@ -5,7 +5,7 @@
 -- @title Today's habits
 -- @icon checklist
 -- @author Kolahal
--- @version 1.2
+-- @version 1.3
 -- @widget list 4x2
 -- @page days
 -- @tags habit, streak, checklist
@@ -23,20 +23,20 @@
 -- name and its streak, the days in a row that you did it. A tap on a row ticks it for today, and a
 -- second tap takes the tick away, as habits done and habits undo do. At midnight the ticks clear.
 -- A streak carries on while today is still open, and ends when a whole day goes by without a tick.
--- Once every habit is ticked, the widget is in the theme's good colour. Its content is old at
+-- Once every habit is ticked, the widget is in the theme's good color. Its content is old at
 -- midnight, so the widgets page runs it again when it next shows the card: the new day starts
 -- with no ticks. A long-press on the card shows Last 30 days, which opens its page.
 --
 -- The page shows today's checklist (a tap ticks a row or takes its tick away; a long-press on a row
 -- offers Undo and Remove), a bar for each of the last 30 days with how many habits were ticked, in
--- the good colour when all were, and a row for each habit with its streak, its longest and how many
+-- the good color when all were, and a row for each habit with its streak, its longest and how many
 -- of the 30 days it was ticked. Add a habit adds one. Pages are in Lab (Plugin pages on Settings'
 -- Lab page): gui habits opens it. A typed command writes to the log, as habits does without pages:
 -- habits days writes a row for each habit there.
 --
 -- The habits are kept in its own store, with the days each was ticked in the last 60 days and its
 -- longest streak, and every widget of it shows the same list. It needs no access. For one habit
--- with a dot for each day, the habit script does that.
+-- with a dot for each day, the habit plugin does that.
 
 -- What started this run: the widgets page ("widget"), a tap or a menu ("action"), a page's button,
 -- row or form ("page"), or you (nil).
@@ -92,7 +92,7 @@ local function save(list) store.set("habits", #list > 0 and json.encode(list) or
 
 local function isDone(h) return h.last == today end
 
--- The streak, as the habit script counts it: the days in a row, up to today. While today is still
+-- The streak, as the habit plugin counts it: the days in a row, up to today. While today is still
 -- open, it counts up to yesterday. A day missed before that ends it.
 local function streak(h)
   if h.last == today or h.last == yesterday then return h.run end
@@ -140,7 +140,7 @@ local function trim(s) return ((s or ""):gsub("^%s+", ""):gsub("%s+$", "")) end
 local list = load()
 
 -- Its widget: a row for each habit, with its checkbox, and its streak at the end. A tap on a row
--- runs this script again with "done 2", or "undo 2" once it is ticked, so a tap by mistake is taken
+-- runs this plugin again with "done 2", or "undo 2" once it is ticked, so a tap by mistake is taken
 -- back by a second one. A long-press on the card shows Last 30 days, which opens the page. Each
 -- widget's content is old at midnight, so the widgets page runs it for the new day as soon as it
 -- is seen.
