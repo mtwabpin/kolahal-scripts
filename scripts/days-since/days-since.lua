@@ -5,7 +5,7 @@
 -- @title Days since
 -- @icon check
 -- @author Kolahal
--- @version 1.6
+-- @version 1.7
 -- @widget list 4x2
 -- @page list
 -- @tags days since, reminder, chores, list
@@ -41,8 +41,8 @@
 --
 -- The page shows how many things are due (or the one done last), and every thing with the same
 -- rows as the card: a tap sets one to today and a long-press shows its menu, and the page changes
--- in place. Its buttons add a thing and undo the last change. Pages are in Lab (Plugin pages on
--- Settings' Lab page). A typed command writes to the log: days-since writes the list there.
+-- in place. Its buttons add a thing and undo the last change. A typed command writes to the log:
+-- days-since writes the list there.
 
 -- What started this run: a tap, a menu entry or a form on the card ("action"), the page's rows and
 -- buttons ("page"), the widgets page ("widget"), or you (nil).
