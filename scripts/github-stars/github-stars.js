@@ -3,7 +3,7 @@
 // @desc The stars of a GitHub repository, set by its repo option: a widget, and a page of their course
 // @usage [repo [<owner/name>]]
 // @author Kolahal
-// @version 1.2
+// @version 1.3
 // @widget stat 2x1
 // @page repo
 // @every 1h
@@ -32,8 +32,7 @@
 // for the last 60 days, and the repository's forks, open issues, watchers, language, last push and
 // licence from the same answer, with a row that opens it on GitHub. Refresh asks GitHub again. It
 // keeps the last count of each day, 60 days, from its hourly runs; the page asks nothing more.
-// Pages are in Lab (Plugin pages on Settings' Lab page); without them it writes the figures in the
-// log.
+// With its page switched off on its sheet, it writes the figures in the log.
 
 // The widgets page asked for this run.
 const quiet = !!event && event.name === "widget";
