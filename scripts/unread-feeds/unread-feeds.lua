@@ -5,7 +5,7 @@
 -- @title Unread by feed
 -- @icon feed
 -- @author Kolahal
--- @version 1.3
+-- @version 1.4
 -- @widget list 4x2
 -- @page feeds
 -- @uses feeds
@@ -23,12 +23,12 @@
 -- row for each feed: its name, its oldest unread title, and its unread count, the fullest feed
 -- first. A tap on a row opens the page of that feed's unread titles; a tap elsewhere the page of
 -- every feed. Nothing is marked read: 'feed read' and gui feeds do that. It counts the newest
--- 50 unread items, which is what Kolahal gives a script. With more, the total reads "50+" and says
+-- 50 unread items, which is what Kolahal gives a plugin. With more, the total reads "50+" and says
 -- it counts the newest 50; a row's count is the feed's share of them, "12+", the feed with the most
 -- of them first, and its title is the feed's newest unread, as its oldest may be further back. A
 -- feed whose unread items are all older than those 50 has no row then.
 -- It reads only what Kolahal has fetched, so it makes no request. It needs its "Your feeds"
--- switch, on this script's sheet.
+-- switch, on this plugin's sheet.
 --
 -- The page of every feed shows the unread in all large, over a row for each feed as on the card; a
 -- tap on a row shows that feed's unread titles, the newest first, each with its date, and All feeds
@@ -41,7 +41,7 @@
 -- ("widget"), or you (nil).
 local started = event and event.name
 
--- The most unread items Kolahal gives a script.
+-- The most unread items Kolahal gives a plugin.
 local MAX = 50
 
 -- [s] cut to [n] characters, never in the middle of a letter, with "…" when it was longer. Text
