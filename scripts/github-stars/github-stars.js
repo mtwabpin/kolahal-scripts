@@ -3,7 +3,7 @@
 // @desc The stars of a GitHub repository, set by its repo option: a widget, and a page of their course
 // @usage [repo [<owner/name>]]
 // @author Kolahal
-// @version 1.1
+// @version 1.2
 // @widget stat 2x1
 // @page repo
 // @every 1h
@@ -20,8 +20,8 @@
 //
 // Its widget, once you placed it on the widgets page, shows the stars large, with the repository
 // under it. A tap opens the repository; History in its menu (a long-press) opens its page. Set it
-// up in the script's sheet (Options), or with:
-//   script set github-stars repo mtwabpin/kolahal
+// up in the plugin's sheet (Options), or with:
+//   plugin set github-stars repo mtwabpin/kolahal
 // It logs no number: the widget is what it is for.
 //
 // Usage:
@@ -42,7 +42,7 @@ const paged = (args[0] || "").toLowerCase() === "repo";
 // The card's heading and the page's title: the same words as its @title line.
 const TITLE = "GitHub stars";
 
-// A failure: what didn't work, in the theme's bad colour, and why under it. In a run for the
+// A failure: what didn't work, in the theme's bad color, and why under it. In a run for the
 // widget it is an error instead, so the run counts as failed and the card says so. The card keeps
 // the number it had.
 // For the page it is the page's one card, so a page that opens loading says why.
@@ -135,12 +135,15 @@ if (typeof widget !== "undefined" && own) {
 }
 if (!paged) return;
 
-// The change on the oldest count of the last 30 days: "+41 in 30 days".
+// The change on the oldest count of the last 30 days. A stat's delta holds 16 characters, so the
+// card says "+41, 30 days"; the log says "+41 in 30 days".
 const at = (d) => Date.parse(`${d}T12:00:00`);
 const back = days.find(([d]) => d !== today && at(today) - at(d) <= 30 * 86400000);
 const change = back ? stars - back[1] : null;
 const span = back ? Math.round((at(today) - at(back[0])) / 86400000) : 0;
-const delta = change == null ? undefined : `${change >= 0 ? "+" : "−"}${Math.abs(change)} in ${span} day${span === 1 ? "" : "s"}`;
+const moved = change == null ? null : `${change >= 0 ? "+" : "−"}${Math.abs(change)}`;
+const over = `${span} day${span === 1 ? "" : "s"}`;
+const delta = moved == null ? undefined : `${moved}, ${over}`;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const short = (d) => `${Number(d.slice(8, 10))} ${MONTHS[Number(d.slice(5, 7)) - 1]}`;
 const pushed = typeof data.pushed_at === "string" ? `${short(data.pushed_at.slice(0, 10))} ${data.pushed_at.slice(0, 4)}` : null;
@@ -177,7 +180,7 @@ const shown = page.show({
 });
 if (!shown) {
   log(name, fmt.stats([
-    [value, delta ? `stars, ${delta}` : "stars"],
+    [value, moved == null ? "stars" : `stars, ${moved} in ${over}`],
     [count(data.forks_count), "forks"],
     [count(data.open_issues_count), "open issues"],
   ]), { url: home });
