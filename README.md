@@ -23,12 +23,12 @@ off, then or later.
   lists them all.
 - Plugins named `template-…` are starting points: short, commented plugins that show one way of
   working each: a command you type, a timer, an event on the phone, an API key, a fetch, every kind
-  of log line, two widgets, and a full screen of its own (`template-screen`, Kolahal 0.5.17). Each
-  comes in Lua and in JavaScript (`-js`).
+  of log line, three widgets, a page of its own (`template-page`, Kolahal 0.5.38), and a full
+  screen of its own (`template-screen`, Kolahal 0.5.17). Each comes in Lua and in JavaScript (`-js`).
 - `claude`, `gpt`, `gemini` and `openrouter` ask an AI model a question, each with your own API key
   from that company (`openrouter`: one key for many companies' models), and `ollama` asks a model
   on your own Ollama server. Each is its own command: `claude why is the sky blue` (Kolahal 0.5.23).
-- Kolahal's own library is here too: the 58 ready-made plugins that come with the app, such as
+- Kolahal's own library is here too: the 60 ready-made plugins that come with the app, such as
   `weather`, `hn`, `countdown` and `habit`, by Kolahal. They are the same files as in the app's
   **Add plugin → From the library**, and are updated here when the app's are. Those named `tty-…`,
   such as `tty-matrix`, draw a full screen as Kolahal's own screens do (Kolahal 0.5.17).
