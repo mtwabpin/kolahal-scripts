@@ -1,37 +1,49 @@
--- weight.lua — your weight over the last 8 weeks as a line, with the change and a goal. No network.
+-- weight.lua — your weight over the last 8 weeks as a line, with the change and a goal, and a page of a year. No network.
 -- @command
--- @desc Your weight over the last 8 weeks, with the change since the first entry: a widget. weight [<number>|undo]
--- @usage [<weight>|undo]
+-- @desc Your weight over the last 8 weeks, with the change since the first entry: a widget. weight opens a page of 8 weeks or a year, and every entry
+-- @usage [<weight>|undo|weeks|year]
 -- @title Weight trend
 -- @icon monitor_weight
 -- @author Kolahal
--- @version 1.0
+-- @version 1.1
 -- @widget chart 2x2
+-- @page weeks
 -- @option unit kg|lb The unit you weigh in
 -- @option goal "" The weight you aim for, in that unit; empty for none
 -- @tags weight, health, chart
--- @requires 0.5.32
+-- @requires 0.5.38
 --
 -- Usage:
---   weight                      the last entries, newest first
+--   weight                      the page of the last 8 weeks (in the log: the last entries)
 --   weight 78.4                 save today's weight; a second one today replaces the first
 --   weight undo                 take the newest entry away
+--   weight weeks                the page of the last 8 weeks; gui weight opens it too
+--   weight year                 the page of the last year, a point for each week
 --
 -- Its widget, once you placed it on the widgets page, shows the newest weight large, over a line
 -- through your entries of the last 8 weeks, and the change since the first of them. With a goal
--- set, the goal is a dashed line across. A tap on it logs the last entries and turns home to the
--- log. Before the first entry, it says what to type.
+-- set, the goal is a dashed line across. A tap on it opens its page. Before the first entry, it
+-- says what to type.
+--
+-- The page shows a line through the entries of the last 8 weeks, or of the last year as a point for
+-- each week (its average), with the goal as a dashed line; the newest weight with the change over
+-- them, how far it is to the goal, the lowest and the highest; and the last 12 entries. Its buttons
+-- switch between 8 weeks and a year, add an entry (today's; a second one replaces it) and take the
+-- newest away. Pages are in Lab (Plugin pages on Settings' Lab page); without them, and in the TTY
+-- style, a tap logs the last entries, as weight does.
 --
 -- Its options: unit (kg or lb) and goal (a weight in that unit, or empty for none). Each entry
--- keeps the unit it was typed in, so a change of unit converts the old ones. The last 8 weeks are
--- kept in its own store, one entry a day. It needs no access.
+-- keeps the unit it was typed in, so a change of unit converts the old ones. Every entry is kept in
+-- its own store, one a day (about 15 bytes a day). It needs no access.
 
--- What started this run: the widgets page ("widget"), a tap ("action"), or you (nil).
+-- What started this run: the widgets page ("widget"), a tap ("action"), a page's button or form
+-- ("page"), or you (nil).
 local started = event and event.name
 
--- The days its widget shows, and the days it keeps: 8 weeks. A chart keeps 60 points, so one entry
--- a day always fits.
+-- The days its widget shows: 8 weeks. A chart keeps 60 points, so one entry a day always fits.
 local DAYS = 56
+-- The weeks of the year view.
+local WEEKS = 52
 local KG_PER_LB = 0.45359237
 
 -- The day that was `back` days before today, as "2026-11-14". Noon keeps clear of the hour that a
@@ -65,14 +77,10 @@ local goal = number(options.goal)
 if goal and goal <= 0 then goal = nil end
 
 -- The entries, the oldest first, kept as one text: "2026-10-02=81.2kg 2026-10-03=81.0kg". Each
--- keeps the unit it was typed in. Days before the 8 weeks are left out.
-local entries, dropped = {}, false
+-- keeps the unit it was typed in. Up to 1.0 only the last 8 weeks were kept; now every entry is.
+local entries = {}
 for d, v, u in (store.get("entries") or ""):gmatch("(%d+%-%d+%-%d+)=([%d.]+)(%a+)") do
-  if d >= oldest and tonumber(v) then
-    entries[#entries + 1] = { day = d, value = tonumber(v), unit = u }
-  else
-    dropped = true
-  end
+  if tonumber(v) then entries[#entries + 1] = { day = d, value = tonumber(v), unit = u } end
 end
 table.sort(entries, function(a, b) return a.day < b.day end)
 local function save()
@@ -80,8 +88,13 @@ local function save()
   for i, e in ipairs(entries) do parts[i] = e.day .. "=" .. e.value .. e.unit end
   store.set("entries", #parts > 0 and table.concat(parts, " ") or nil)
 end
--- An entry older than the 8 weeks shows nowhere, so it isn't kept.
-if dropped then save() end
+
+-- The entries from `from` ("2026-10-02") on, the oldest first.
+local function since(from)
+  local out = {}
+  for _, e in ipairs(entries) do if e.day >= from then out[#out + 1] = e end end
+  return out
+end
 
 -- An entry's weight in the unit shown, to one decimal.
 local function inUnit(e)
@@ -92,31 +105,33 @@ end
 -- "78.4 kg"; a goal of 76 is "76".
 local function weightText(v) return string.format("%.1f", v) .. " " .. unit end
 local function short(v) return (string.format("%.1f", v):gsub("%.0$", "")) end
--- The change from the first entry to the newest: "-2.8 kg since 2 Oct", "No change since 2 Oct".
-local function changeText()
-  local first, last = entries[1], entries[#entries]
+-- The change from the first of `list` to its newest: "-2.8 kg since 2 Oct", "No change since 2 Oct".
+local function changeText(list)
+  local first, last = list[1], list[#list]
   local change = inUnit(last) - inUnit(first)
   if math.abs(change) < 0.05 then return "No change since " .. dayMonth(first.day) end
   return string.format("%+.1f", change) .. " " .. unit .. " since " .. dayMonth(first.day)
 end
 
--- Its widget: the newest weight large, over a line through the entries, the oldest first, with the
--- first entry's day and the newest's at its ends. A goal is a dashed line: the chart's scale takes
--- it in. The summary is what a screen reader says for the line. A tap logs the entries.
+-- Its widget: the newest weight large, over a line through the entries of the last 8 weeks, the
+-- oldest first, with the first entry's day and the newest's at its ends. A goal is a dashed line:
+-- the chart's scale takes it in. The summary is what a screen reader says for the line. A tap opens
+-- the page; without pages, it logs the entries.
 -- The widget is old at midnight, when "Today" under the newest entry is no longer true.
 local function fillWidget()
   if not widget then return end
+  local recent = since(oldest)
   local midnight = os.time({ year = now.year, month = now.month, day = now.day + 1, hour = 0 })
   local card = {
     title = "Weight", icon = "monitor_weight",
     style = "line",
     goal = goal and { value = goal, label = "Goal " .. short(goal) } or nil,
-    tap = { args = "", page = "log", label = "Show the entries" },
+    tap = { args = "weeks", page = "plugin", label = "Show the entries" },
     -- A change on another card, or typed, fills only that card or the first one. So the content
     -- is old after 15 minutes, and at midnight at the latest: this card shows the change then.
     staleAfter = math.max(60, math.min(900, midnight - os.time())),
   }
-  if #entries == 0 then
+  if #recent == 0 then
     card.points = {}
     card.value = "No entries"
     card.label = "Type weight 78.4 to start"
@@ -124,19 +139,19 @@ local function fillWidget()
     return widget.show(card)
   end
   local points = {}
-  for i, e in ipairs(entries) do points[i] = inUnit(e) end
-  local first, last = entries[1], entries[#entries]
+  for i, e in ipairs(recent) do points[i] = inUnit(e) end
+  local first, last = recent[1], recent[#recent]
   card.points = points
   card.value = weightText(inUnit(last))
   local name = unit == "lb" and " pounds" or " kilograms"
   local goalWords = goal and ("; goal " .. short(goal)) or ""
-  if #entries == 1 then
+  if #recent == 1 then
     -- One entry: no change yet, and no line to label.
     card.label = "First entry, " .. (first.day == today and "today" or dayMonth(first.day))
     card.summary = "Weight " .. short(inUnit(last)) .. name .. ", the first entry" .. goalWords .. "."
     return widget.show(card)
   end
-  card.label = changeText()
+  card.label = changeText(recent)
   card.labels = { dayMonth(first.day), dayMonth(last.day) }
   local went = inUnit(last) - inUnit(first)
   local trend = math.abs(went) < 0.05 and ("Weight stayed at " .. short(inUnit(last)) .. name)
@@ -157,28 +172,136 @@ local function logEntries()
     local change = before and string.format("%+.1f", inUnit(e) - inUnit(before)) or ""
     rows[#rows + 1] = { dayMonth(e.day), weightText(inUnit(e)), change }
   end
+  local recent = since(oldest)
   local stats = { { weightText(inUnit(entries[#entries])), dayMonth(entries[#entries].day) } }
-  if #entries > 1 then stats[2] = { (changeText():match("^(%S+ %a+)")), "since " .. dayMonth(entries[1].day) } end
+  if #recent > 1 then stats[2] = { (changeText(recent):match("^(%S+ %a+)")), "since " .. dayMonth(recent[1].day) } end
   if goal then stats[#stats + 1] = { short(goal) .. " " .. unit, "Goal" } end
   log("Weight", fmt.stats(stats) .. "\n" .. fmt.table(rows, { header = true, align = "lrr" }))
 end
 
-local word = trim(argline)
+-- The page, of 8 weeks ("weeks") or a year ("year"): a line through the entries, or a point for
+-- each week of the year with an entry (its average), the goal as a dashed line; the newest weight
+-- with the change over the line, the way to the goal, the lowest and the highest; and the last 12
+-- entries, the newest first. Buttons: the other view, Add (a form of today's weight) and Undo.
+-- Returns false where no page can open.
+local function showPage(view)
+  local other = view == "year" and "weeks" or "year"
+  local buttons = {
+    { label = view == "year" and "8 weeks" or "A year", icon = view == "year" and "date_range" or "calendar_month", args = other },
+    {
+      label = "Add", icon = "add", args = "add " .. view,
+      form = {
+        title = "Today's weight",
+        fields = { { name = "weight", kind = "number", label = "Weight", unit = unit, decimals = 1, min = 1, max = 999,
+          value = #entries > 0 and inUnit(entries[#entries]) or nil } },
+      },
+    },
+    { label = "Undo", icon = "undo", args = "undo " .. view, danger = true },
+  }
+  if #entries == 0 then
+    return page.show{
+      title = "Weight", subtitle = "No entries yet",
+      cards = { { kind = "text", size = "4x1", text = "Add saves today's weight, as weight 78.4 does." } },
+      buttons = { buttons[2] },
+    }
+  end
+  -- The line's points, and the days at its ends.
+  local points, firstDay, lastDay, low, high = {}, nil, nil, nil, nil
+  local function take(v, d)
+    points[#points + 1] = v
+    firstDay, lastDay = firstDay or d, d
+    low, high = math.min(low or v, v), math.max(high or v, v)
+  end
+  if view == "year" then
+    for week = WEEKS - 1, 0, -1 do
+      local sum, n, last = 0, 0, nil
+      for _, e in ipairs(since(day(week * 7 + 6))) do
+        if e.day <= day(week * 7) then sum, n, last = sum + inUnit(e), n + 1, e.day end
+      end
+      if n > 0 then take(math.floor(sum / n * 10 + 0.5) / 10, last) end
+    end
+  else
+    for _, e in ipairs(since(oldest)) do take(inUnit(e), e.day) end
+  end
+  local newest = entries[#entries]
+  local stat = { kind = "stat", size = "4x1", value = weightText(inUnit(newest)), label = "Newest, " .. dayMonth(newest.day) }
+  if #points > 1 then
+    local change = points[#points] - points[1]
+    stat.delta = math.abs(change) < 0.05 and ("0 " .. unit) or (string.format("%+.1f", change) .. " " .. unit)
+    stat.trend = math.abs(change) < 0.05 and "flat" or (change < 0 and "down" or "up")
+  end
+  local more = {}
+  if goal then
+    local away = inUnit(newest) - goal
+    more[#more + 1] = { value = math.abs(away) < 0.05 and "Reached" or (short(math.abs(away)) .. " " .. unit), label = "To the goal" }
+  end
+  if low then
+    more[#more + 1] = { value = short(low) .. " " .. unit, label = "Lowest" }
+    more[#more + 1] = { value = short(high) .. " " .. unit, label = "Highest" }
+  end
+  stat.more = #more > 0 and more or nil
+  local rows = {}
+  for i = #entries, math.max(1, #entries - 11), -1 do
+    local e, before = entries[i], entries[i - 1]
+    rows[#rows + 1] = {
+      title = dayMonth(e.day), trailing = weightText(inUnit(e)),
+      detail = before and math.abs(inUnit(e) - inUnit(before)) >= 0.05 and (string.format("%+.1f", inUnit(e) - inUnit(before)) .. " " .. unit) or nil,
+    }
+  end
+  local words = view == "year" and "The last year, a point a week" or "The last 8 weeks"
+  return page.show{
+    title = "Weight",
+    subtitle = words,
+    cards = {
+      {
+        kind = "chart", size = "4x4", style = "line", points = points,
+        label = #points == 0 and "No entries in this time" or nil,
+        labels = #points > 1 and { dayMonth(firstDay), dayMonth(lastDay) } or nil,
+        goal = goal and { value = goal, label = "Goal " .. short(goal) } or nil,
+        summary = #points > 1 and ("Weight from " .. short(points[1]) .. " to " .. short(points[#points]) .. " " .. unit
+          .. ", " .. dayMonth(firstDay) .. " to " .. dayMonth(lastDay) .. (goal and ("; goal " .. short(goal)) or "") .. ".") or nil,
+      },
+      stat,
+      { kind = "list", size = "4x2", items = rows },
+    },
+    buttons = buttons,
+  }
+end
 
-if word == "undo" then
+local word = trim(argline)
+local first, view = word:match("^(%S*)%s*(%S*)$")
+view = (view == "year") and "year" or "weeks"
+-- A page's button or form: the page shows again, in the view it was in.
+local fromPage = started == "page"
+
+-- The page, or the entries in the log where no page opens.
+local function openPage(v)
+  if not showPage(v) then logEntries() end
+end
+
+if first == "undo" then
   local gone = table.remove(entries)
   if gone then save() end
   fillWidget()
+  if fromPage then return openPage(view) end
   if not gone then return log("No entry to take away") end
   if gone.day == today then return log("Took away today's " .. weightText(inUnit(gone))) end
   return log("Took away " .. weightText(inUnit(gone)) .. " from " .. dayMonth(gone.day))
 end
 
-if word ~= "" then
-  local v = number(word)
+if first == "weeks" or first == "year" then
+  fillWidget()
+  return openPage(first)
+end
+
+if first ~= "" then
+  -- weight 78.4 typed, or the page's Add, whose form gives the weight.
+  local values = (event and event.values) or {}
+  local v = (first == "add" and values.weight ~= nil) and tonumber(values.weight) or number(word)
   -- A weight in kilograms or pounds is under 1,000.
   if not v or v <= 0 or v >= 1000 then
-    return log(fmt.color("muted", "Usage: weight [<number>|undo]"), "Such as weight 78.4")
+    if event and event.values then return form.error("A weight from 1 to 999", "weight") end
+    return log(fmt.color("muted", "Usage: weight [<number>|undo|weeks|year]"), "Such as weight 78.4")
   end
   local replaced
   if #entries > 0 and entries[#entries].day == today then replaced = table.remove(entries) end
@@ -186,14 +309,18 @@ if word ~= "" then
   entries[#entries + 1] = { day = today, value = math.floor(v * 10 + 0.5) / 10, unit = unit }
   save()
   fillWidget()
+  if fromPage then return openPage(view) end
   local hints = {}
   if replaced then hints[#hints + 1] = "It replaces today's " .. weightText(inUnit(replaced)) end
-  if #entries > 1 then hints[#hints + 1] = changeText() end
+  local recent = since(oldest)
+  if #recent > 1 then hints[#hints + 1] = changeText(recent) end
   return log("Saved " .. weightText(inUnit(entries[#entries])),
     #hints > 0 and table.concat(hints, "\n") or nil)
 end
 
--- No words: the entries, from a run by hand or a tap on the widget. A run for the widgets page
--- fills the widget and logs nothing.
+-- No words: the page from a run by hand, or the entries in the log without one. A tap on a card
+-- drawn before 1.1 runs with no words: it logs them. A run for the widgets page fills the widget
+-- and logs nothing.
 fillWidget()
-if started == nil or started == "action" then logEntries() end
+if started == nil then return openPage("weeks") end
+if started == "action" then logEntries() end
