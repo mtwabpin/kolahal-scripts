@@ -5,7 +5,7 @@
 -- @title Weight trend
 -- @icon monitor_weight
 -- @author Kolahal
--- @version 1.4
+-- @version 1.5
 -- @widget chart 2x2
 -- @page weeks
 -- @option unit kg|lb The unit you weigh in
@@ -27,10 +27,11 @@
 --
 -- The page shows a line through the entries of the last 8 weeks, or of the last year as a point for
 -- each week (its average), with the goal as a dashed line; the newest weight with the change over
--- them, how far it is to the goal, the lowest and the highest; and the last 12 entries. Its buttons
--- switch between 8 weeks and a year, add an entry (today's; a second one replaces it) and remove
--- the newest, once you confirm it. With its page switched off on its sheet, a tap logs the last
--- entries, as weight does. A typed command writes to the log; gui weight opens the page.
+-- them, how far it is to the goal, the lowest and the highest; and every entry. 8 weeks and A year
+-- under its title switch between the two, Add saves an entry (today's; a second one replaces it),
+-- and a long-press on the newest entry removes it, once you confirm it. With its page switched off
+-- on its sheet, a tap logs the last entries, as weight does. A typed command writes to the log;
+-- gui weight opens the page.
 --
 -- Its options: unit (kg or lb) and goal (a weight in that unit, or empty for none). Each entry
 -- keeps the unit it was typed in, so a change of unit converts the old ones. Every entry is kept in
@@ -179,35 +180,40 @@ local function logEntries()
   log("Weight", fmt.stats(stats) .. "\n" .. fmt.table(rows, { header = true, align = "lrr" }))
 end
 
--- The page, of 8 weeks ("weeks") or a year ("year"): a line through the entries, or a point for
--- each week of the year with an entry (its average), the goal as a dashed line; the newest weight
--- with the change over the line, the way to the goal, the lowest and the highest; and the last 12
--- entries, the newest first. Buttons: the other view, Add (a form of today's weight) and Remove
--- last, which names the entry it removes and asks first. Returns false where no page can open.
+-- An entry's day at noon, for fmt.day.
+local function noonOf(d)
+  local y, m, dd = d:match("^(%d+)-(%d+)-(%d+)$")
+  return os.time({ year = tonumber(y), month = tonumber(m), day = tonumber(dd), hour = 12 })
+end
+
+-- The page, of 8 weeks ("weeks") or a year ("year"), the two its views switch between: a line
+-- through the entries, or a point for each week of the year with an entry (its average), the goal
+-- as a dashed line; the newest weight with the change over the line, the way to the goal, the
+-- lowest and the highest; and every entry, the newest first, whose long-press removes the newest
+-- once you confirm it. Add saves today's weight. The page is old at midnight, when "Today" moves
+-- on. Returns false where no page can open.
 local function showPage(view)
-  local other = view == "year" and "weeks" or "year"
-  local buttons = {
-    { label = view == "year" and "8 weeks" or "A year", icon = view == "year" and "date_range" or "calendar_month", args = other },
-    {
-      label = "Add", icon = "add", args = "add " .. view,
-      form = {
-        title = "Today's weight",
-        fields = { { name = "weight", kind = "number", label = "Weight", unit = unit, decimals = 1, min = 1, max = 999,
-          value = #entries > 0 and inUnit(entries[#entries]) or nil } },
-      },
+  local add = {
+    label = "Add", icon = "add", args = "add " .. view,
+    form = {
+      title = "Today's weight",
+      fields = { { name = "weight", kind = "number", label = "Weight", unit = unit, decimals = 1, min = 1, max = 999,
+        value = #entries > 0 and inUnit(entries[#entries]) or nil } },
     },
   }
   if #entries == 0 then
     return page.show{
       title = "Weight", subtitle = "No entries yet",
-      cards = { { kind = "text", size = "4x1", text = "Add saves today's weight, as weight 78.4 does." } },
-      buttons = { buttons[2] },
+      cards = { { kind = "text", text = "Add saves today's weight, as weight 78.4 does." } },
+      buttons = { add },
     }
   end
-  -- The line's points, and the days at its ends.
-  local points, firstDay, lastDay, low, high = {}, nil, nil, nil, nil
+  -- The line's points, with the day of each and its weight in words, and the days at its ends.
+  local points, labels, texts, firstDay, lastDay, low, high = {}, {}, {}, nil, nil, nil, nil
   local function take(v, d)
     points[#points + 1] = v
+    labels[#labels + 1] = dayMonth(d)
+    texts[#texts + 1] = weightText(v)
     firstDay, lastDay = firstDay or d, d
     low, high = math.min(low or v, v), math.max(high or v, v)
   end
@@ -223,15 +229,7 @@ local function showPage(view)
     for _, e in ipairs(since(oldest)) do take(inUnit(e), e.day) end
   end
   local newest = entries[#entries]
-  buttons[3] = {
-    label = "Remove last", icon = "undo", args = "undo " .. view, danger = true,
-    form = {
-      title = newest.day == today and ("Remove today's " .. weightText(inUnit(newest)) .. "?")
-        or ("Remove " .. weightText(inUnit(newest)) .. " from " .. dayMonth(newest.day) .. "?"),
-      button = "Remove",
-    },
-  }
-  local stat = { kind = "stat", size = "4x1", value = weightText(inUnit(newest)), label = "Newest, " .. dayMonth(newest.day) }
+  local stat = { kind = "stat", size = "4x1", value = weightText(inUnit(newest)), label = "Newest, " .. fmt.day(noonOf(newest.day)) }
   if #points > 1 then
     local change = points[#points] - points[1]
     stat.delta = math.abs(change) < 0.05 and ("0 " .. unit) or (string.format("%+.1f", change) .. " " .. unit)
@@ -247,31 +245,52 @@ local function showPage(view)
     more[#more + 1] = { value = short(high) .. " " .. unit, label = "Highest" }
   end
   stat.more = #more > 0 and more or nil
+  -- Every entry, the newest first, up to the 60 a page's list keeps. A change is in the good color
+  -- toward the goal and the warning color away from it; without a goal it has no color.
   local rows = {}
-  for i = #entries, math.max(1, #entries - 11), -1 do
+  for i = #entries, math.max(1, #entries - 59), -1 do
     local e, before = entries[i], entries[i - 1]
-    rows[#rows + 1] = {
-      title = dayMonth(e.day), trailing = weightText(inUnit(e)),
-      detail = before and math.abs(inUnit(e) - inUnit(before)) >= 0.05 and (string.format("%+.1f", inUnit(e) - inUnit(before)) .. " " .. unit) or nil,
-    }
+    local change = before and (inUnit(e) - inUnit(before)) or 0
+    local detail
+    if math.abs(change) >= 0.05 then
+      detail = string.format("%+.1f", change) .. " " .. unit
+      if goal then
+        local toward = math.abs(inUnit(e) - goal) < math.abs(inUnit(before) - goal)
+        detail = fmt.color(toward and "good" or "warn", detail)
+      end
+    end
+    rows[#rows + 1] = { title = fmt.day(noonOf(e.day)), trailing = weightText(inUnit(e)), detail = detail }
   end
-  local words = view == "year" and "The last year, a point a week" or "The last 8 weeks"
+  rows[1].menu = { {
+    label = "Remove", args = "undo " .. view, danger = true,
+    form = {
+      title = newest.day == today and ("Remove today's " .. weightText(inUnit(newest)) .. "?")
+        or ("Remove " .. weightText(inUnit(newest)) .. " from " .. dayMonth(newest.day) .. "?"),
+      button = "Remove",
+    },
+  } }
   return page.show{
     title = "Weight",
-    subtitle = words,
+    subtitle = view == "year" and "The last year, a point a week" or "The last 8 weeks",
+    views = {
+      { label = "8 weeks", args = "weeks", on = view ~= "year" },
+      { label = "A year", args = "year", on = view == "year" },
+    },
+    refresh = { args = view },
+    staleAfter = math.max(60, os.time({ year = now.year, month = now.month, day = now.day + 1, hour = 0 }) - os.time()),
     cards = {
       {
         kind = "chart", size = "4x4", style = "line", points = points,
-        label = #points == 0 and "No entries in this time" or nil,
-        labels = #points > 1 and { dayMonth(firstDay), dayMonth(lastDay) } or nil,
+        labels = #points > 0 and labels or nil, texts = #points > 0 and texts or nil,
+        empty = #points == 0 and "No entries in this time" or "The line starts with a second entry",
         goal = goal and { value = goal, label = "Goal " .. short(goal) } or nil,
         summary = #points > 1 and ("Weight from " .. short(points[1]) .. " to " .. short(points[#points]) .. " " .. unit
           .. ", " .. dayMonth(firstDay) .. " to " .. dayMonth(lastDay) .. (goal and ("; goal " .. short(goal)) or "") .. ".") or nil,
       },
       stat,
-      { kind = "list", size = "4x2", items = rows },
+      { kind = "list", title = "Entries", badge = tostring(#entries), items = rows },
     },
-    buttons = buttons,
+    buttons = { add },
   }
 end
 
