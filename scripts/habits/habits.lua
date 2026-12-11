@@ -5,7 +5,7 @@
 -- @title Today's habits
 -- @icon checklist
 -- @author Kolahal
--- @version 1.4
+-- @version 1.5
 -- @widget list 4x2
 -- @page days
 -- @tags habit, streak, checklist
@@ -17,7 +17,7 @@
 --   habits rm 2                 remove habit #2, with its streak
 --   habits done 2               tick habit #2 for today
 --   habits undo 2               take today's tick from habit #2 away
---   habits days                 the last 30 days in the log; gui habits opens their page
+--   habits days                 the page in the log; gui habits opens it
 --
 -- Its widget, once you placed it on the widgets page, shows a row for each habit: a checkbox, its
 -- name and its streak, the days in a row that you did it. A tap on a row ticks it for today, and a
@@ -25,14 +25,15 @@
 -- A streak carries on while today is still open, and ends when a whole day goes by without a tick.
 -- Once every habit is ticked, the widget is in the theme's good color. Its content is old at
 -- midnight, so the widgets page runs it again when it next shows the card: the new day starts
--- with no ticks. A long-press on the card shows Last 30 days, which opens its page.
+-- with no ticks. A tap on the card outside its rows opens its page, which shows every habit where
+-- the card shows its first 12.
 --
--- The page shows today's checklist (a tap ticks a row or takes its tick away; a long-press on a row
--- offers Undo and Remove), a bar for each of the last 30 days with how many habits were ticked, in
--- the good color when all were, and a row for each habit with its streak, its longest and how many
--- of the 30 days it was ticked. Add a habit adds one. The page opens with gui habits. A typed
--- command writes to the log, as habits does where no page opens: habits days writes a row for each
--- habit there.
+-- The page shows today's checklist, each habit with its streak, its longest and how many of the
+-- last 30 days it was ticked (a tap ticks a row or takes its tick away; a long-press on a row offers
+-- Undo and Remove, which asks first), then a bar for each of the last 30 days with how many habits
+-- were ticked, in the good color when all were. Add saves a habit. The page opens with gui habits.
+-- A typed command writes to the log, as habits does where no page opens: habits days writes the
+-- page there.
 --
 -- The habits are kept in its own store, with the days each was ticked in the last 60 days and its
 -- longest streak, and every widget of it shows the same list. It needs no access. For one habit
@@ -43,8 +44,8 @@
 local started = event and event.name
 local fromPage = started == "page"
 
--- A list card keeps 12 rows: more habits than that would not show.
-local MAX = 12
+-- A page's list keeps 60 rows: more habits than that would not show there.
+local MAX = 60
 -- The days kept for each habit, and the days the page shows.
 local KEEP, SHOWN = 60, 30
 
@@ -136,14 +137,19 @@ end
 
 local function days(n) return n == 1 and "1 day" or (n .. " days") end
 local function trim(s) return ((s or ""):gsub("^%s+", ""):gsub("%s+$", "")) end
+-- [s] cut to [n] characters with "…", never in the middle of a letter.
+local function cut(s, n)
+  if (utf8.len(s) or #s) <= n then return s end
+  local at = utf8.len(s) and utf8.offset(s, n) or n
+  return s:sub(1, at - 1) .. "…"
+end
 
 local list = load()
 
 -- Its widget: a row for each habit, with its checkbox, and its streak at the end. A tap on a row
 -- runs this plugin again with "done 2", or "undo 2" once it is ticked, so a tap by mistake is taken
--- back by a second one. A long-press on the card shows Last 30 days, which opens the page. Each
--- widget's content is old at midnight, so the widgets page runs it for the new day as soon as it
--- is seen.
+-- back by a second one. A tap elsewhere on the card opens the page. Each widget's content is old
+-- at midnight, so the widgets page runs it for the new day as soon as it is seen.
 local function fillWidget()
   if not widget then return end
   local rows, ticked = {}, 0
@@ -162,7 +168,7 @@ local function fillWidget()
     color = (#list > 0 and ticked == #list) and "good" or nil,
     items = rows,
     empty = "Type habits add Floss to add a habit",
-    menu = { { label = "Last 30 days", args = "days" } },
+    tap = { args = "days", page = "plugin", label = "Open the habits" },
     -- A change on another card, or typed, fills only that card or the first one. So the content
     -- is old after 15 minutes, and at midnight at the latest: this card shows the change then.
     staleAfter = math.max(60, math.min(900, midnight - os.time())),
@@ -176,12 +182,12 @@ local function shownDays(h)
   return n
 end
 
--- The page: today's checklist (a tap ticks or unticks a row, a long-press offers Undo and Remove), a
--- bar for each of the last 30 days with how many habits were ticked, and a row for each habit with
--- its streak, its longest and its days of the 30. Add a habit adds one. Returns false where no page
--- can open.
-local function showPage()
-  local checklist, breakdown, ticked = {}, {}, 0
+-- The page: each habit, ticked or not today, with how many of the last 30 days it was ticked, its
+-- longest streak and its streak (a tap ticks or unticks a row; a long-press offers Undo and Remove,
+-- which asks first); then a bar for each of the last 30 days with how many habits were ticked. Add
+-- saves a habit. The page is old at midnight, when the ticks clear.
+local function pageOf()
+  local rows, ticked = {}, 0
   local perDay = {}
   for back = SHOWN - 1, 0, -1 do perDay[day(back)] = 0 end
   for i, h in ipairs(list) do
@@ -189,51 +195,52 @@ local function showPage()
     if done then ticked = ticked + 1 end
     local menu = {}
     if done then menu[#menu + 1] = { label = "Undo", args = "undo " .. i } end
-    menu[#menu + 1] = { label = "Remove", args = "rm " .. i, danger = true }
-    checklist[i] = {
-      title = h.name, trailing = days(streak(h)), done = done, menu = menu,
+    menu[#menu + 1] = { label = "Remove", args = "rm " .. i, danger = true,
+      form = { title = "Remove " .. cut(h.name, 30) .. "?", button = "Remove" } }
+    rows[i] = {
+      title = h.name, done = done, menu = menu,
+      detail = shownDays(h) .. " of the last " .. SHOWN .. " days, longest " .. days(longest(h)),
+      trailing = days(streak(h)),
       tap = done and { args = "undo " .. i, label = "Undo" } or { args = "done " .. i, label = "Done today" },
     }
     for _, d in ipairs(h.days) do if perDay[d] then perDay[d] = perDay[d] + 1 end end
-    local n = shownDays(h)
-    breakdown[i] = {
-      title = h.name,
-      detail = "Streak " .. days(streak(h)) .. ", longest " .. days(longest(h)),
-      trailing = n .. " of " .. SHOWN,
-      range = { low = 0, high = n },
-    }
   end
-  local points, said = {}, {}
-  for back = SHOWN - 1, 0, -1 do
-    points[#points + 1] = perDay[day(back)]
-    said[#said + 1] = tostring(perDay[day(back)])
+  local cards = { { kind = "list", title = #list > 0 and "Today" or nil, items = rows, empty = "No habits yet. Tap Add to add one" } }
+  if #list > 0 then
+    local points, labels, texts, all = {}, {}, {}, 0
+    for back = SHOWN - 1, 0, -1 do
+      local n = perDay[day(back)]
+      points[#points + 1] = n
+      labels[#labels + 1] = back == 0 and "Today" or (os.date("%d %b", noon(back)):gsub("^0", ""))
+      texts[#texts + 1] = n .. " of " .. #list
+      if n == #list then all = all + 1 end
+    end
+    cards[2] = {
+      kind = "chart", title = "The last " .. SHOWN .. " days", size = "4x2", style = "bars",
+      points = points, labels = labels, texts = texts, min = 0, max = #list,
+      label = "Habits ticked a day",
+      goal = { value = #list, label = "All" },
+      zones = { { from = #list, color = "good" } },
+      summary = "All " .. #list .. " ticked on " .. all .. " of the last " .. SHOWN .. " days",
+    }
   end
   local names = {}
   for i, h in ipairs(list) do names[i] = h.name end
-  local cards = { { kind = "list", size = "4x2", items = checklist, empty = "No habits yet: Add a habit adds one" } }
-  if #list > 0 then
-    cards[#cards + 1] = {
-      kind = "chart", size = "4x2", style = "bars", points = points, min = 0, max = #list,
-      label = "Habits ticked a day",
-      labels = { (os.date("%d %b", noon(SHOWN - 1)):gsub("^0", "")), "Today" },
-      goal = { value = #list, label = "All" },
-      zones = { { from = #list, color = "good" } },
-      summary = "Habits ticked on each of the last " .. SHOWN .. " days, of " .. #list .. ": " .. table.concat(said, ", "),
-    }
-    cards[#cards + 1] = { kind = "list", size = "4x2", items = breakdown }
-  end
-  return page.show{
+  return {
     title = "Habits",
-    subtitle = #list > 0 and (ticked .. " of " .. #list .. " done today") or "No habits yet",
+    subtitle = #list > 0 and (ticked .. " of " .. #list .. " done today") or nil,
     cards = cards,
-    buttons = {
-      {
-        label = "Add a habit", icon = "add", args = "add",
-        form = { title = "Add a habit", fields = { { name = "name", kind = "text", label = "Habit", hint = "Floss", max = 80, notIn = names } } },
-      },
-    },
+    refresh = { args = "days" },
+    staleAfter = math.max(60, os.time({ year = now.year, month = now.month, day = now.day + 1, hour = 0 }) - os.time()),
+    buttons = { {
+      label = "Add", icon = "add", args = "add",
+      form = { title = "Add a habit", fields = { { name = "name", kind = "text", label = "Habit", hint = "Floss", max = 80, notIn = names } } },
+    } },
   }
 end
+
+-- The page. Returns false where no page can open.
+local function showPage() return page.show(pageOf()) end
 
 -- The list in the log: a row for each habit, its number the one rm, done and undo take.
 local function logList()
@@ -248,18 +255,6 @@ local function logList()
     }
   end
   log("Habits: " .. ticked .. " of " .. #list .. " done today", fmt.table(rows, { header = true, align = "rllr" }))
-end
-
--- The last 30 days in the log, where no page opens: a row for each habit.
-local function logDays()
-  if #list == 0 then
-    return log("No habits yet", "'habits add Floss' adds one", { copy = "habits add Floss" })
-  end
-  local rows = { { "Habit", "Streak", "Longest", SHOWN .. " days" } }
-  for _, h in ipairs(list) do
-    rows[#rows + 1] = { h.name, days(streak(h)), days(longest(h)), shownDays(h) .. " of " .. SHOWN }
-  end
-  log("Habits in the last " .. SHOWN .. " days", fmt.table(rows, { header = true, align = "lrrr" }))
 end
 
 -- After a change from the page: the page again.
@@ -285,7 +280,8 @@ local cmd, rest = (argline or ""):match("^%s*(%S*)%s*(.-)%s*$")
 
 if cmd == "days" then
   fillWidget()
-  if not showPage() then logDays() end
+  local p = pageOf()
+  if not page.show(p) then page.log(p) end
   return
 end
 
@@ -294,8 +290,8 @@ if cmd == "add" then
   local name = trim(values.name or rest)
   if name == "" then return usage() end
   if #list >= MAX then
-    if event and event.values then return form.error("There are " .. MAX .. " habits already: a card shows " .. MAX .. " at most") end
-    return log("There are " .. MAX .. " habits already", "A card shows " .. MAX .. " at most\n'habits rm <n>' removes one")
+    if event and event.values then return form.error("There are " .. MAX .. " habits already: a page shows " .. MAX .. " at most") end
+    return log("There are " .. MAX .. " habits already", "A page shows " .. MAX .. " at most\n'habits rm <n>' removes one")
   end
   for i, h in ipairs(list) do
     if h.name:lower() == name:lower() then
