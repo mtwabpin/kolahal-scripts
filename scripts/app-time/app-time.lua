@@ -3,7 +3,7 @@
 -- @icon timer
 -- @desc Today's time in one app, beside its daily average this week, over a line of the week: a widget. Its page shows an app over Android's weeks and months
 -- @author Kolahal
--- @version 1.5
+-- @version 1.6
 -- @widget stat 2x1
 -- @page app
 -- @every 1h
@@ -25,11 +25,12 @@
 -- card says how to set it. A tap on the card opens the app's page.
 --
 -- The page shows the app's time today with its week's average, a line of its time on each day
--- kept (up to 30), a bar for each of Android's months (its minutes a day), and a row for each of
--- Android's weeks. Pick an app shows another app: any app, picked from your apps; the card's app
--- stays as it is. An app that no card follows has no day-by-day line: the page says so. With its
--- page switched off on its sheet, a tap logs the app's days and turns home to the log, as a run by
--- hand does. A typed command writes to the log; gui app-time opens the page.
+-- kept (up to 30), each day named, a bar for each of Android's months (its minutes a day), and a
+-- table of Android's weeks. Pick an app shows another app: any app, picked from your apps; the
+-- card's app stays as it is, and a button with its name goes back to it. Only an app a card
+-- follows has a day-by-day line. A drag down at the top shows it again. With its page switched
+-- off on its sheet, a tap logs the app's days and turns home to the log, as a run by hand does. A
+-- typed command writes to the log; gui app-time opens the page.
 --
 -- The name is matched, ignoring case, to the 30 apps used most today (a minute or more), then
 -- to the 5 used most over the weeks Android keeps, by the names the usage command shows. A name
@@ -59,12 +60,8 @@ end
 local function day(back) return os.date("%Y-%m-%d", noon(back)) end
 local function dayMonth(t) return (os.date("%d %b", t):gsub("^0", "")) end
 
--- Minutes as people say them: "4h 12m", or "38m".
-local function duration(minutes)
-  minutes = math.floor(minutes or 0)
-  if minutes >= 60 then return string.format("%dh %dm", minutes // 60, minutes % 60) end
-  return minutes .. "m"
-end
+-- Minutes in Kolahal's words: "4h 12m", "3h" or "38m".
+local function duration(minutes) return fmt.duration(math.floor(minutes or 0) * 60) end
 
 -- The apps the cards follow, one a line: the package, the last day a card asked for it, and the
 -- phone's name for it: "com.google.android.youtube<tab>2026-12-04<tab>YouTube". So a name found
@@ -215,9 +212,11 @@ local pick = {
 }
 
 -- The page of the app `pkg` (named `name`): today's time with the week's average, a line of the
--- days kept (for an app a card follows), a bar for each of Android's months and a row for each of
--- its weeks. Without an app, a line that says how to pick one. Returns false where no page can open.
-local function showPage(pkg, name)
+-- days kept (for an app a card follows), each named, a bar for each of Android's months and a
+-- table of its weeks. Without an app, a line that says how to pick one. While it shows another app
+-- than the card's (`cardPkg`, named `cardName`), a button goes back to the card's. Returns false
+-- where no page can open.
+local function showPage(pkg, name, cardPkg, cardName)
   if not pkg then
     return page.show{
       title = "App time", subtitle = "No app chosen",
@@ -238,52 +237,62 @@ local function showPage(pkg, name)
       delta = delta, trend = trend, more = #more > 0 and more or nil,
     },
   }
-  -- The days kept, for an app a card follows: two days at least make a line.
-  local points, first = {}, nil
+  -- The days kept, for an app a card follows, each with its day's name and its time. Two days at
+  -- least make a line.
   if follows[pkg] then
     local days = daysOf(pkg)
+    local points, names, words = {}, {}, {}
     for back = KEEP - 1, 0, -1 do
       local m = days[day(back)]
       if m then
         points[#points + 1] = m
-        first = first or back
+        names[#names + 1] = fmt.day(noon(back))
+        words[#words + 1] = duration(m)
       end
     end
-  end
-  if #points > 1 then
     cards[#cards + 1] = {
       kind = "chart", size = "4x2", style = "line", color = "info", points = points, min = 0,
-      label = "Each day kept", labels = { dayMonth(noon(first)), "Today" },
+      title = "Each day", labels = names, texts = words,
+      empty = "The line starts tomorrow",
     }
-  else
-    cards[#cards + 1] = { kind = "text", size = "4x1",
-      text = follows[pkg] and "The days kept show here from tomorrow." or "No day-by-day line: only an app a card follows has one." }
   end
   if months and #months.rows > 0 then
-    local bars = {}
-    for i, r in ipairs(months.rows) do bars[i] = r.perDay end
+    local bars, names, words = {}, {}, {}
+    for i, r in ipairs(months.rows) do
+      bars[i] = r.perDay
+      names[i] = r.current and "Now" or dayMonth(r.from)
+      words[i] = duration(r.perDay)
+    end
     cards[#cards + 1] = {
       kind = "chart", size = "4x2", style = "bars", color = "info", points = bars, min = 0,
-      label = "A day, by Android's months",
-      labels = #months.rows > 1 and { dayMonth(months.rows[1].from), months.rows[#months.rows].current and "Now" or dayMonth(months.rows[#months.rows].from) } or nil,
+      title = "Months", label = "A day, by Android's months",
+      labels = names, texts = words,
+      empty = "The bars start next month",
     }
   end
   if weeks and #weeks.rows > 0 then
-    local list = {}
+    local n = #weeks.rows
+    local rows = { { "Week", "Total", "A day" } }
     for i, r in ipairs(weeks.rows) do
-      list[#weeks.rows - i + 1] = {
-        title = dayMonth(r.from) .. " – " .. (r.current and "now" or dayMonth(r.to)),
-        trailing = duration(r.perDay) .. " a day",
-        color = r.current and "accent" or nil,
+      rows[n - i + 2] = {
+        dayMonth(r.from) .. " – " .. (r.current and "now" or dayMonth(r.to)),
+        duration(r.minutes), duration(r.perDay),
       }
     end
-    cards[#cards + 1] = { kind = "list", size = "4x2", items = list }
+    cards[#cards + 1] = { kind = "table", title = "Weeks", rows = rows, header = true, align = "lrr" }
+  end
+  local buttons = { pick }
+  if cardPkg and cardPkg ~= pkg then
+    table.insert(buttons, 1, { label = cardName, icon = "timer", args = "app " .. cardPkg })
   end
   return page.show{
     title = name,
     subtitle = "Today, " .. os.date("%a ", noon(0)) .. dayMonth(noon(0)),
+    refresh = { args = "app " .. pkg },
+    -- Usage moves all the time: the page is old after 15 minutes, as the card is.
+    staleAfter = 15 * 60,
     cards = cards,
-    buttons = { pick },
+    buttons = buttons,
   }
 end
 
@@ -358,18 +367,23 @@ local function fillCard()
 end
 
 -- The page: of the app picked on it, of the app in the words (a card's tap), or of the card's app
--- (gui app-time: the first card's). A tap fills its card too; a page's button doesn't.
--- An app picked on the page isn't followed, and the card keeps its app.
+-- (gui app-time: the first card's). A tap fills its card too; a tap on the page doesn't, and finds
+-- the card's app by its option. An app picked on the page isn't followed, and the card keeps its app.
 if paging then
   local cardPkg, cardName
-  if started ~= "page" then cardPkg, cardName = fillCard() end
+  if started ~= "page" then
+    cardPkg, cardName = fillCard()
+  else
+    local wanted = (options.app or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    if wanted ~= "" then cardPkg, cardName = find(wanted) end
+  end
   local picked = (event and event.values and event.values.app) or (args or {})[2]
   local pkg, name = cardPkg, cardName
   if picked then
     local found, foundName = find(picked, true)
     pkg, name = found or picked, foundName
   end
-  if showPage(pkg, name) then return end
+  if showPage(pkg, name, cardPkg, cardName) then return end
   if pkg then return logApp(pkg, name) end
   return log("No app chosen", "Set it in the card's settings, under This card\nOr run plugin set app-time app YouTube",
     { copy = "plugin set app-time app YouTube" })
