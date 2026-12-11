@@ -5,7 +5,7 @@
 -- @title Today's habits
 -- @icon checklist
 -- @author Kolahal
--- @version 1.3
+-- @version 1.4
 -- @widget list 4x2
 -- @page days
 -- @tags habit, streak, checklist
@@ -30,9 +30,9 @@
 -- The page shows today's checklist (a tap ticks a row or takes its tick away; a long-press on a row
 -- offers Undo and Remove), a bar for each of the last 30 days with how many habits were ticked, in
 -- the good color when all were, and a row for each habit with its streak, its longest and how many
--- of the 30 days it was ticked. Add a habit adds one. Pages are in Lab (Plugin pages on Settings'
--- Lab page): gui habits opens it. A typed command writes to the log, as habits does without pages:
--- habits days writes a row for each habit there.
+-- of the 30 days it was ticked. Add a habit adds one. The page opens with gui habits. A typed
+-- command writes to the log, as habits does where no page opens: habits days writes a row for each
+-- habit there.
 --
 -- The habits are kept in its own store, with the days each was ticked in the last 60 days and its
 -- longest streak, and every widget of it shows the same list. It needs no access. For one habit
