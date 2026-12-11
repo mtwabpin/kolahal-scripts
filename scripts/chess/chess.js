@@ -2,7 +2,7 @@
 // @icon chess_knight
 // @desc Live chess from Lichess broadcasts: the event option's game as its status line, to pin at the top of home; chess games lists the rounds, gui chess opens a page of every board
 // @author Kolahal
-// @version 2.5
+// @version 2.6
 // @command
 // @usage [now|games|board|live|<player>|round [<round id>] [<player>]]
 // @widget versus 4x1
@@ -45,8 +45,8 @@
 // or "live", a tap putting that game on top; and the event's name with when the next round starts,
 // in the phone's time. Its buttons go to the round before and after, and Refresh fetches the round
 // again. Each asks Lichess for the round once, and for the game on top as chess now does; nothing
-// runs on a timer. `gui chess round <round id> <player>` opens it at a round and a player. Pages
-// are in Lab (Plugin pages on Settings' Lab page); without them the tap shows the game in the log.
+// runs on a timer. `gui chess round <round id> <player>` opens it at a round and a player. With its
+// page switched off on its sheet, the tap shows the game in the log.
 // A typed command writes to the log: `chess round` shows the game there.
 
 const API = "https://lichess.org";
@@ -223,7 +223,8 @@ function when(ms) {
   return d.toDateString() === new Date().toDateString() ? `today ${hm}` : `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]} ${hm}`;
 }
 
-// A tap on its widget opens its page of the round. Without pages, it shows the game in the log.
+// A tap on its widget opens its page of the round. Where no page opens, it shows the game in the
+// log.
 const TAP = { args: "round", page: "plugin", label: "The round" };
 
 // A player's mark on the card: the initials, the given name's first ("Carlsen, Magnus" is MC, "Lopez
