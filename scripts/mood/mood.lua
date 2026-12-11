@@ -5,7 +5,7 @@
 -- @title Daily mood
 -- @icon mood
 -- @author Kolahal
--- @version 2.3
+-- @version 2.4
 -- @widget chart 2x2
 -- @page month
 -- @tags mood, diary, chart
@@ -26,16 +26,18 @@
 -- color. A day with no mood is the smallest dot of all. The card takes the color of today's mood,
 -- unless you chose a color for it. A tap on the widget moves today's mood one level down, from
 -- great to awful and round to great again, so the first tap of a day sets it to great. A long-press
--- shows a menu of the five moods, from great to awful, and Month, which opens the month's page.
+-- shows a menu of the five moods, from great to awful, and Month, which opens the month's page at
+-- once.
 -- Its content is old at midnight, so the widgets page runs it again when it next shows the card:
 -- the new day starts with no mood.
 --
--- The page shows a month: a dot a day in its mood's color, how many days had each mood, the current
--- and the longest streak (days in a row with a mood, up to today or, while today has none yet, up
--- to yesterday) and the days set. Its buttons go to the month before and after, and Set a day sets
--- the mood of any day up to today. The page opens with gui mood. A typed command writes to the log,
--- as mood does where no page opens: mood month writes the month there as a grid, a square a day in
--- its mood's color, two dots for a day with no mood, and today in brackets.
+-- The page shows a month: a dot a day in its mood's color, with the day of the month under it and
+-- its mood under a finger, how many days had each mood, and the current and the longest streak
+-- (days in a row with a mood, up to today or, while today has none yet, up to yesterday). A swipe
+-- or the arrows at the bottom go to the month before and after, and Set a day sets the mood of any
+-- day up to today. The page opens with gui mood. A typed command writes to the log, as mood does
+-- where no page opens: mood month writes the month there as a grid, a square a day in its mood's
+-- color, two dots for a day with no mood, and today in brackets.
 --
 -- Every day with a mood is kept in its own store, and every widget of it shows the same days. It
 -- needs no access.
@@ -184,28 +186,54 @@ local function shift(mo, n)
 end
 local function plural(n, one) return n .. " " .. one .. (n == 1 and "" or "s") end
 
--- The month's page: a dot a day up to today or the month's end, in its mood's color; how many days
--- had each mood, great first, each row in its color with a bar on one scale; the streaks and the
--- days set. Buttons: the month before, Set a day (a form of a day and a mood) and the month after,
--- left out from this month on. Returns false where no page can open.
+-- The seconds to the next midnight, when today's dot and the streak move on: at least a minute.
+local function untilMidnight()
+  return math.max(60, os.time({ year = now.year, month = now.month, day = now.day + 1, hour = 0 }) - os.time())
+end
+
+-- The month's page: a dot a day up to today or the month's end, in its mood's color, with its mood
+-- in words under a finger; how many days had each mood, great first, each row in its color with a
+-- bar on one scale; the streaks. The month before and after (up to this month) are the page's
+-- previous and next, and Set a day (a form of a day and a mood) its button. Returns false where no
+-- page can open.
 local function showPage(mo)
-  local points, lastDay = {}, math.min(mo.length, mo.past)
+  local points, texts, lastDay = {}, {}, math.min(mo.length, mo.past)
   for dd = 1, lastDay do
     local n = moods[string.format("%04d-%02d-%02d", mo.y, mo.m, dd)]
     points[#points + 1] = n and n + 1 or 0
+    texts[#texts + 1] = n and WORDS[n] or "Not set"
   end
   local rows = {}
   for i = 5, 1, -1 do
     rows[#rows + 1] = {
-      title = WORDS[i]:lower(), color = ROLES[i], trailing = tostring(mo.count[i]),
+      title = WORDS[i], color = ROLES[i], trailing = tostring(mo.count[i]),
       range = mo.count[i] > 0 and { low = 0, high = mo.count[i] } or nil,
     }
   end
   local prevMonth, prevName = shift(mo, -1)
   local nextMonth, nextName = shift(mo, 1)
-  local buttons = {
-    { label = prevName, icon = "chevron_left", args = "month " .. prevMonth },
-    {
+  return page.show{
+    title = "Mood",
+    subtitle = os.date("%B %Y", mo.first) .. ", " .. mo.set .. " of " .. mo.length .. " days",
+    cards = {
+      {
+        kind = "chart", size = "4x4", style = "dots", color = "muted",
+        points = points, texts = texts, min = 1, max = 6, zones = ZONES,
+        last = string.format("%04d-%02d-%02d", mo.y, mo.m, lastDay),
+        summary = "Mood on " .. mo.set .. " of " .. lastDay .. " days of " .. os.date("%B", mo.first) .. ".",
+      },
+      { kind = "list", title = "Days by mood", items = rows },
+      {
+        kind = "stat", size = "4x1",
+        value = plural(streak(), "day"), label = "Current streak",
+        more = { { value = plural(longest(), "day"), label = "Longest" } },
+      },
+    },
+    previous = { label = prevName, args = "month " .. prevMonth },
+    ["next"] = nextMonth <= os.date("%Y-%m") and { label = nextName, args = "month " .. nextMonth } or nil,
+    refresh = { args = "month " .. string.format("%04d-%02d", mo.y, mo.m) },
+    staleAfter = untilMidnight(),
+    buttons = { {
       label = "Set a day", icon = "edit_calendar", args = "set",
       form = {
         title = "Set a day",
@@ -214,30 +242,7 @@ local function showPage(mo)
           { name = "mood", kind = "choice", label = "Mood", choices = { "awful", "bad", "okay", "good", "great" } },
         },
       },
-    },
-  }
-  if nextMonth <= os.date("%Y-%m") then
-    buttons[#buttons + 1] = { label = nextName, icon = "chevron_right", args = "month " .. nextMonth }
-  end
-  local current = streak()
-  return page.show{
-    title = "Mood",
-    subtitle = os.date("%B %Y", mo.first) .. " · " .. mo.set .. " of " .. mo.length .. " days",
-    cards = {
-      {
-        kind = "chart", size = "4x4", style = "dots", color = "muted",
-        points = points, min = 1, max = 6, zones = ZONES,
-        last = string.format("%04d-%02d-%02d", mo.y, mo.m, lastDay),
-        summary = "Mood on " .. mo.set .. " of " .. lastDay .. " days of " .. os.date("%B", mo.first) .. ".",
-      },
-      { kind = "list", size = "4x2", items = rows },
-      {
-        kind = "stat", size = "4x1",
-        value = plural(current, "day"), label = "Current streak",
-        more = { { value = tostring(longest()), label = "Longest" }, { value = tostring(mo.set), label = "Days set" } },
-      },
-    },
-    buttons = buttons,
+    } },
   }
 end
 
@@ -358,7 +363,7 @@ if widget then
   end
   local menu = {}
   for i = 5, 1, -1 do menu[#menu + 1] = { label = WORDS[i], args = WORDS[i]:lower() } end
-  menu[#menu + 1] = { label = "Month", args = "month" }
+  menu[#menu + 1] = { label = "Month", args = "month", page = "plugin" }
   local midnight = os.time({ year = now.year, month = now.month, day = now.day + 1, hour = 0 })
   widget.show{
     title = "Mood", icon = "heart",
