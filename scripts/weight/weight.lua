@@ -5,7 +5,7 @@
 -- @title Weight trend
 -- @icon monitor_weight
 -- @author Kolahal
--- @version 1.3
+-- @version 1.4
 -- @widget chart 2x2
 -- @page weeks
 -- @option unit kg|lb The unit you weigh in
@@ -29,9 +29,8 @@
 -- each week (its average), with the goal as a dashed line; the newest weight with the change over
 -- them, how far it is to the goal, the lowest and the highest; and the last 12 entries. Its buttons
 -- switch between 8 weeks and a year, add an entry (today's; a second one replaces it) and remove
--- the newest, once you confirm it. Pages are in Lab (Plugin pages on Settings' Lab page); without
--- them, a tap logs the last entries, as weight does. A typed command writes to the log; gui
--- weight opens the page.
+-- the newest, once you confirm it. With its page switched off on its sheet, a tap logs the last
+-- entries, as weight does. A typed command writes to the log; gui weight opens the page.
 --
 -- Its options: unit (kg or lb) and goal (a weight in that unit, or empty for none). Each entry
 -- keeps the unit it was typed in, so a change of unit converts the old ones. Every entry is kept in
@@ -117,7 +116,7 @@ end
 -- Its widget: the newest weight large, over a line through the entries of the last 8 weeks, the
 -- oldest first, with the first entry's day and the newest's at its ends. A goal is a dashed line:
 -- the chart's scale takes it in. The summary is what a screen reader says for the line. A tap opens
--- the page; without pages, it logs the entries.
+-- the page; where no page opens, it logs the entries.
 -- The widget is old at midnight, when "Today" under the newest entry is no longer true.
 local function fillWidget()
   if not widget then return end
