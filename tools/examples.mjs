@@ -39,6 +39,28 @@ widget.show{ title = "Tokyo" }
     library: [],
   },
   {
+    about: 'An empty @icon line and icons that are no names; a name in shape passes, as the font\'s names aren\'t here',
+    name: 'icons',
+    lang: 'js',
+    code: `// @title Icons
+// @desc Shows a few icons
+// @author Kolahal
+// @version 1.0
+// @icon
+// @icon Sun
+// @icon ☀️
+// @icon rocket_launch.fill
+// @icon sunn
+log("Icons");
+`,
+    kolahal: [
+      '5: @icon needs a name: Icons in the reference lists them',
+      '6: @icon Sun isn\'t an icon name: Icons in the reference lists them',
+      '7: @icon ☀️ isn\'t an icon name: Icons in the reference lists them',
+    ],
+    library: [],
+  },
+  {
     about: 'Calls that need a @uses line, a time that is none, and a timer of a screen of its own',
     name: 'inbox',
     lang: 'js',

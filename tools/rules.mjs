@@ -9,7 +9,8 @@
 // Two sets of rules, each issue saying which it is from:
 // - "kolahal": what Kolahal's own editor says when a script is saved (ScriptCheck), and what keeps a shader
 //   from being used (ShaderMeta.problems and .warnings), in the app's words. A script is saved either way.
-//   With them, the few features that an older Kolahal fails at without a word ([olderKolahalIssues]).
+//   With them, the few features that an older Kolahal fails at without a word ([olderKolahalIssues]). An
+//   `@icon` name is checked in shape only: the font's names aren't here (ICON_NAME).
 // - "library": what this repository asks of a script or shader it shares: a full header, the @requires that
 //   newer features need, a size that can be read, and so on.
 // Syntax isn't checked here: check.mjs has luac and Node for that, the website Lua 5.4 and acorn.
@@ -82,6 +83,10 @@ export const WIDGET_SIZES_OF = {
 // As Kolahal's ShaderValues: a value's name on a `@gives` line, and how many a script may give.
 const GIVES_NAME = /^[a-z][a-z0-9_-]{0,19}$/;
 const GIVES_MAX = 8;
+// As Kolahal's WidgetIcons.isName, in shape only: an icon's name is lower-case letters, digits and _, perhaps with
+// .fill, at most 48 characters with it (MaterialSymbols.MAX_NAME). Whether the font has the name isn't checked:
+// its 4,000 names stay in the app, so `@icon sunn` passes here and Kolahal's editor points it out.
+const ICON_NAME = /^(?=.{1,48}$)[a-z0-9_]+(\.fill)?$/;
 // As Kolahal's CommandParsing.MAX_INTERVAL_MIN: a week.
 const MAX_INTERVAL = 7 * 24 * 60;
 
@@ -463,6 +468,11 @@ function editorIssues(code, lang, api) {
     if (name === 'widget') {
       const problem = widgetIssue(rest);
       if (problem) add(i + 1, problem);
+    }
+    if (name === 'icon') {
+      const icon = rest.trim();
+      if (!icon) add(i + 1, '@icon needs a name: Icons in the reference lists them');
+      else if (!ICON_NAME.test(icon)) add(i + 1, `@icon ${icon} isn't an icon name: Icons in the reference lists them`);
     }
     if (name === 'gives') {
       const bad = usesNames(rest).find((g) => !GIVES_NAME.test(g));

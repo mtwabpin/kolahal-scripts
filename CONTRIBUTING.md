@@ -94,6 +94,9 @@ whole site, a folder for each version branch, as GitHub publishes it.
 - One plugin per folder, named after the folder, and not a Kolahal command's name (Kolahal doesn't
   install such a plugin).
 - Only `@` lines that Kolahal knows: a typo such as `@evrey` fails the check.
+- `@icon` with a name in the shape of an icon's: lower-case letters, digits and `_`, perhaps with
+  `.fill`, such as `@icon partly_cloudy_day`. Whether Kolahal has the icon isn't checked: its
+  editor points out a name it doesn't know.
 - `@connects`: for a plugin that uses the internet, its hosts as
   [above](#a-plugin-that-uses-the-internet), one `@service` and one `@terms` (an `https://` address) at
   most, and `@content` `ai`, `people` or `data`.
