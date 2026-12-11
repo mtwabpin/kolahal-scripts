@@ -3,7 +3,7 @@
 // @desc The subscribers of a YouTube channel, set by its channel option: a widget, and a page of their course
 // @usage [channel [<@handle|UC…>]]
 // @author Kolahal
-// @version 1.2
+// @version 1.3
 // @widget stat 2x1
 // @page channel
 // @every 1h
@@ -39,8 +39,7 @@
 // day for the last 60 days (in YouTube's steps), the channel's views and videos from the same
 // answer, and a row that opens the channel. Refresh asks YouTube again: 1 unit of the 10,000 a day.
 // It keeps the last count of each day, 60 days, from its hourly runs; the page asks nothing more.
-// Pages are in Lab (Plugin pages on Settings' Lab page); without them it writes the figures in the
-// log.
+// With its page switched off on its sheet, it writes the figures in the log.
 
 // The widgets page asked for this run.
 const quiet = !!event && event.name === "widget";
