@@ -5,7 +5,7 @@
 -- @title Unread by feed
 -- @icon feed
 -- @author Kolahal
--- @version 1.5
+-- @version 1.6
 -- @widget list 4x2
 -- @page feeds
 -- @uses feeds
@@ -30,11 +30,12 @@
 -- It reads only what Kolahal has fetched, so it makes no request. It needs its "Your feeds"
 -- switch, on this plugin's sheet.
 --
--- The page of every feed shows the unread in all large, over a row for each feed as on the card; a
--- tap on a row shows that feed's unread titles, the newest first, each with its date, and All feeds
--- goes back. The titles open nothing: a link needs internet access, which this plugin hasn't got.
--- With its page switched off on its sheet, the taps write the counts or the feed's titles in the
--- log as unread-feeds does. A typed command writes to the log; gui unread-feeds opens the page.
+-- The page of every feed is the card at the page's width: the unread in all large, over a row for
+-- each feed. A tap on a row opens that feed's page over it, its unread titles, the newest first,
+-- each with how old it is, and Back returns to the feeds. The titles open nothing: a link needs
+-- internet access, which this plugin hasn't got. Refresh, or a drag down, counts again. With its
+-- page switched off on its sheet, the taps write the counts or the feed's titles in the log as
+-- unread-feeds does. A typed command writes to the log; gui unread-feeds opens the page.
 
 -- What started this run: a tap ("action"), a page's button or row ("page"), the widgets page
 -- ("widget"), or you (nil).
@@ -111,31 +112,43 @@ local function tapWords(name) return (cut(name, 150):gsub("…$", "")) end
 -- A name as a tap's words come back: spaces run together, no case.
 local function same(name) return (name:gsub("%s+", " "):gsub("^ ", ""):gsub(" $", ""):lower()) end
 
--- Its widget: the total large, over a row for each feed, the fullest first. With nothing unread,
--- the total reads 0 and the card says how to follow a feed. With 50 or more, a row shows the
--- feed's newest unread title, its first: a feed's newest is always among the newest 50. A tap on a
--- row opens that feed's page, a tap elsewhere the page of every feed; where no page opens, they log
--- as typed. The content is old after 15 minutes: feeds are fetched on their own timers.
-if widget then
-  local rows = {}
-  for i, f in ipairs(feedsList) do
-    local shown = capped and f.items[1] or f.oldest
-    rows[i] = {
-      title = cut(f.name, 80),
-      detail = (capped and "Newest: " or "Oldest: ") .. cut(shown.title ~= "" and shown.title or "(no title)", 100),
-      trailing = countText(#f.items),
-      tap = { args = "feeds " .. tapWords(f.name), page = "plugin", label = "Show its unread" },
-    }
-  end
+-- A feed's row, on the card and on the page of every feed: its name, its oldest unread title (with
+-- 50 or more, its newest: a feed's newest is always among the newest 50), and its count. A tap
+-- shows that feed's titles.
+local function feedRow(f)
+  local shown = capped and f.items[1] or f.oldest
+  return {
+    title = cut(f.name, 80),
+    detail = (capped and "Newest: " or "Oldest: ") .. cut(shown.title ~= "" and shown.title or "(no title)", 100),
+    trailing = countText(#f.items),
+    tap = { args = "feeds " .. tapWords(f.name), label = "Show its unread" },
+  }
+end
+
+-- The unread in all, large over the rows: "12 unread, in 3 feeds".
+local function lead()
   local label = "in your feeds"
   if capped then
     label = "the newest " .. MAX .. " in " .. plural(#feedsList, "feed")
   elseif total > 0 then
     label = "in " .. plural(#feedsList, "feed")
   end
+  return { value = totalText, unit = "unread", label = label }
+end
+
+-- Its widget: the total large, over a row for each feed, the fullest first. With nothing unread,
+-- the total reads 0 and the card says how to follow a feed. A tap on a row opens that feed's page,
+-- a tap elsewhere the page of every feed; where no page opens, they log as typed. The content is
+-- old after 15 minutes: feeds are fetched on their own timers.
+if widget then
+  local rows = {}
+  for i, f in ipairs(feedsList) do
+    rows[i] = feedRow(f)
+    rows[i].tap.page = "plugin"
+  end
   widget.show{
     title = "Unread", icon = "feed", color = "link",
-    lead = { value = totalText, unit = "unread", label = label },
+    lead = lead(),
     items = rows,
     empty = "Nothing unread. To follow a feed: feed add",
     tap = { args = "feeds", page = "plugin", label = "Show the counts" },
@@ -153,60 +166,43 @@ local function feedNamed(asked)
   end
 end
 
--- A feed's row on the page of every feed, as on the card: a tap shows that feed's titles.
-local function feedRow(f)
-  local shown = capped and f.items[1] or f.oldest
-  return {
-    title = cut(f.name, 80),
-    detail = (capped and "Newest: " or "Oldest: ") .. cut(shown.title ~= "" and shown.title or "(no title)", 100),
-    trailing = countText(#f.items),
-    tap = { args = "feeds " .. tapWords(f.name), label = "Show its unread" },
-  }
-end
-
--- An unread item's row on a feed's page: its title and its date. A tap opens nothing.
+-- An unread item's row on a feed's page: its title, and how old it is at its end ("2 h"), or its
+-- date as the feed wrote it when it has no time. A tap opens nothing.
 local function itemRow(item)
-  local when = item.time and os.date("%d %b, %H:%M", item.time) or item.date
+  local date = (item.date or ""):gsub("^%s+", ""):gsub("%s+$", "")
   return {
     title = cut(item.title ~= "" and item.title or "(no title)", 80),
-    detail = when and when ~= "" and tostring(when):gsub("^0", "") or nil,
+    trailing = item.time and fmt.ago(item.time) or nil,
+    detail = not item.time and date ~= "" and cut(date, 60) or nil,
   }
 end
 
--- The page: every feed (the unread in all, over a row a feed, 12 to a list), or one feed's unread
--- titles, the newest first, with All feeds. Returns false where no page opens.
+-- The page: every feed, as the card shows them, or one feed's unread titles, the newest first. A
+-- feed's row opens its page over the page of every feed, and Back returns to it. Refresh, and a drag
+-- down, count again; after 15 minutes the page says its age, as the card does. Returns false where
+-- no page opens.
 local function showPage(asked)
-  local cards, subtitle, buttons = {}, nil, nil
   if asked == "" then
-    subtitle = total == 0 and "Nothing unread" or (plural(#feedsList, "feed") .. (capped and (", the newest " .. MAX .. " unread") or ""))
-    cards[1] = {
-      kind = "stat", size = "4x1", value = totalText,
-      label = capped and ("unread, the newest " .. MAX .. " counted") or "unread in your feeds",
-    }
-    for i, f in ipairs(feedsList) do
-      if i > 24 then break end
-      local n = (i - 1) // 12 + 2
-      cards[n] = cards[n] or { kind = "list", size = "4x4", items = {} }
-      table.insert(cards[n].items, feedRow(f))
-    end
-    if not cards[2] then cards[2] = { kind = "list", size = "4x2", items = {}, empty = "Nothing unread. To follow a feed: feed add" } end
-  else
-    local f = feedNamed(asked)
-    subtitle = f and (cut(f.name, 60) .. ", " .. countText(#f.items) .. " unread") or cut(asked, 80)
     local rows = {}
-    for i, item in ipairs(f and f.items or {}) do
-      if i > 24 then break end
-      local n = (i - 1) // 12 + 1
-      rows[n] = rows[n] or { kind = "list", size = "4x4", items = {} }
-      table.insert(rows[n].items, itemRow(item))
+    for i, f in ipairs(feedsList) do
+      rows[i] = feedRow(f)
+      rows[i].tap.page = "plugin"
     end
-    if #rows == 0 then
-      rows[1] = { kind = "list", size = "4x2", items = {}, empty = capped and ("None of the newest " .. MAX .. " unread is in it") or "Nothing unread in it" }
-    end
-    cards = rows
-    buttons = { { label = "All feeds", icon = "chevron_left", args = "feeds" } }
+    return page.show{
+      title = "Unread", subtitle = "All feeds",
+      cards = { { kind = "list", lead = lead(), items = rows, empty = "Nothing unread. To follow a feed: feed add" } },
+      refresh = { args = "feeds" }, staleAfter = 15 * 60,
+    }
   end
-  return page.show{ title = "Unread", subtitle = subtitle, cards = cards, buttons = buttons }
+  local f = feedNamed(asked)
+  local rows = {}
+  for i, item in ipairs(f and f.items or {}) do rows[i] = itemRow(item) end
+  return page.show{
+    title = "Unread",
+    subtitle = f and (cut(f.name, 60) .. ", " .. countText(#f.items) .. " unread") or cut(asked, 80),
+    cards = { { kind = "list", items = rows, empty = capped and ("None of the newest " .. MAX .. " unread is in it") or "Nothing unread in it" } },
+    refresh = { args = "feeds " .. (f and tapWords(f.name) or asked) }, staleAfter = 15 * 60,
+  }
 end
 
 -- unread-feeds feeds [<feed>]: the page, from gui unread-feeds, a tap or the page's own rows and
