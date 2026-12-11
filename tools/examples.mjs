@@ -325,6 +325,41 @@ log(r.body)
     library: [],
   },
   {
+    about: 'A page of its own (Kolahal 0.5.38): @page and page.show, with the log when there is no page',
+    name: 'steps',
+    lang: 'lua',
+    api: { names: ['log', 'page', 'page.show'], namespaces: ['page'] },
+    code: `-- @title Steps
+-- @desc Steps a day, on a page of its own
+-- @author Kolahal
+-- @version 1.0
+-- @requires 0.5.38
+-- @command
+-- @page week
+local shown = page.show{ title = "Steps", cards = { { kind = "stat", size = "4x1", value = "6,240" } } }
+if not shown then log("Steps today: 6,240") end
+`,
+    kolahal: [],
+    library: [],
+  },
+  {
+    about: 'A misspelt @page line and a misspelt page.show',
+    name: 'steps-typo',
+    lang: 'js',
+    api: { names: ['log', 'page', 'page.show'], namespaces: ['page'] },
+    code: `// @title Steps
+// @desc Steps a day, on a page of its own
+// @author Kolahal
+// @version 1.0
+// @requires 0.5.38
+// @command
+// @pgae week
+if (!page.shw({ title: "Steps", cards: [] })) log("Steps today: 6,240");
+`,
+    kolahal: ['7: Unknown directive @pgae: @page?', '8: page.shw isn\'t in the API: page.show?'],
+    library: [],
+  },
+  {
     about: 'A service named in full: the hosts it reaches, its name, its terms and what its answers are',
     name: 'slang',
     lang: 'js',

@@ -13,7 +13,7 @@
    ```
 
    Then, as it needs them: `@command` and `@usage`, `@every` or `@at` and `@notify`, `@on`, `@uses`,
-   `@secret`, `@option`, `@widget`, `@gives`, `@icon`, `@tags`, `@connects` and the service's lines
+   `@secret`, `@option`, `@widget`, `@page`, `@gives`, `@icon`, `@tags`, `@connects` and the service's lines
    ([below](#a-plugin-that-uses-the-internet)), and `@requires` with the oldest Kolahal it works with.
    [Describing a plugin](https://mtwabpin.github.io/kolahal/scripting/overview/#describing-a-plugin)
    explains each one. [scripts/moon](scripts/moon/moon.lua) is a small example.
