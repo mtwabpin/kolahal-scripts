@@ -3,7 +3,7 @@
 // @desc The subscribers of a YouTube channel, set by its channel option: a widget, and a page of their course
 // @usage [channel [<@handle|UC…>]]
 // @author Kolahal
-// @version 1.1
+// @version 1.2
 // @widget stat 2x1
 // @page channel
 // @every 1h
@@ -20,14 +20,14 @@
 //
 // The API is free: it gives each Google Cloud project 10,000 units a day, and one look at a channel
 // costs 1. This looks once an hour. You make the key yourself (see the @secret line above), and set
-// it on the phone: Scripts → tap this script → Secrets, or
-//   script secret youtube-subscribers YOUTUBE_API_KEY
+// it on the phone: Plugins → tap this plugin → Secrets, or
+//   plugin secret youtube-subscribers YOUTUBE_API_KEY
 // It is kept encrypted, never in the code, backups or the log.
 //
 // Its widget, once you placed it on the widgets page, shows the subscribers large, with the
 // channel's name under it. A tap opens the channel; History in its menu (a long-press) opens its
-// page. Set the channel in the script's sheet (Options), or with:
-//   script set youtube-subscribers channel @NASA
+// page. Set the channel in the plugin's sheet (Options), or with:
+//   plugin set youtube-subscribers channel @NASA
 // YouTube rounds a public count to 3 figures, so the number moves in steps. It logs no number:
 // the widget is what it is for.
 //
@@ -49,7 +49,7 @@ const paged = (args[0] || "").toLowerCase() === "channel";
 // The card's heading and the page's title: the same words as its @title line.
 const TITLE = "YouTube subscribers";
 
-// A failure: what didn't work, in the theme's bad colour, and why under it. In a run for the
+// A failure: what didn't work, in the theme's bad color, and why under it. In a run for the
 // widget it is an error instead, so the run counts as failed and the card says so. The card keeps
 // the number it had.
 // For the page it is the page's one card, so a page that opens loading says why.
@@ -162,12 +162,15 @@ if (own) {
 }
 if (!paged) return;
 
-// The change on the oldest count of the last 30 days: "+1.2K in 30 days".
+// The change on the oldest count of the last 30 days. A stat's delta holds 16 characters, so the
+// card says "+12.3K, 30 days"; the log says "+12.3K in 30 days".
 const at = (d) => Date.parse(`${d}T12:00:00`);
 const back = days.find(([d]) => d !== today && at(today) - at(d) <= 30 * 86400000);
 const change = back ? count - back[1] : null;
 const span = back ? Math.round((at(today) - at(back[0])) / 86400000) : 0;
-const delta = change == null ? undefined : `${change >= 0 ? "+" : "−"}${compact(Math.abs(change))} in ${span} day${span === 1 ? "" : "s"}`;
+const moved = change == null ? null : `${change >= 0 ? "+" : "−"}${compact(Math.abs(change))}`;
+const over = `${span} day${span === 1 ? "" : "s"}`;
+const delta = moved == null ? undefined : `${moved}, ${over}`;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const short = (d) => `${Number(d.slice(8, 10))} ${MONTHS[Number(d.slice(5, 7)) - 1]}`;
 const figure = (v) => (Number.isFinite(Number(v)) && v !== undefined ? compact(Number(v)) : "–");
@@ -200,7 +203,7 @@ const shown = page.show({
 });
 if (!shown) {
   log(title, fmt.stats([
-    [compact(count), delta ? `subscribers, ${delta}` : "subscribers"],
+    [compact(count), moved == null ? "subscribers" : `subscribers, ${moved} in ${over}`],
     [figure(stats.viewCount), "views"],
     [figure(stats.videoCount), "videos"],
   ]), { url: tap.url });
