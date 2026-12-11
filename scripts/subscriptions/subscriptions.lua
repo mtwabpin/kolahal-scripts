@@ -5,7 +5,7 @@
 -- @title Subscriptions
 -- @icon calendar
 -- @author Kolahal
--- @version 1.1
+-- @version 1.2
 -- @widget list 4x2
 -- @page list
 -- @option currency $ The sign before each price, such as $, € or £
@@ -13,10 +13,10 @@
 -- @requires 0.5.38
 --
 -- Usage:
---   subscriptions                                  a page of them; gui subscriptions opens it too
---                                                  (in the log: the list, soonest renewal first,
---                                                  and the totals)
+--   subscriptions                                  the list in the log, soonest renewal first,
+--                                                  and the totals
 --   subscriptions list                             the same
+--   gui subscriptions                              a page of them
 --   subscriptions add 10.99 15 Music               renews on the 15th of every month
 --   subscriptions add 36 03-03 Password manager    renews every year on 3 March
 --   subscriptions add 120 2027-01-10 yearly Domain
@@ -38,8 +38,8 @@
 -- renewal; the renewals of the next 14 days as a calendar; and every subscription with its price
 -- and when it renews. A long-press on a row removes it (it asks first), and Add adds one: its
 -- name, price, monthly or yearly, and its next renewal, whose day of the month (monthly) or date
--- (yearly) it keeps. Pages are in Lab (Plugin pages on Settings' Lab page); without them, and typed
--- in the TTY style, subscriptions writes the list in the log.
+-- (yearly) it keeps. Pages are in Lab (Plugin pages on Settings' Lab page); without them, a tap
+-- writes the list in the log. A typed command writes to the log; gui subscriptions opens the page.
 --
 -- Its currency option is the sign written before each price ($). Nothing is fetched and nothing is
 -- paid: it is a list of dates, kept in its own store. It needs no access.
@@ -372,8 +372,8 @@ end
 
 if cmd ~= "" and cmd ~= "list" then return usage() end
 
--- No words, or list: the page where you asked for it, else the list in the log; and the card. A run
--- the widgets page asked for logs nothing.
+-- No words, or list: the page from gui subscriptions or a tap, else the list in the log; and the
+-- card. A run the widgets page asked for logs nothing.
 local list, at = sorted(load())
 fillWidget(list, at)
 if event and event.name == "widget" then return end

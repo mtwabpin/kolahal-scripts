@@ -3,7 +3,7 @@
 -- @icon lock_clock
 -- @desc When you unlock the phone: today hour by hour, each day's first unlock, or today's longest stretch without one: a widget. Its page shows all three, with 30 days of first unlocks
 -- @author Kolahal
--- @version 1.2
+-- @version 1.3
 -- @widget chart 2x2
 -- @page today
 -- @on unlock
@@ -12,7 +12,7 @@
 -- @requires 0.5.38
 --
 -- Usage:
---   script run unlock-times      today's unlocks, the first one, and the longest stretch without one
+--   plugin run unlock-times      today's unlocks, the first one, and the longest stretch without one
 --   gui unlock-times             its page of all three
 --
 -- Its widget, once you placed it on the widgets page, shows one of three views, picked with the
@@ -30,8 +30,8 @@
 -- A tap on a card opens its page: today's unlocks by the hour, today's longest stretch without
 -- one with the time between the last two unlocks and today's count, and a bar for each of the last
 -- 30 days' first unlock, with their average as a dashed line. Pages are in Lab (Plugin pages on
--- Settings' Lab page); without them, and in the TTY style, a tap logs today's unlocks and turns home
--- to the log, as a run by hand does.
+-- Settings' Lab page); without them, a tap logs today's unlocks and turns home to the log, as a run
+-- by hand does. A run by hand writes to the log; gui unlock-times opens the page.
 --
 -- It runs at each unlock and keeps the times in its own store: today's unlocks, and the first
 -- unlock of each of the last 30 days. Android tells of an unlock at most once in 30 seconds, and
@@ -326,8 +326,8 @@ local function showPage()
   }
 end
 
--- A tap on a card, gui unlock-times, or a run by hand: the page, or today's unlocks in the log. A run
--- by hand with no words logs, as it did. Other runs log nothing.
+-- A tap on a card or gui unlock-times: the page; a run by hand, or where no page opens: today's
+-- unlocks in the log. Other runs log nothing.
 local asked = started == nil or started == "action" or started == "page"
 if asked and word == "today" and showPage() then return end
 if started == nil or (asked and word == "today") then

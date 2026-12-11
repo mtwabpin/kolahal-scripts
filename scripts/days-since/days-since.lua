@@ -5,16 +5,16 @@
 -- @title Days since
 -- @icon check
 -- @author Kolahal
--- @version 1.4
+-- @version 1.5
 -- @widget list 4x2
 -- @page list
 -- @tags days since, reminder, chores, list
 -- @requires 0.5.38
 --
 -- Usage:
---   days-since                                the page of every thing; gui days-since opens it too
---                                             (in the log: the list, with the days since each)
+--   days-since                                the list, with the days since each
 --   days-since list                           the same
+--   gui days-since                            the page of every thing
 --   days-since add Watered the plants         add one, last done today
 --   days-since add 2026-11-02 Haircut         add one, last done on that day (a thing already
 --                                             in the list, in any capitals, isn't added again)
@@ -42,8 +42,7 @@
 -- The page shows how many things are due (or the one done last), and every thing with the same
 -- rows as the card: a tap sets one to today and a long-press shows its menu, and the page changes
 -- in place. Its buttons add a thing and undo the last change. Pages are in Lab (Plugin pages on
--- Settings' Lab page); without them, and typed in the TTY style, days-since writes the list in the
--- log.
+-- Settings' Lab page). A typed command writes to the log: days-since writes the list there.
 
 -- What started this run: a tap, a menu entry or a form on the card ("action"), the page's rows and
 -- buttons ("page"), the widgets page ("widget"), or you (nil).
@@ -390,7 +389,8 @@ if cmd == "tap" then
   return fillWidget()
 end
 
--- A tap elsewhere on the card, or typed: the page, or the list in the log where no page opens.
+-- A tap elsewhere on the card, or gui days-since: the page. Typed, or where no page opens: the list
+-- in the log.
 if cmd == "list" then
   fillWidget()
   if started == "page" or showPage() then return end

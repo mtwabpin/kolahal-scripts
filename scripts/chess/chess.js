@@ -1,8 +1,8 @@
 // @title Live chess
 // @icon chess_knight
-// @desc Live chess from Lichess broadcasts: the event option's game as its status line, to pin at the top of home; chess games lists the rounds, chess round opens a page of every board
+// @desc Live chess from Lichess broadcasts: the event option's game as its status line, to pin at the top of home; chess games lists the rounds, gui chess opens a page of every board
 // @author Kolahal
-// @version 2.3
+// @version 2.4
 // @command
 // @usage [now|games|board|live|<player>|round [<round id>] [<player>]]
 // @widget versus 4x1
@@ -40,14 +40,14 @@
 // its result (1, 0 or ½), or in a match the match score. While the page shows it, it is fetched again
 // every refresh seconds. A tap opens its page.
 //
-// Its page (a tap on the card, gui chess, or chess round) shows a round of the event: the followed
+// Its page (a tap on the card, or gui chess) shows a round of the event: the followed
 // game large, as on the card, with its last move; every board of the round, each with its result
 // or "live", a tap putting that game on top; and the event's name with when the next round starts,
 // in the phone's time. Its buttons go to the round before and after, and Refresh fetches the round
 // again. Each asks Lichess for the round once, and for the game on top as chess now does; nothing
-// runs on a timer. `chess round <round id> <player>` opens it at a round and a player. Pages are in
-// Lab (Plugin pages on Settings' Lab page); without them, and in the TTY style, the tap shows the
-// game in the log as before.
+// runs on a timer. `gui chess round <round id> <player>` opens it at a round and a player. Pages
+// are in Lab (Plugin pages on Settings' Lab page); without them the tap shows the game in the log.
+// A typed command writes to the log: `chess round` shows the game there.
 
 const API = "https://lichess.org";
 const RESULT_HOURS = 2;

@@ -3,7 +3,7 @@
 -- @icon notifications_active
 -- @desc The apps that sent the most notifications today, as rings with at least how many: a widget. Its page lists every app today and the totals of 30 days
 -- @author Kolahal
--- @version 1.3
+-- @version 1.4
 -- @widget progress 4x2
 -- @page today
 -- @every 30m
@@ -20,7 +20,7 @@
 -- are lower bounds (see below), so the card says "12+" and "At least 84 notifications today". A
 -- tap on it opens its page: today's total, every app's count with a bar on one scale, and a bar
 -- for each of the last 30 days' total. Pages are in Lab (Plugin pages on Settings' Lab page);
--- without them, and in the TTY style, a tap logs every app's count and turns home to the log, as a
+-- without them, a tap logs every app's count and turns home to the log, as a
 -- run by hand does.
 --
 -- Every 30 minutes, and each time the card runs, it reads the 50 newest notifications Kolahal
@@ -212,8 +212,8 @@ local function showPage()
   return page.show{ title = "Notifications", subtitle = "Today, " .. os.date("%a ", nowSeconds) .. dm(0), cards = cards }
 end
 
--- A tap on the card, gui notifiers, or a run by hand: the page, or every app's count in the log,
--- each with its bar. A run by hand with no words logs, as it did.
+-- A tap on the card or gui notifiers: the page, or every app's count in the log, each with its bar.
+-- A run by hand writes to the log: it gets no page.
 if asked and word == "today" and showPage() then return end
 if logging then
   if total == 0 then

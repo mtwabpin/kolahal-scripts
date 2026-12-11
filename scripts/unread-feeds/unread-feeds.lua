@@ -5,7 +5,7 @@
 -- @title Unread by feed
 -- @icon feed
 -- @author Kolahal
--- @version 1.2
+-- @version 1.3
 -- @widget list 4x2
 -- @page feeds
 -- @uses feeds
@@ -15,8 +15,9 @@
 -- Usage:
 --   unread-feeds                each feed with its unread count, the fullest first
 --   unread-feeds Space news     that feed's unread titles, the newest first
---   unread-feeds feeds          the page of every feed; gui unread-feeds opens it too
---   unread-feeds feeds Space news   the page of that feed's unread titles
+--   unread-feeds feeds          the same as unread-feeds
+--   gui unread-feeds            the page of every feed
+--   gui unread-feeds feeds Space news   the page of that feed's unread titles
 --
 -- Its widget, once you placed it on the widgets page, shows the unread items in all large, over a
 -- row for each feed: its name, its oldest unread title, and its unread count, the fullest feed
@@ -32,8 +33,9 @@
 -- The page of every feed shows the unread in all large, over a row for each feed as on the card; a
 -- tap on a row shows that feed's unread titles, the newest first, each with its date, and All feeds
 -- goes back. The titles open nothing: a link needs internet access, which this plugin hasn't got.
--- Pages are in Lab (Plugin pages on Settings' Lab page); without them, and in the TTY style, the
--- taps write the counts or the feed's titles in the log as unread-feeds does.
+-- Pages are in Lab (Plugin pages on Settings' Lab page); without them, the taps write the counts or
+-- the feed's titles in the log as unread-feeds does. A typed command writes to the log; gui
+-- unread-feeds opens the page.
 
 -- What started this run: a tap ("action"), a page's button or row ("page"), the widgets page
 -- ("widget"), or you (nil).

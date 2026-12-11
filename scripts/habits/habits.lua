@@ -1,11 +1,11 @@
 -- habits.lua — a checklist of today's habits, each with its streak in days, and a page of the last 30 days. No network.
 -- @command
--- @desc Today's habits as a checklist, each with its streak: a widget. habits days opens a page of the last 30 days. habits [add <name>|rm <n>|done <n>|undo <n>|days]
+-- @desc Today's habits as a checklist, each with its streak: a widget. gui habits opens a page of the last 30 days. habits [add <name>|rm <n>|done <n>|undo <n>|days]
 -- @usage [add <name>|rm <n>|done <n>|undo <n>|days]
 -- @title Today's habits
 -- @icon checklist
 -- @author Kolahal
--- @version 1.1
+-- @version 1.2
 -- @widget list 4x2
 -- @page days
 -- @tags habit, streak, checklist
@@ -17,7 +17,7 @@
 --   habits rm 2                 remove habit #2, with its streak
 --   habits done 2               tick habit #2 for today
 --   habits undo 2               take today's tick from habit #2 away
---   habits days                 the page of the last 30 days; gui habits opens it too
+--   habits days                 the last 30 days in the log; gui habits opens their page
 --
 -- Its widget, once you placed it on the widgets page, shows a row for each habit: a checkbox, its
 -- name and its streak, the days in a row that you did it. A tap on a row ticks it for today, and a
@@ -31,7 +31,8 @@
 -- offers Undo and Remove), a bar for each of the last 30 days with how many habits were ticked, in
 -- the good colour when all were, and a row for each habit with its streak, its longest and how many
 -- of the 30 days it was ticked. Add a habit adds one. Pages are in Lab (Plugin pages on Settings'
--- Lab page); without them, and in the TTY style, habits days writes a row for each habit in the log.
+-- Lab page): gui habits opens it. A typed command writes to the log, as habits does without pages:
+-- habits days writes a row for each habit there.
 --
 -- The habits are kept in its own store, with the days each was ticked in the last 60 days and its
 -- longest streak, and every widget of it shows the same list. It needs no access. For one habit

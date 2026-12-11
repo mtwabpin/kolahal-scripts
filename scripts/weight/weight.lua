@@ -1,11 +1,11 @@
 -- weight.lua — your weight over the last 8 weeks as a line, with the change and a goal, and a page of a year. No network.
 -- @command
--- @desc Your weight over the last 8 weeks, with the change since the first entry: a widget. weight opens a page of 8 weeks or a year, and every entry
+-- @desc Your weight over the last 8 weeks, with the change since the first entry: a widget. gui weight opens a page of 8 weeks or a year, and every entry
 -- @usage [<weight>|undo|weeks|year]
 -- @title Weight trend
 -- @icon monitor_weight
 -- @author Kolahal
--- @version 1.1
+-- @version 1.2
 -- @widget chart 2x2
 -- @page weeks
 -- @option unit kg|lb The unit you weigh in
@@ -14,11 +14,11 @@
 -- @requires 0.5.38
 --
 -- Usage:
---   weight                      the page of the last 8 weeks (in the log: the last entries)
+--   weight                      the last entries, newest first
 --   weight 78.4                 save today's weight; a second one today replaces the first
 --   weight undo                 take the newest entry away
---   weight weeks                the page of the last 8 weeks; gui weight opens it too
---   weight year                 the page of the last year, a point for each week
+--   gui weight                  the page of the last 8 weeks
+--   gui weight year             the page of the last year, a point for each week
 --
 -- Its widget, once you placed it on the widgets page, shows the newest weight large, over a line
 -- through your entries of the last 8 weeks, and the change since the first of them. With a goal
@@ -29,8 +29,8 @@
 -- each week (its average), with the goal as a dashed line; the newest weight with the change over
 -- them, how far it is to the goal, the lowest and the highest; and the last 12 entries. Its buttons
 -- switch between 8 weeks and a year, add an entry (today's; a second one replaces it) and take the
--- newest away. Pages are in Lab (Plugin pages on Settings' Lab page); without them, and in the TTY
--- style, a tap logs the last entries, as weight does.
+-- newest away. Pages are in Lab (Plugin pages on Settings' Lab page); without them, a tap logs the
+-- last entries, as weight does. A typed command writes to the log; gui weight opens the page.
 --
 -- Its options: unit (kg or lb) and goal (a weight in that unit, or empty for none). Each entry
 -- keeps the unit it was typed in, so a change of unit converts the old ones. Every entry is kept in
@@ -318,7 +318,7 @@ if first ~= "" then
     #hints > 0 and table.concat(hints, "\n") or nil)
 end
 
--- No words: the page from a run by hand, or the entries in the log without one. A tap on a card
+-- No words: the page where one can open, else the entries in the log, as weight typed writes them. A tap on a card
 -- drawn before 1.1 runs with no words: it logs them. A run for the widgets page fills the widget
 -- and logs nothing.
 fillWidget()

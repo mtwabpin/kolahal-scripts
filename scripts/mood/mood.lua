@@ -5,19 +5,19 @@
 -- @title Daily mood
 -- @icon mood
 -- @author Kolahal
--- @version 2.0
+-- @version 2.1
 -- @widget chart 2x2
 -- @page month
 -- @tags mood, diary, chart
 -- @requires 0.5.38
 --
 -- Usage:
---   mood                        this month's page (in the log: today's mood and the last 7 days)
+--   mood                        today's mood and the last 7 days
 --   mood good                   set today's mood: awful, bad, okay, good or great
 --   mood 4                      the same by number, from 1 (awful) to 5 (great)
 --   mood next                   one level down, as a tap on the widget does
 --   mood clear                  take today's mood away
---   mood month                  this month's page; gui mood opens it too
+--   mood month                  this month in the log; gui mood opens its page
 --   mood month 2026-11          another month
 --   mood set 2026-12-08 good    set the mood of a day up to today, as the page's Set a day does
 --
@@ -33,9 +33,10 @@
 -- The page shows a month: a dot a day in its mood's color, how many days had each mood, the current
 -- and the longest streak (days in a row with a mood, up to today or, while today has none yet, up
 -- to yesterday) and the days set. Its buttons go to the month before and after, and Set a day sets
--- the mood of any day up to today. Pages are in Lab (Plugin pages on Settings' Lab page); without
--- them, and in the TTY style, mood month writes the month in the log as a grid instead: a square a
--- day in its mood's color, two dots for a day with no mood, and today in brackets.
+-- the mood of any day up to today. Pages are in Lab (Plugin pages on Settings' Lab page): gui mood
+-- opens it. A typed command writes to the log, as mood does without pages: mood month writes the
+-- month there as a grid, a square a day in its mood's color, two dots for a day with no mood, and
+-- today in brackets.
 --
 -- Every day with a mood is kept in its own store, and every widget of it shows the same days. It
 -- needs no access.
@@ -287,7 +288,8 @@ local function month(mo)
   if not showPage(mo) then logMonth(mo) end
 end
 
--- mood month [YYYY-MM]: typed, from gui mood, a page's or a log line's buttons, or the widget's menu.
+-- mood month [YYYY-MM]: from gui mood, a page's buttons or the widget's menu (the page), or typed or
+-- a log line's button (the month in the log).
 if word == "month" then
   local y, m = now.year, now.month
   local which = (args or {})[2]
@@ -374,9 +376,9 @@ if widget then
   }
 end
 
--- A run by hand: mood alone opens this month's page; mood good and mood clear say what they did.
--- Without a page, mood alone writes today's mood, then a bar for each of the last 7 days. A run
--- for the widgets page or for a tap logs nothing.
+-- A run by hand: mood good and mood clear say what they did; mood alone writes today's mood, then a
+-- bar for each of the last 7 days. It asks for this month's page first, which a typed command never
+-- opens. A run for the widgets page or for a tap logs nothing.
 if started == nil then
   if word == "clear" then return log(before and "Took today's mood away" or "No mood set today") end
   if word == "" and showPage(monthOf(now.year, now.month)) then return end
