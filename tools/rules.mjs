@@ -58,6 +58,8 @@ export const ACCESS_LABELS = {
 // As Kolahal's WidgetKind.forScripts, in its order, and WidgetSize.
 export const WIDGET_KINDS = ['stat', 'text', 'list', 'progress', 'chart', 'countdown', 'buttons', 'toggles', 'clock', 'agenda', 'image', 'versus', 'sky'];
 export const WIDGET_SIZES = ['1x1', '2x1', '2x2', '4x1', '4x2', '4x4'];
+// As Kolahal's WidgetKind.pageOnly: the kinds of a plugin's page alone, which no `@widget` line names.
+export const PAGE_KINDS = ['table'];
 // As Kolahal's WidgetKind.size: the size a kind gets when its `@widget` line names none.
 export const WIDGET_SIZE_OF = {
   stat: '2x1', text: '2x2', list: '4x2', progress: '2x1', chart: '2x2', countdown: '2x1', buttons: '4x1',
@@ -430,12 +432,16 @@ export function readOn(rest) {
   return { events, problems };
 }
 
-/** As Kolahal's ScriptCheck.widgetIssue: what is wrong with the text after `@widget`, or null. */
+/**
+ * As Kolahal's ScriptCheck.widgetIssue: what is wrong with the text after `@widget`, or null. A kind only a
+ * page has (a table) says where it goes.
+ */
 function widgetIssue(rest) {
   const words = rest.trim().split(/\s+/);
   const kind = words[0];
   const size = words[1];
   if (!kind) return `@widget needs a kind: ${WIDGET_KINDS.join(', ')}`;
+  if (PAGE_KINDS.includes(kind.toLowerCase())) return `@widget ${kind} is for a plugin's page: show it with page.show`;
   if (!WIDGET_KINDS.includes(kind.toLowerCase())) return `@widget ${kind} isn't a kind: ${WIDGET_KINDS.join(', ')}`;
   if (size !== undefined && !WIDGET_SIZES.includes(size.toLowerCase().replace('×', 'x'))) return `@widget ${kind} ${size} isn't a size: ${WIDGET_SIZES.join(', ')}`;
   return null;

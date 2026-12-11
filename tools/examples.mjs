@@ -39,6 +39,23 @@ widget.show{ title = "Tokyo" }
     library: [],
   },
   {
+    about: 'A table named on the @widget line: a table is a card of a page alone',
+    name: 'standings',
+    lang: 'lua',
+    code: `-- @title Standings
+-- @desc The league's table
+-- @author Kolahal
+-- @version 1.0
+-- @requires 0.5.38
+-- @widget table 4x2
+log("Standings")
+`,
+    kolahal: [
+      '6: @widget table is for a plugin\'s page: show it with page.show',
+    ],
+    library: [],
+  },
+  {
     about: 'An empty @icon line and icons that are no names; a name in shape passes, as the font\'s names aren\'t here',
     name: 'icons',
     lang: 'js',
