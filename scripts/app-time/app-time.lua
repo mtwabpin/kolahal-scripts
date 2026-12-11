@@ -3,7 +3,7 @@
 -- @icon timer
 -- @desc Today's time in one app, beside its daily average this week, over a line of the week: a widget. Its page shows an app over Android's weeks and months
 -- @author Kolahal
--- @version 1.4
+-- @version 1.5
 -- @widget stat 2x1
 -- @page app
 -- @every 1h
@@ -27,10 +27,9 @@
 -- The page shows the app's time today with its week's average, a line of its time on each day
 -- kept (up to 30), a bar for each of Android's months (its minutes a day), and a row for each of
 -- Android's weeks. Pick an app shows another app: any app, picked from your apps; the card's app
--- stays as it is. An app that no card follows has no day-by-day line: the page says so. Pages are
--- in Lab (Plugin pages on Settings' Lab page); without them a tap logs the app's days and turns
--- home to the log, as a run by hand does. A typed command writes to the log; gui app-time opens
--- the page.
+-- stays as it is. An app that no card follows has no day-by-day line: the page says so. With its
+-- page switched off on its sheet, a tap logs the app's days and turns home to the log, as a run by
+-- hand does. A typed command writes to the log; gui app-time opens the page.
 --
 -- The name is matched, ignoring case, to the 30 apps used most today (a minute or more), then
 -- to the 5 used most over the weeks Android keeps, by the names the usage command shows. A name
@@ -349,7 +348,7 @@ local function fillCard()
       delta = delta, trend = trend,
       more = average and { { value = duration(average), label = averageLabel } } or nil,
       points = #points > 1 and points or nil,
-      -- The page of this app opens at once; without pages, the tap logs the app's days.
+      -- The page of this app opens at once; where no page opens, the tap logs the app's days.
       tap = { args = "app " .. pkg, page = "plugin", label = "Show the app's time" },
       -- Usage moves all the time: a new look when the card shows after 15 minutes.
       staleAfter = 15 * 60,
