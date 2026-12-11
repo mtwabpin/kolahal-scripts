@@ -2,7 +2,7 @@
 // @icon chess_knight
 // @desc Live chess from Lichess broadcasts: the event option's game as its status line, to pin at the top of home; chess games lists the rounds, gui chess opens a page of every board
 // @author Kolahal
-// @version 2.6
+// @version 2.7
 // @command
 // @usage [now|games|board|live|<player>|round [<round id>] [<player>]]
 // @widget versus 4x1
@@ -40,14 +40,17 @@
 // its result (1, 0 or ½), or in a match the match score. While the page shows it, it is fetched again
 // every refresh seconds. A tap opens its page.
 //
-// Its page (a tap on the card, or gui chess) shows a round of the event: the followed
-// game large, as on the card, with its last move; every board of the round, each with its result
-// or "live", a tap putting that game on top; and the event's name with when the next round starts,
-// in the phone's time. Its buttons go to the round before and after, and Refresh fetches the round
-// again. Each asks Lichess for the round once, and for the game on top as chess now does; nothing
-// runs on a timer. `gui chess round <round id> <player>` opens it at a round and a player. With its
-// page switched off on its sheet, the tap shows the game in the log.
-// A typed command writes to the log: `chess round` shows the game there.
+// Its page (a tap on the card, or gui chess) shows a round of the event, named under its title with
+// the event: the followed game large, as on the card, with its last move, and every board of the
+// round in one list, each with its result or a LIVE chip, and when the next round starts, in the
+// phone's time and clock form. A tap on a game opens its own page: the game large, the players with
+// their titles, federations and ratings, the moves and the opening, and the game on Lichess; Back
+// returns to the round. The rounds before and after are the page's previous and next, and Refresh
+// (or a drag down) fetches the round again; while it is on, the page counts as old after a minute.
+// Each asks Lichess for the round once, and for the game on top as chess now does; nothing runs on a
+// timer. `gui chess round <round id> <player>` opens it at a round and a player. With its page
+// switched off on its sheet, the tap shows the game in the log. A typed command writes to the log:
+// `chess round` shows the game there.
 
 const API = "https://lichess.org";
 const RESULT_HOURS = 2;
@@ -213,14 +216,10 @@ function score(g, game) {
   return s && s.join("–");
 }
 
-const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-// A start in the phone's time: "today 19:30", "Wed 25 Nov 19:30".
+// A start, in milliseconds, in the phone's time and clock form: "Today 19:30", "Wed 25 Nov 7:30 PM".
 function when(ms) {
   if (!ms) return "time not announced";
-  const d = new Date(ms);
-  const hm = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
-  return d.toDateString() === new Date().toDateString() ? `today ${hm}` : `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]} ${hm}`;
+  return `${fmt.day(ms / 1000)} ${fmt.clock(ms / 1000)}`;
 }
 
 // A tap on its widget opens its page of the round. Where no page opens, it shows the game in the
@@ -363,10 +362,11 @@ if (!words) {
 // What started this run: a tap or a menu ("action"), a page's button or row ("page"), or you (nil).
 const started = event && event.name;
 const forRound = /^round\b/i.test(words);
+const forGame = /^game\b/i.test(words);
 
 // A typed command shows "Fetching games…" at once, which turns into the answer in place. The page's
 // runs log nothing first: where no page opens, their answer is a line of its own.
-const pending = forRound ? null : log(fmt.color("muted", "Fetching games…"));
+const pending = forRound || forGame ? null : log(fmt.color("muted", "Fetching games…"));
 const show = (...a) => (pending ? pending.set(...a) : log(...a));
 const noEvent = () => show(fmt.color("muted", followsTop ? "No broadcasts on Lichess now" : `No broadcast matches ${want}`), "'chess live' lists those on now", { copy: "chess live" });
 const cut = (s, n) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
@@ -427,7 +427,7 @@ function showOne(at, board) {
   const body = [
     live(g) ? "" : winner ? `${winner} won in ${n} moves` : `Drawn in ${n} moves`,
     numbers.length ? fmt.stats(numbers) : "",
-    next ? `${next.name} starts ${when(next.startsAt)}` : "",
+    next ? `${next.name}: ${when(next.startsAt)}` : "",
     ...[0, 1].map((i) => {
       const p = side(g, i);
       return `${i ? "Black" : "White"}: ${[p.title, full(p)].filter(Boolean).join(" ")}${[p.fed, p.rating].filter(Boolean).map((v) => `, ${v}`).join("")}`;
@@ -439,13 +439,39 @@ function showOne(at, board) {
   show(`${head} ${pair(g)}: ${state(g)}`, body.filter(Boolean).join("\n"), url);
 }
 
-// The page of a round: the game on top as a versus card, as the widget draws it; the round's boards,
-// 12 to a list, each with its result or "live" (live ones in the accent color), a tap putting that
-// game on top; the event's name and when the next round starts. Buttons: the round before, Refresh
-// and the round after. [roundId] and [who] (a game's id or words from a player's name) come from
-// the page's args; without them, the round on now, else the last played, and the followed game,
-// else the player option's. Where no page opens, the game on top goes in the log as chess now shows
-// it.
+// The game [found] of round [r] of the event [t], loaded to show ({ t, game, g }), with the match's
+// score in a match; null when Lichess has it no more. [data] is the round.
+async function gameAt(t, r, data, found) {
+  const one = { for: following, event: t.tour.name, name: (data.round && data.round.name) || r.name, round: r.id, game: found.id, counted: found.status !== "*" };
+  if (isMatch(t.tour)) {
+    one.score = {};
+    for (const p of (await get(`/broadcast/${t.tour.id}/players`, true)) || []) one.score[p.name] = p.score || 0;
+  }
+  const g = await load(r.id, found.id, data);
+  return g ? { t, game: one, g } : null;
+}
+
+// A game as a card on a page, as the widget draws it.
+function bigCard(at) {
+  const d = card(at.g, at.game);
+  delete d.tap;
+  delete d.refresh;
+  delete d.staleAfter;
+  return { ...d, size: "4x2" };
+}
+
+// The page a tap on a game opens: `game <round id> <game id>`.
+const gameTap = (roundId, gameId) => ({ args: `game ${roundId} ${gameId}`, page: "plugin", label: "Show this game" });
+// The page's line under its title: the event and the round, and a round's start before it begins.
+const subtitleOf = (t, r) => `${t.tour.name}, ${r.name}${r.ongoing || r.finished ? "" : `: ${when(r.startsAt)}`}`.slice(0, 80);
+
+// The page of a round: the game on top as a versus card, as the widget draws it, and the round's
+// boards in one list, each with its result or a LIVE chip at its end; a tap on a game, or on the card,
+// opens the game's own page. The rounds before and after are the page's previous and next, and the
+// next round's start is the list's last line. [roundId] and [who] (a game's id or words from a
+// player's name) come from the page's args; without them, the round on now, else the last played,
+// and the followed game, else the player option's. Where no page opens, the game on top goes in the
+// log as chess now shows it.
 async function showRound(roundId, who) {
   const t = await findEvent();
   if (!t) return noEvent();
@@ -460,54 +486,71 @@ async function showRound(roundId, who) {
   const found = (who && (games.find((x) => x.id === who) || pick(games, who))) || mine || pick(games, player) || games[0];
   // A round not begun has its pairings only: no game to fetch.
   const begun = r.ongoing || r.finished;
-  let at = null;
-  if (found && begun) {
-    const one = { for: following, event: t.tour.name, name: (data.round && data.round.name) || r.name, round: r.id, game: found.id, counted: found.status !== "*" };
-    if (isMatch(t.tour)) {
-      one.score = {};
-      for (const p of (await get(`/broadcast/${t.tour.id}/players`, true)) || []) one.score[p.name] = p.score || 0;
-    }
-    const g = await load(r.id, found.id, data);
-    if (g) at = { t, game: one, g };
-  }
+  const at = found && begun ? await gameAt(t, r, data, found) : null;
   const cards = [];
-  if (at && begun) {
-    const d = card(at.g, at.game);
-    delete d.tap;
-    delete d.refresh;
-    delete d.staleAfter;
-    cards.push({ ...d, size: "4x2" });
-  }
-  const rows = games.slice(0, 24).map((x) => {
-    const on = begun && live(x);
-    const row = {
-      title: `${short(side(x, 0))} – ${short(side(x, 1))}`,
-      tap: { args: `round ${r.id} ${x.id}`, label: "Show this game" },
-    };
-    if (on) row.color = "accent";
-    const result = on ? "live" : begun && x.status !== "*" ? x.status.replace("1/2-1/2", "½–½").replace("-", "–") : "";
-    if (result) row.trailing = result;
+  if (at) cards.push({ ...bigCard(at), tap: gameTap(r.id, at.g.id) });
+  const rows = games.slice(0, 60).map((x) => {
+    const row = { title: `${short(side(x, 0))} – ${short(side(x, 1))}` };
+    if (!begun) return row;
+    row.tap = gameTap(r.id, x.id);
+    if (live(x)) row.trailing = fmt.tag("bad", "LIVE");
+    else if (x.status) row.trailing = x.status.replace("1/2-1/2", "½–½").replace("-", "–");
     return row;
   });
-  for (let i = 0; i < rows.length || i === 0; i += 12) {
-    cards.push({ kind: "list", size: "4x4", items: rows.slice(i, i + 12), empty: "No boards yet" });
-  }
+  const list = { kind: "list", title: begun ? "Boards" : "Pairings", items: rows, empty: "No boards yet" };
+  if (games.length) list.badge = String(games.length);
   const next = nextRound(t);
-  cards.push({ kind: "text", size: "4x1", text: t.tour.name, caption: (next ? `${next.name} starts ${when(next.startsAt)}` : "No more rounds").slice(0, 60) });
+  if (next && next !== r) list.footer = `${next.name}: ${when(next.startsAt)}`.slice(0, 60);
+  cards.push(list);
   const i = rounds.indexOf(r);
-  const buttons = [];
-  if (i > 0) buttons.push({ label: "Previous", icon: "chevron_left", args: `round ${rounds[i - 1].id}` });
-  buttons.push({ label: "Refresh", icon: "refresh", args: `round ${r.id} ${found ? found.id : ""}`.trim() });
-  if (i >= 0 && i < rounds.length - 1) buttons.push({ label: "Next", icon: "chevron_right", args: `round ${rounds[i + 1].id}` });
-  const stage = r.ongoing ? "on now" : r.finished ? "finished" : `starts ${when(r.startsAt)}`;
-  const shown = (started == null || started === "action" || started === "page") && page.show({
+  const p = {
     title: "Chess",
-    subtitle: `${r.name}, ${stage}`.slice(0, 80),
+    subtitle: subtitleOf(t, r),
     cards,
-    buttons,
+    refresh: { args: `round ${r.id} ${found ? found.id : ""}`.trim() },
+    staleAfter: r.ongoing ? 60 : r.finished ? 3600 : 900,
+  };
+  if (i > 0) p.previous = { label: rounds[i - 1].name, args: `round ${rounds[i - 1].id}` };
+  if (i >= 0 && i < rounds.length - 1) p.next = { label: rounds[i + 1].name, args: `round ${rounds[i + 1].id}` };
+  if ((started == null || started === "action" || started === "page") && page.show(p)) return;
+  if (!at) return show(r.ongoing ? `${r.name}, on now` : r.finished ? `${r.name}, finished` : `${r.name}: ${when(r.startsAt)}`, t.tour.name);
+  showOne(at);
+}
+
+// The page of one game: the game large, as on the card; the players, each with their title, their
+// federation and rating; the result or the moves played, and the opening; and the game on Lichess.
+// Where no page opens, the game goes in the log as chess now shows it.
+async function showGamePage(roundId, gameId) {
+  const t = await findEvent();
+  if (!t) return noEvent();
+  const r = (t.rounds || []).find((x) => x.id === roundId);
+  const data = r && (await get(`/api/broadcast/-/-/${r.id}`, true));
+  const found = data && (data.games || []).find((x) => x.id === gameId);
+  const at = found && (await gameAt(t, r, data, found));
+  if (!at) return show(fmt.color("muted", "Game not found"), "'chess games' lists the rounds", { copy: "chess games" });
+  const { g } = at;
+  const players = [0, 1].map((i) => {
+    const pl = side(g, i);
+    const row = { title: [pl.title, full(pl)].filter(Boolean).join(" "), detail: [i ? "Black" : "White", pl.fed].filter(Boolean).join(", ") };
+    if (pl.rating) row.trailing = String(pl.rating);
+    return row;
   });
-  if (shown) return;
-  if (!at || !begun) return show(`${r.name} ${stage}`, t.tour.name);
+  const n = Math.ceil(plies(g) / 2);
+  const winner = g.status === "1-0" ? short(side(g, 0)) : g.status === "0-1" ? short(side(g, 1)) : null;
+  const played = live(g) ? `${n} ${n === 1 ? "move" : "moves"} played` : winner ? `${winner} won in ${n} moves` : `Drawn in ${n} moves`;
+  const p = {
+    title: "Chess",
+    subtitle: subtitleOf(t, r),
+    cards: [
+      bigCard(at),
+      { kind: "list", title: "Players", items: players },
+      { kind: "text", text: [played, g.opening].filter(Boolean).join("\n") },
+    ],
+    refresh: { args: `game ${roundId} ${gameId}` },
+    staleAfter: live(g) ? 60 : 3600,
+  };
+  if (g.round.url) p.buttons = [{ label: "Lichess", url: `${g.round.url}/${g.id}` }];
+  if ((started == null || started === "action" || started === "page") && page.show(p)) return;
   showOne(at);
 }
 
@@ -515,6 +558,10 @@ try {
   if (forRound) {
     const [, roundId = "", ...rest] = words.split(/\s+/);
     return await showRound(roundId, rest.join(" "));
+  }
+  if (forGame) {
+    const [, roundId = "", gameId = ""] = words.split(/\s+/);
+    return await showGamePage(roundId, gameId);
   }
   const asked = words.toLowerCase();
   if (asked === "live") return await showLive();
@@ -531,7 +578,7 @@ try {
   if (!at.g) {
     const next = nextRound(at.t);
     if (!mine) return show(fmt.color("muted", `No game for ${words}`), `In ${at.t.tour.name}`);
-    return show(next ? `${next.name} starts ${when(next.startsAt)}` : fmt.color("muted", "No more rounds"), at.t.tour.name);
+    return show(next ? `${next.name}: ${when(next.startsAt)}` : fmt.color("muted", "No more rounds"), at.t.tour.name);
   }
   showOne(at, asked === "board");
   if (live(at.g)) follow(at);
