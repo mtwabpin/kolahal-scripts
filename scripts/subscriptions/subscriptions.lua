@@ -1,18 +1,22 @@
 -- subscriptions.lua — your subscriptions in renewal order, with their prices and the monthly total. No network.
 -- @command
--- @desc Your subscriptions in renewal order, with the monthly total: a widget. subscriptions [add|rm]
--- @usage [add <price> <day> [monthly|yearly] <name>|rm <n>]
+-- @desc Your subscriptions in renewal order, with the monthly total: a widget, and a page with the next two weeks. subscriptions [list|add|rm]
+-- @usage [list|add <price> <day> [monthly|yearly] <name>|rm <n>]
 -- @title Subscriptions
 -- @icon calendar
 -- @author Kolahal
--- @version 1.0
+-- @version 1.1
 -- @widget list 4x2
+-- @page list
 -- @option currency $ The sign before each price, such as $, € or £
 -- @tags subscriptions, renewals, money, list
--- @requires 0.5.32
+-- @requires 0.5.38
 --
 -- Usage:
---   subscriptions                                  the list, soonest renewal first, and the totals
+--   subscriptions                                  a page of them; gui subscriptions opens it too
+--                                                  (in the log: the list, soonest renewal first,
+--                                                  and the totals)
+--   subscriptions list                             the same
 --   subscriptions add 10.99 15 Music               renews on the 15th of every month
 --   subscriptions add 36 03-03 Password manager    renews every year on 3 March
 --   subscriptions add 120 2027-01-10 yearly Domain
@@ -28,7 +32,15 @@
 -- Its widget, once you placed it on the widgets page, shows what they cost a month in all, large,
 -- over a row for each subscription, the next renewal first: its price, and the days until it
 -- renews, or its date from a week on. A yearly price counts a twelfth toward the monthly total.
--- A renewal within 3 days is in the warning color. A tap on it logs the list.
+-- A renewal within 3 days is in the warning color. A tap on it opens the page.
+--
+-- The page shows what they cost a month and a year in all, how many there are and the next
+-- renewal; the renewals of the next 14 days as a calendar; and every subscription with its price
+-- and when it renews. A long-press on a row removes it (it asks first), and Add adds one: its
+-- name, price, monthly or yearly, and its next renewal, whose day of the month (monthly) or date
+-- (yearly) it keeps. Pages are in Lab (Plugin pages on Settings' Lab page); without them, and typed
+-- in the TTY style, subscriptions writes the list in the log.
+--
 -- Its currency option is the sign written before each price ($). Nothing is fetched and nothing is
 -- paid: it is a list of dates, kept in its own store. It needs no access.
 
@@ -37,6 +49,11 @@ local MAX = 40
 -- A renewal this many days away or nearer is in the warning color.
 local SOON = 3
 local DAY = 86400
+
+-- What started this run: the page's rows and buttons ("page"), a tap on the card ("action"), the
+-- widgets page ("widget"), or you (nil). A change on the page shows on the page.
+local started = event and event.name
+local values = event and event.values
 
 local now = os.date("*t")
 -- Today at local noon. Noon keeps clear of the hour that a clock change adds or removes.
@@ -185,7 +202,7 @@ end
 local function plural(n, one) return n .. " " .. one .. (n == 1 and "" or "s") end
 
 -- Its widget: the monthly total large, over a row for each subscription, the next renewal first.
--- A renewal within 3 days is in the warning color. A tap anywhere logs the list. The content is
+-- A renewal within 3 days is in the warning color. A tap anywhere opens the page. The content is
 -- old at midnight, when every count of days goes down.
 local function fillWidget(list, at)
   if not widget then return end
@@ -204,10 +221,74 @@ local function fillWidget(list, at)
     lead = #list > 0 and { value = money(monthly(list)), label = "a month, " .. plural(#list, "service") } or nil,
     items = rows,
     empty = "To add one: subscriptions add 10.99 15 Music",
-    tap = { args = "", page = "log", label = "Show the list" },
+    tap = { args = "list", page = "plugin", label = "Open the list" },
     -- A change on another card, or typed, fills only that card or the first one. So the content
     -- is old after 15 minutes, and at midnight at the latest: this card shows the change then.
     staleAfter = math.max(60, math.min(900, midnight - os.time())),
+  }
+end
+
+-- What they cost a year: a monthly price counts twelve times.
+local function yearly(list)
+  local total = 0
+  for _, sub in ipairs(list) do total = total + (sub.yearly and sub.price or sub.price * 12) end
+  return total
+end
+
+-- The page: the totals, the next 14 days' renewals as all-day events, and every subscription, 12
+-- rows a card. A long-press on a row removes it; Add adds one. Returns false where no page can open.
+local function showPage(list, at)
+  local rows, events = {}, {}
+  local soonest
+  for i, sub in ipairs(list) do
+    local days = daysUntil(at[sub])
+    rows[#rows + 1] = {
+      title = sub.name, detail = money(sub.price) .. " " .. (sub.yearly and "yearly" or "monthly") .. ", " .. renews(sub),
+      trailing = when(at[sub]), color = days <= SOON and "warn" or nil,
+      menu = { {
+        label = "Remove", args = "rm " .. i, danger = true,
+        form = { title = "Remove " .. cut(sub.name, 30) .. "?", button = "Remove" },
+      } },
+    }
+    if days < 14 then
+      local d = os.date("*t", at[sub])
+      events[#events + 1] = {
+        title = sub.name .. ", " .. money(sub.price), allDay = true, color = days <= SOON and "warn" or nil,
+        starts = os.time({ year = d.year, month = d.month, day = d.day, hour = 0 }),
+      }
+    end
+    if not soonest then soonest = sub end
+  end
+  local cards = {
+    {
+      kind = "stat", size = "4x1", icon = "calendar", value = money(monthly(list)), label = "A month in all",
+      more = {
+        { value = money(yearly(list)), label = "a year" },
+        { value = tostring(#list), label = #list == 1 and "service" or "services" },
+        { value = soonest and when(at[soonest]) or "–", label = "next renewal" },
+      },
+    },
+    { kind = "agenda", size = "4x2", days = 14, events = events, empty = "No renewals in the next 14 days" },
+  }
+  -- 12 rows a card: up to 40 subscriptions take 4 cards.
+  for first = 1, math.max(1, #rows), 12 do
+    local part = {}
+    for i = first, math.min(first + 11, #rows) do part[#part + 1] = rows[i] end
+    cards[#cards + 1] = { kind = "list", size = "4x4", items = part, empty = "No subscriptions yet. Tap Add to add one" }
+  end
+  return page.show{
+    title = "Subscriptions",
+    subtitle = plural(#list, "service") .. ", " .. money(monthly(list)) .. " a month",
+    cards = cards,
+    buttons = { {
+      label = "Add", icon = "add", args = "add",
+      form = { title = "Add a subscription", button = "Add", fields = {
+        { name = "name", kind = "text", label = "Name", hint = "Music", max = 80 },
+        { name = "price", kind = "number", label = "Price", min = 0, max = 1000000, decimals = 2, unit = sign ~= "" and cut(sign, 8) or nil },
+        { name = "period", kind = "choice", label = "Renews", choices = { "monthly", "yearly" }, value = "monthly" },
+        { name = "next", kind = "date", label = "Next renewal", value = "today" },
+      } },
+    } },
   }
 end
 
@@ -217,6 +298,27 @@ local function usage()
 end
 
 local cmd, rest = (argline or ""):match("^%s*(%S*)%s*(.-)%s*$")
+
+-- The page's Add: its form's name, price, monthly or yearly, and next renewal.
+if cmd == "add" and values then
+  local name = cut(trim(values.name), 80)
+  local price = tonumber(values.price)
+  local y, m, d = tostring(values.next or ""):match("^(%d%d%d%d)-(%d%d)-(%d%d)$")
+  if name == "" then return form.error("A name, such as Music", "name") end
+  if not price or price < 0 then return form.error("Not a price", "price") end
+  if not y then return form.error("Not a date", "next") end
+  local list = load()
+  if #list >= MAX then return form.error("The list has " .. MAX .. " subscriptions already") end
+  local sub = { name = name, price = math.floor(price * 100 + 0.5) / 100, day = tonumber(d) }
+  if values.period == "yearly" then sub.yearly, sub.month, sub.year = true, tonumber(m), tonumber(y) end
+  list[#list + 1] = sub
+  save(list)
+  local at
+  list, at = sorted(list)
+  fillWidget(list, at)
+  if started == "page" then return showPage(list, at) end
+  return log("Added " .. name .. ": " .. money(sub.price) .. (sub.yearly and " a year" or " a month"), "Renews " .. renews(sub))
+end
 
 if cmd == "add" then
   local priceText, dayText, after = rest:match("^(%S+)%s+(%S+)%s*(.*)$")
@@ -257,6 +359,7 @@ if cmd == "rm" then
   local at
   list, at = sorted(list)
   fillWidget(list, at)
+  if started == "page" then return showPage(list, at) end
   -- What puts it back, as it would be typed: a date for a yearly one, else the day of the month.
   local day = tostring(sub.day)
   if sub.yearly then
@@ -267,22 +370,23 @@ if cmd == "rm" then
   return log("Removed " .. sub.name, "To add it back: " .. again, { copy = again })
 end
 
-if cmd ~= "" then return usage() end
+if cmd ~= "" and cmd ~= "list" then return usage() end
 
--- No words: the list in the log, and the card. A run the widgets page asked for logs nothing.
+-- No words, or list: the page where you asked for it, else the list in the log; and the card. A run
+-- the widgets page asked for logs nothing.
 local list, at = sorted(load())
 fillWidget(list, at)
 if event and event.name == "widget" then return end
+local asked = started == nil or started == "page" or (started == "action" and cmd == "list")
+if asked and showPage(list, at) then return end
 if #list == 0 then
   return log("No subscriptions yet", "To add one: subscriptions add 10.99 15 Music", { copy = "subscriptions add 10.99 15 Music" })
 end
 local rows = { { "#", "Name", "Price", "Renews" } }
-local yearTotal = 0
 for i, sub in ipairs(list) do
   local renewal = when(at[sub])
   if daysUntil(at[sub]) <= SOON then renewal = fmt.color("warn", renewal) end
   rows[#rows + 1] = { tostring(i), sub.name, money(sub.price) .. (sub.yearly and " a year" or " a month"), renewal }
-  yearTotal = yearTotal + (sub.yearly and sub.price or sub.price * 12)
 end
-log("Subscriptions", fmt.stats({ { money(monthly(list)), "a month" }, { money(yearTotal), "a year" } }) .. "\n" ..
+log("Subscriptions", fmt.stats({ { money(monthly(list)), "a month" }, { money(yearly(list)), "a year" } }) .. "\n" ..
   fmt.table(rows, { header = true, align = "llrr" }))
