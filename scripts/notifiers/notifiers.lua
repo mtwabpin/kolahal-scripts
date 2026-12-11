@@ -3,7 +3,7 @@
 -- @icon notifications_active
 -- @desc The apps that sent the most notifications today, as rings with at least how many: a widget. Its page lists every app today and the totals of 30 days
 -- @author Kolahal
--- @version 1.5
+-- @version 1.6
 -- @widget progress 4x2
 -- @page today
 -- @every 30m
@@ -19,9 +19,8 @@
 -- notifications today as rings, each with its count, and the day's total under them. The counts
 -- are lower bounds (see below), so the card says "12+" and "At least 84 notifications today". A
 -- tap on it opens its page: today's total, every app's count with a bar on one scale, and a bar
--- for each of the last 30 days' total. Pages are in Lab (Plugin pages on Settings' Lab page);
--- without them, a tap logs every app's count and turns home to the log, as a
--- run by hand does.
+-- for each of the last 30 days' total. With its page switched off on its sheet, a tap logs every
+-- app's count and turns home to the log, as a run by hand does.
 --
 -- Every 30 minutes, and each time the card runs, it reads the 50 newest notifications Kolahal
 -- keeps and counts those newer than the last it counted, by app, for today. So a burst of more
