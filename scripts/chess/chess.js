@@ -2,7 +2,7 @@
 // @icon chess_knight
 // @desc Live chess from Lichess broadcasts: the event option's game as its status line, to pin at the top of home; chess games lists the rounds, gui chess opens a page of every board
 // @author Kolahal
-// @version 2.4
+// @version 2.5
 // @command
 // @usage [now|games|board|live|<player>|round [<round id>] [<player>]]
 // @widget versus 4x1
@@ -22,7 +22,7 @@
 // championships, opens, leagues) move by move, with the players' clocks.
 //
 // On its timer it looks in the event option's broadcast for a game of the player option that is
-// on, and keeps its last move as its status line. Pin it (`script pin chess`) and the move shows at
+// on, and keeps its last move as its status line. Pin it (`plugin pin chess`) and the move shows at
 // the top of home, fetched again every refresh seconds while home shows it. Once the game ends, its
 // result stays two hours. Between rounds it asks nothing of Lichess until the next round is due.
 //
@@ -59,7 +59,7 @@ const every = Math.max(30, Number(options.refresh) || 60);
 const following = `${want}|${player}`;
 
 // A second or later widget has options of its own, so it keeps its own game, in keys of its own,
-// and leaves the status line to the script's own options.
+// and leaves the status line to the plugin's own options.
 const slot = event && event.instance ? `.${event.instance}` : "";
 const read = (key) => {
   try {
