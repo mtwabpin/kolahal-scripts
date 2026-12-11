@@ -5,7 +5,7 @@
 -- @title Daily mood
 -- @icon mood
 -- @author Kolahal
--- @version 2.2
+-- @version 2.3
 -- @widget chart 2x2
 -- @page month
 -- @tags mood, diary, chart
@@ -33,10 +33,9 @@
 -- The page shows a month: a dot a day in its mood's color, how many days had each mood, the current
 -- and the longest streak (days in a row with a mood, up to today or, while today has none yet, up
 -- to yesterday) and the days set. Its buttons go to the month before and after, and Set a day sets
--- the mood of any day up to today. Pages are in Lab (Plugin pages on Settings' Lab page): gui mood
--- opens it. A typed command writes to the log, as mood does without pages: mood month writes the
--- month there as a grid, a square a day in its mood's color, two dots for a day with no mood, and
--- today in brackets.
+-- the mood of any day up to today. The page opens with gui mood. A typed command writes to the log,
+-- as mood does where no page opens: mood month writes the month there as a grid, a square a day in
+-- its mood's color, two dots for a day with no mood, and today in brackets.
 --
 -- Every day with a mood is kept in its own store, and every widget of it shows the same days. It
 -- needs no access.
