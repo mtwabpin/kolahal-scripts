@@ -147,10 +147,17 @@ whole site, a folder for each version branch, as GitHub publishes it.
   `@widget` line names `chart`.
 - `@requires 0.5.28` or newer for a `list` row's `image` or the list's `avatars`: an older Kolahal
   refuses them. The check looks for each in a plugin whose `@widget` line names `list`.
-- `@requires 0.5.38` or newer for a plugin that calls `page.show()` or has a tap with
-  `page = "plugin"`, and for a `chart`'s `zones` or `last`: an older Kolahal has no pages, and
-  refuses the fields. The check looks for `zones` and `last` in a plugin whose `@widget` line names
-  `chart`.
+- `@requires 0.5.38` or newer for a plugin that calls `page.show()` or `page.log()`, has a tap with
+  `page = "plugin"`, or calls `fmt.clock`, `fmt.day`, `fmt.ago` or `fmt.duration` (a widget alone
+  too), and for a `chart`'s `zones`, `last`, `texts` or `empty` and a `list` row's `app`: an older
+  Kolahal has none of them, and refuses the fields. The check looks for the chart's fields in a
+  plugin whose `@widget` line names `chart`, and for `app` in one whose `@widget` line names `list`.
+- For a page, warnings where it differs from
+  [How a page is laid out](https://mtwabpin.github.io/kolahal/scripting/api/#how-a-page-is-laid-out):
+  a `page.show()` whose answer the code doesn't use (where it is false no page opens, and the plugin
+  writes to the log, as with `page.log`); a list with no `title` in a `cards` written out with two
+  lists or more; and a button labeled "Previous" or "Next", where the page's `previous` and `next`
+  say where they go. `template-page` is a page that passes them.
 - No syntax errors, at most 64 KB, and no line longer than 300 characters.
 
 ## What a reviewer looks for

@@ -472,13 +472,116 @@ if (!page.show({ title: "Steps", cards: [{ kind: "stat", size: "4x1", value: "6,
 -- @requires 0.5.38
 -- @command
 -- @page week
-if args[1] == "month" then page.show{ title = "Steps", cards = { { kind = "stat", size = "4x1", value = "6,240" } } } end
+if args[1] == "month" and page.show{ title = "Steps", cards = { { kind = "stat", size = "4x1", value = "6,240" } } } then return end
 log("Steps today: 6,240") -- the week's isn't kept
 `,
     kolahal: [],
     library: [
       '7: @page week: the code never reads "week"\ngui steps-week runs the plugin with it to open the page',
     ],
+  },
+  {
+    about: 'Times in the app\'s words, page.log and a row\'s app in a widget for an older Kolahal, which has none of them',
+    name: 'apps-today',
+    lang: 'lua',
+    code: `-- @title Apps today
+-- @desc The apps used today, and when each was last
+-- @author Kolahal
+-- @version 1.0
+-- @requires 0.5.33
+-- @widget list 4x2
+-- @command
+local rows = { { title = "YouTube", app = "com.google.android.youtube", trailing = fmt.ago(os.time() - 600) } }
+widget.show{ items = rows }
+page.log{ title = "Apps today", cards = { { kind = "list", items = rows } } }
+`,
+    kolahal: [],
+    library: [
+      '5: It uses a row\'s app, so it needs \`-- @requires 0.5.38\` or newer',
+      '5: It calls page.log, so it needs \`-- @requires 0.5.38\` or newer',
+      '5: It calls fmt.ago, so it needs \`-- @requires 0.5.38\` or newer',
+    ],
+  },
+  {
+    about: 'A chart\'s texts and empty in a widget for an older Kolahal, which refuses them',
+    name: 'sleep-chart',
+    lang: 'js',
+    code: `// @title Sleep
+// @desc Hours of sleep a night, this week
+// @author Kolahal
+// @version 1.0
+// @requires 0.5.28
+// @widget chart 2x2
+widget.show({ points: [7.5, 6], texts: ["7h 30m", "6h"], empty: "The line starts tomorrow" });
+`,
+    kolahal: [],
+    library: [
+      '5: It uses a chart\'s texts, a chart\'s empty, so it needs \`// @requires 0.5.38\` or newer',
+    ],
+  },
+  {
+    about: 'An app, texts and empty that are no row\'s and no chart\'s, in a widget for an older Kolahal: nothing to say',
+    name: 'app-count',
+    lang: 'lua',
+    code: `-- @title App count
+-- @desc How many apps are installed
+-- @author Kolahal
+-- @version 1.0
+-- @requires 0.5.33
+-- @widget stat 2x1
+-- @uses apps
+local app = apps.list()[1]
+local seen = { app = app, texts = 0, empty = #apps.list() == 0 }
+widget.show{ value = #apps.list(), label = "apps", tap = { args = "list", page = "log" } }
+`,
+    kolahal: [],
+    library: [],
+  },
+  {
+    about: 'A page against how a page is laid out: its answer unused, two lists without titles, and a "Previous" button',
+    name: 'runs-month',
+    lang: 'lua',
+    code: `-- @title Runs
+-- @desc The runs of a month
+-- @author Kolahal
+-- @version 1.0
+-- @requires 0.5.38
+-- @command
+-- @page month
+if args[1] == "month" then
+  page.show{ title = "Runs", subtitle = "December 2026", cards = {
+    { kind = "list", items = { { title = "Fri 11", trailing = "5 km" } } },
+    { kind = "list", items = { { title = "Best", trailing = "10 km" } } },
+  }, buttons = { { label = "Previous", args = "month 2026-11" } } }
+end
+`,
+    kolahal: [],
+    library: [
+      '9: page.show\'s answer isn\'t used\nWhere it is false, no page opens: page.log writes the page to the log',
+      '10: A list on the page has no title\nWith two lists or more, each has its own title, and its count as its badge',
+      '11: A list on the page has no title\nWith two lists or more, each has its own title, and its count as its badge',
+      '12: "Previous" doesn\'t say where it goes\nThe page\'s previous and next name it, such as November or Fri 11',
+    ],
+  },
+  {
+    about: 'The same page as it is laid out, in JavaScript: nothing to say',
+    name: 'runs-month-js',
+    lang: 'js',
+    code: `// @title Runs
+// @desc The runs of a month
+// @author Kolahal
+// @version 1.0
+// @requires 0.5.38
+// @command
+// @page month
+const p = { title: "Runs", subtitle: "December 2026", cards: [
+  { kind: "list", title: "Every run", badge: "1", items: [{ title: fmt.day(1797000000), trailing: "5 km" }] },
+  { kind: "list", title: "Best", items: [{ title: "Longest", trailing: "10 km" }] },
+], previous: { label: "November", args: "month 2026-11" }, refresh: { args: "month" } };
+if (args[0] === "month" && !page.show(p)) page.log(p);
+`,
+    kolahal: [],
+    library: [],
   },
   {
     about: 'An @page line in a plugin that never calls page.show: gui <name> has no page to open',
