@@ -5,10 +5,10 @@
 // @title Wikipedia
 // @icon book
 // @author Kolahal
-// @version 1.2
+// @version 1.3
 // @requires 0.5.0
 // @option lang en The language edition: en, de, hi, simple…
-// @connects *.wikipedia.org upload.wikimedia.org
+// @connects *.wikipedia.org *.wikimedia.org
 // @service Wikipedia
 // @terms https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use
 // @content people
