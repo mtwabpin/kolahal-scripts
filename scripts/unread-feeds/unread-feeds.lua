@@ -1,11 +1,11 @@
--- unread-feeds.lua — each feed with its unread count and its oldest unread title, the fullest first. No network.
+-- unread-feeds.lua — each feed with its unread count and its oldest unread title, the fullest first. It fetches nothing; a title opens in the browser.
 -- @command
--- @desc Each feed with its unread count and its oldest unread title: a widget, and a page of a feed's unread titles. unread-feeds [<feed>]
+-- @desc Each feed with its unread count and its oldest unread title: a widget, and a page of a feed's unread titles that open in the browser. unread-feeds [<feed>]
 -- @usage [<feed>|feeds [<feed>]]
 -- @title Unread by feed
 -- @icon feed
 -- @author Kolahal
--- @version 1.6
+-- @version 1.7
 -- @widget list 4x2
 -- @page feeds
 -- @uses feeds
@@ -17,7 +17,7 @@
 --   unread-feeds Space news     that feed's unread titles, the newest first
 --   unread-feeds feeds          the same as unread-feeds
 --   gui unread-feeds            the page of every feed
---   gui unread-feeds feeds Space news   the page of that feed's unread titles
+--   gui unread-feeds feeds Space news   the page of that feed's unread titles; a tap opens one
 --
 -- Its widget, once you placed it on the widgets page, shows the unread items in all large, over a
 -- row for each feed: its name, its oldest unread title, and its unread count, the fullest feed
@@ -28,12 +28,14 @@
 -- of them first, and its title is the feed's newest unread, as its oldest may be further back. A
 -- feed whose unread items are all older than those 50 has no row then.
 -- It reads only what Kolahal has fetched, so it makes no request. It needs its "Your feeds"
--- switch, on this plugin's sheet.
+-- switch, on this plugin's sheet. Its sheet lists internet access too, though it fetches nothing:
+-- a title on a feed's page is a link, and a link needs it.
 --
 -- The page of every feed is the card at the page's width: the unread in all large, over a row for
 -- each feed. A tap on a row opens that feed's page over it, its unread titles, the newest first,
--- each with how old it is, and Back returns to the feeds. The titles open nothing: a link needs
--- internet access, which this plugin hasn't got. Refresh, or a drag down, counts again. With its
+-- each with how old it is, and Back returns to the feeds. A tap on a title opens its article in
+-- the browser, and marks nothing read. With its internet switch off, or for an item with no web
+-- link, the title opens nothing. Refresh, or a drag down, counts again. With its
 -- page switched off on its sheet, the taps write the counts or the feed's titles in the log as
 -- unread-feeds does. A typed command writes to the log; gui unread-feeds opens the page.
 
@@ -166,14 +168,25 @@ local function feedNamed(asked)
   end
 end
 
+-- The link a row's tap may open: a web link of at most 2000 characters, while the plugin's internet
+-- switch is on. A link that breaks a rule is an error, so a row without one has no tap.
+local online = allowed("internet")
+local function webLink(link)
+  link = (link or ""):gsub("^%s+", ""):gsub("%s+$", "")
+  if online and #link <= 2000 and link:lower():match("^https?://%S+$") then return link end
+end
+
 -- An unread item's row on a feed's page: its title, and how old it is at its end ("2 h"), or its
--- date as the feed wrote it when it has no time. A tap opens nothing.
+-- date as the feed wrote it when it has no time. A tap opens the article in the browser; it isn't
+-- marked read.
 local function itemRow(item)
   local date = (item.date or ""):gsub("^%s+", ""):gsub("%s+$", "")
+  local link = webLink(item.link)
   return {
     title = cut(item.title ~= "" and item.title or "(no title)", 80),
     trailing = item.time and fmt.ago(item.time) or nil,
     detail = not item.time and date ~= "" and cut(date, 60) or nil,
+    tap = link and { url = link, label = "Open the article" } or nil,
   }
 end
 
