@@ -5,11 +5,11 @@
 -- @title Books this year
 -- @icon book
 -- @author Kolahal
--- @version 1.0
+-- @version 1.1
 -- @widget progress 2x2
 -- @option goal 24 How many books to finish this year; 0 for no goal
 -- @tags books, reading, goal
--- @requires 0.5.32
+-- @requires 0.5.39
 --
 -- Usage:
 --   books                       this year's count, the pace and last year's count
@@ -21,8 +21,8 @@
 -- Its widget, once you placed it on the widgets page, shows the books you finished this year as a
 -- ring toward your goal ("21/24"), and under it how far you are from the pace that reaches the
 -- goal on 31 December: "1 ahead of pace", "2 behind" or "On pace". Ahead or on pace, the widget is
--- in the theme's good color; behind, in the warning color. A tap on it adds a book. books undo takes
--- one back, so a tap by mistake is easy to fix. A new year starts again at 0 by itself, and books
+-- in the theme's good color; behind, in the warning color. A tap on it adds a book. A long-press on
+-- it offers Take a book back, as books undo does, so a tap by mistake is easy to fix. A new year starts again at 0 by itself, and books
 -- shows last year's count.
 --
 -- Its goal option is the number of books for the year (24); with 0 the widget shows the count
@@ -130,6 +130,8 @@ local function books(n) return n == 1 and "1 book" or (n .. " books") end
 if widget and not other then
   local midnight = os.time({ year = now.year, month = now.month, day = now.day + 1, hour = 0 })
   local tap = { args = "add", label = "Add a book" }
+  -- A long-press takes the last book back, for a tap by mistake; with no book yet there is none.
+  local menu = count > 0 and { { label = "Take a book back", args = "undo" } } or nil
   local staleAfter = math.max(60, math.min(900, midnight - os.time()))
   if goal then
     -- Before the first book, no color: the widget says how to start, not how far behind it is.
@@ -145,6 +147,7 @@ if widget and not other then
       text = count .. "/" .. goal,
       label = count == 0 and "Tap when you finish a book" or pace,
       tap = tap,
+      menu = menu,
       staleAfter = staleAfter,
     }
   else
@@ -153,6 +156,7 @@ if widget and not other then
       value = count,
       label = count == 0 and "Tap when you finish a book" or (count == 1 and "Book this year" or "Books this year"),
       tap = tap,
+      menu = menu,
       staleAfter = staleAfter,
     }
   end
