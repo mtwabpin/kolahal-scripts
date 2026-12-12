@@ -5,7 +5,7 @@
 -- @title Subscriptions
 -- @icon calendar
 -- @author Kolahal
--- @version 1.5
+-- @version 1.6
 -- @widget list 4x2
 -- @page list
 -- @option currency $ The sign before each price, such as $, € or £
@@ -144,15 +144,18 @@ end
 
 local function daysUntil(t) return math.floor(os.difftime(t, today) / DAY + 0.5) end
 
--- When it renews: "Today", "Tomorrow", "in 6 days", then its day as Kolahal writes days, "Fri 18
+-- When it renews: "Today", "Tomorrow", "In 6 days", then its day as Kolahal writes days, "Fri 18
 -- Dec", with the year when it isn't this one.
 local function when(t)
   local days = daysUntil(t)
   if days == 0 then return "Today" end
   if days == 1 then return "Tomorrow" end
-  if days < 7 then return "in " .. days .. " days" end
+  if days < 7 then return "In " .. days .. " days" end
   return fmt.day(t)
 end
+
+-- Its price and how often, on a row of the card and of the page alike: "$15.49 a month".
+local function priced(sub) return money(sub.price) .. (sub.yearly and " a year" or " a month") end
 
 -- How it renews, in words: "on the 15th of each month", "each year on 3 Mar".
 local function ordinal(n)
@@ -207,7 +210,7 @@ local function fillWidget(list, at)
   for i, sub in ipairs(list) do
     rows[i] = {
       title = sub.name,
-      detail = money(sub.price) .. (sub.yearly and " yearly" or " monthly"),
+      detail = priced(sub),
       trailing = when(at[sub]),
       color = daysUntil(at[sub]) <= SOON and "warn" or nil,
     }
@@ -240,7 +243,7 @@ local function showPage(list, at)
   local rows = {}
   for i, sub in ipairs(list) do
     rows[#rows + 1] = {
-      title = sub.name, detail = money(sub.price) .. " " .. (sub.yearly and "yearly" or "monthly") .. ", " .. renews(sub),
+      title = sub.name, detail = priced(sub),
       trailing = when(at[sub]), color = daysUntil(at[sub]) <= SOON and "warn" or nil,
       menu = { {
         label = "Remove", args = "rm " .. i, danger = true,
