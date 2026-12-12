@@ -3,7 +3,7 @@
 -- @icon lock_clock
 -- @desc When you unlock the phone: today hour by hour, each day's first unlock, or today's longest stretch without one: a widget. Its page shows all three, with 30 days of first unlocks and of unlocks a day
 -- @author Kolahal
--- @version 1.6
+-- @version 1.7
 -- @widget chart 2x2
 -- @page today
 -- @on unlock
@@ -269,7 +269,9 @@ end
 -- The page: today's unlocks by the hour, each hour named; today's longest stretch without one,
 -- with when it was and the time between the last two unlocks; a bar for each of the last 30 days'
 -- first unlock (a later unlock is a taller bar), each named, with their average as a dashed line;
--- and a bar for each of the last 30 days' unlocks. Returns false where no page can open.
+-- and a bar for each of the last 30 days' unlocks. A card with nothing to show yet is left out:
+-- the stretch until there is one, and the bars until there are two days; with only today's first
+-- unlock, its time. Returns false where no page can open.
 local function showPage()
   local cards = {}
   local hourNames = {}
@@ -281,14 +283,12 @@ local function showPage()
     label = (count == 1 and "Unlock today" or "Unlocks today") .. (startedToday and (", bars from " .. clock(start)) or ""),
     labels = hourNames,
   }
-  local stretch = { kind = "stat", size = "4x1", color = "good", value = "–", label = "No stretch yet: it needs two unlocks today",
-    more = { { value = apart or "–", label = "Last two apart" } } }
   if longest then
-    stretch.value = duration(longest)
-    stretch.label = "Longest without unlocking"
-    table.insert(stretch.more, 1, { value = clock(from) .. " – " .. clock(to), label = "When" })
+    cards[#cards + 1] = {
+      kind = "stat", size = "4x1", color = "good", value = duration(longest), label = "Longest without unlocking",
+      more = { { value = clock(from) .. " – " .. clock(to), label = "When" }, { value = apart or "–", label = "Last two apart" } },
+    }
   end
-  cards[#cards + 1] = stretch
   -- The first unlock of each kept day, as hours after midnight, the oldest first, each with its
   -- day's name and its time, and their average.
   local month, names, words, sum = {}, {}, {}, 0
@@ -307,17 +307,19 @@ local function showPage()
     value = firsts[day(0)] and minutesClock(firsts[day(0)]) or "–",
     label = firsts[day(0)] and "Today" or "None kept today",
     labels = names, texts = words,
-    empty = startedToday and "First unlocks show from tomorrow" or "No first unlock kept yet",
   }
-  if #month > 0 then
+  if #month > 1 then
     local mean = sum / #month
     local low, high = mean / 60, mean / 60
     for _, p in ipairs(month) do low, high = math.min(low, p), math.max(high, p) end
     -- A later unlock is a taller bar: the scale starts an hour before the earliest.
     first.min, first.max = math.max(0, math.floor(low) - 1), math.min(24, math.floor(high) + 1)
-    first.goal = #month > 1 and { value = mean / 60, label = "Average " .. minutesClock(mean) } or nil
+    first.goal = { value = mean / 60, label = "Average " .. minutesClock(mean) }
+    cards[#cards + 1] = first
+  elseif firsts[day(0)] then
+    cards[#cards + 1] = { kind = "stat", size = "4x1", color = "accent", value = minutesClock(firsts[day(0)]),
+      label = "First unlock today" }
   end
-  cards[#cards + 1] = first
   -- Each day's unlocks, as the unlocks command counts them: the last days it has a count for,
   -- today the last of them. Your daily limit is a dashed line, the days over it in the warning color.
   local counts = device.unlocks(KEEP)
@@ -328,16 +330,17 @@ local function showPage()
     countNames[i] = fmt.day(noon(#counts - i))
     total = total + c
   end
-  cards[#cards + 1] = {
-    kind = "chart", size = "4x2", style = "bars", points = counts, min = 0,
-    title = "Each day",
-    value = #counts > 0 and tostring(math.floor(total / #counts + 0.5)) or nil,
-    label = "A day over the last " .. #counts .. (#counts == 1 and " day" or " days"),
-    labels = countNames,
-    goal = limit and { value = limit, label = "Limit" } or nil,
-    zones = limit and { { from = limit, color = "warn" } } or nil,
-    empty = "The bars start tomorrow",
-  }
+  if #counts > 1 then
+    cards[#cards + 1] = {
+      kind = "chart", size = "4x2", style = "bars", points = counts, min = 0,
+      title = "Each day",
+      value = tostring(math.floor(total / #counts + 0.5)),
+      label = "A day over the last " .. #counts .. " days",
+      labels = countNames,
+      goal = limit and { value = limit, label = "Limit" } or nil,
+      zones = limit and { { from = limit, color = "warn" } } or nil,
+    }
+  end
   return page.show{
     title = "Unlock times",
     subtitle = startedToday and ("Kept since " .. clock(start)) or ("Today, " .. os.date("%a %d %b", noon(0)):gsub(" 0", " ")),
