@@ -2,7 +2,7 @@
 // @icon chess_knight
 // @desc Live chess from Lichess broadcasts: the event option's game as its status line, to pin at the top of home; chess games lists the rounds, gui chess opens a page of every board
 // @author Kolahal
-// @version 2.8
+// @version 2.9
 // @command
 // @usage [now|games|board|live|<player>|round [<round id>] [<player>]]
 // @widget versus 4x1
@@ -42,10 +42,10 @@
 //
 // Its page (a tap on the card, or gui chess) shows a round of the event, named under its title with
 // the event: the followed game large, as on the card, with its last move, and the round's other
-// boards in one list, each with its result or a LIVE chip; a round to come says when it starts, in
-// the phone's time and clock form. A tap on a game opens its own page: the game large, the players with
-// their titles, federations and ratings, the moves and the opening, and the game on Lichess; Back
-// returns to the round. The rounds before and after are the page's previous and next, and Refresh
+// boards in one list, each with its result or a LIVE chip, in the color of the card's LIVE; a round
+// to come says when it starts, in the phone's time and clock form. A tap on a game opens its own
+// page: the game large, the players with their titles, federations and ratings, the moves and the
+// opening, and the game on Lichess; Back returns to the round. The rounds before and after are the page's previous and next, and Refresh
 // (or a drag down) fetches the round again; while it is on, the page counts as old after a minute.
 // Each asks Lichess for the round once, and for the game on top as chess now does; nothing runs on a
 // timer. `gui chess round <round id> <player>` opens it at a round and a player. With its page
@@ -508,7 +508,8 @@ async function showRound(roundId, who) {
     const row = { title: `${short(side(x, 0))} – ${short(side(x, 1))}` };
     if (!begun) return row;
     row.tap = gameTap(r.id, x.id);
-    if (live(x)) row.trailing = fmt.tag("bad", "LIVE");
+    // LIVE in the color of the card's LIVE badge above it, "good".
+    if (live(x)) row.trailing = fmt.tag("good", "LIVE");
     else if (x.status) row.trailing = x.status.replace("1/2-1/2", "½–½").replace("-", "–");
     return row;
   });
