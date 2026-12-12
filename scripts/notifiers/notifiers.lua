@@ -3,7 +3,7 @@
 -- @icon notifications_active
 -- @desc The apps that sent the most notifications today, as rings with at least how many: a widget. Its page lists every app today and the totals of 30 days
 -- @author Kolahal
--- @version 1.7
+-- @version 1.8
 -- @widget progress 4x2
 -- @page today
 -- @every 30m
@@ -198,23 +198,28 @@ local function showPage()
       names[#names + 1] = fmt.day(noon(back))
     end
   end
+  local cards = {
+    { kind = "list", title = "By app", badge = #rows > 0 and tostring(#rows) or nil, items = rows,
+      empty = #recent == 0 and "None yet, or no notification access" or ("No notifications counted" .. when) },
+  }
+  -- The bars start with a second day counted. Until a month is counted, the label says since when.
+  if #points > 1 then
+    local since = nil
+    if first < KEEP - 1 then
+      since = first == 1 and "Since yesterday" or ("Since " .. fmt.day(noon(first)))
+    end
+    cards[2] = {
+      kind = "chart", size = "4x2", style = "bars", color = "accent", points = points, min = 0,
+      title = "Each day", label = since, labels = names,
+    }
+  end
   return page.show{
     title = "Notifications",
     subtitle = total > 0 and ("At least " .. total .. when) or ("None counted" .. when),
     refresh = { args = "today" },
     -- A page counts again when it shows after 15 minutes, as the card does.
     staleAfter = 15 * 60,
-    cards = {
-      { kind = "list", title = "By app", badge = #rows > 0 and tostring(#rows) or nil, items = rows,
-        empty = #recent == 0 and "None yet, or no notification access" or ("No notifications counted" .. when) },
-      {
-        kind = "chart", size = "4x2", style = "bars", color = "accent", points = points, min = 0,
-        title = "Each day",
-        label = first and first < KEEP - 1 and ("Since " .. fmt.day(noon(first))) or nil,
-        labels = names,
-        empty = "The bars start tomorrow",
-      },
-    },
+    cards = cards,
   }
 end
 
