@@ -2,7 +2,7 @@
 -- @icon calendar
 -- @desc The next public holidays of a country: holidays [code], without one its country option. Its page counts down to the next one and lists the year ahead
 -- @author Kolahal
--- @version 1.5
+-- @version 1.6
 -- @command
 -- @usage [<country code>]
 -- @page
@@ -19,8 +19,8 @@
 -- every country has its holidays there: India doesn't. `holidays GB` lists the next ones, lined up
 -- with how far off each is. With its country option set (`plugin set holidays country GB`),
 -- `holidays` alone is enough, and on a timer it pins the next holiday in the header.
--- `gui holidays` opens its page: a countdown to the next holiday, and a row for each holiday of
--- the year ahead with its day. Its Country button shows another country's; a drag down at the top
+-- `gui holidays` opens its page, under the country's name: a countdown to the next holiday, with
+-- its name and day, and a row for each holiday of the year ahead with its day. Its Country button shows another country's; a drag down at the top
 -- looks again.
 
 local function trim(s) return (s:gsub("^%s+", ""):gsub("%s+$", "")) end
@@ -67,7 +67,7 @@ if not code:match("^%a%a$") then
   if picked then return form.error("Two letters, as in US, GB, DE or FR", "country") end
   if paging and page.show{
     title = "Holidays",
-    cards = { { kind = "text", size = "4x1", text = "No country yet. Tap Country to pick one." } },
+    cards = { { kind = "list", items = {}, empty = "No country yet. Tap Country to pick one" } },
     buttons = { countryButton(nil) },
   } then return end
   return log(fmt.color("muted", "Usage: holidays <country code>, or plugin set holidays country <code> to keep one"), "Two letters, as in US, GB, DE or FR")
@@ -114,20 +114,28 @@ if #rows == 0 then return fail("No holidays", "date.nager.at sent something unex
 -- The name with its English one when it differs: "Fête nationale (National Day)".
 local function fullName(row) return row.english and (row.own .. " (" .. row.english .. ")") or row.own end
 
--- The page: a countdown to the next holiday, and a row for each holiday of the year ahead, its
--- English name under its own and its day at the end.
+-- The country's name, "Germany", from date.nager.at, kept for a month; its code where that fails.
+local function countryName()
+  local okInfo, info = pcall(http.cached, "https://date.nager.at/api/v3/CountryInfo/" .. code, 30 * DAY)
+  if not okInfo or not info.ok then return code end
+  local okName, data = pcall(json.decode, info.body or "")
+  return okName and type(data) == "table" and type(data.commonName) == "string" and data.commonName or code
+end
+
+-- The page: a countdown to the next holiday, with its name and day, and a row for each holiday of
+-- the year ahead, its English name under its own and its day at the end.
 if paging then
   local first = rows[1]
   local items = {}
   for i, row in ipairs(rows) do items[i] = { title = row.own, detail = row.english, trailing = fmt.day(row.t) } end
   if page.show{
     title = "Holidays",
-    subtitle = code,
+    subtitle = countryName(),
     refresh = { args = code },
     -- Holidays don't move: the page is old after a day.
     staleAfter = DAY,
     cards = {
-      { kind = "countdown", size = "4x1", title = fullName(first), icon = "calendar", label = first.days > 0 and fmt.day(first.t) or nil,
+      { kind = "countdown", size = "4x1", icon = "calendar", label = first.days > 0 and (first.own .. ", " .. fmt.day(first.t)) or first.own,
         style = "days", reached = "Today", to = first.starts },
       { kind = "list", title = "The year ahead", badge = tostring(#rows), items = items },
     },
