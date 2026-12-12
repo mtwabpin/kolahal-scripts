@@ -2,7 +2,7 @@
 // @icon chess_knight
 // @desc Live chess from Lichess broadcasts: the event option's game as its status line, to pin at the top of home; chess games lists the rounds, gui chess opens a page of every board
 // @author Kolahal
-// @version 2.7
+// @version 2.8
 // @command
 // @usage [now|games|board|live|<player>|round [<round id>] [<player>]]
 // @widget versus 4x1
@@ -41,9 +41,9 @@
 // every refresh seconds. A tap opens its page.
 //
 // Its page (a tap on the card, or gui chess) shows a round of the event, named under its title with
-// the event: the followed game large, as on the card, with its last move, and every board of the
-// round in one list, each with its result or a LIVE chip, and when the next round starts, in the
-// phone's time and clock form. A tap on a game opens its own page: the game large, the players with
+// the event: the followed game large, as on the card, with its last move, and the round's other
+// boards in one list, each with its result or a LIVE chip; a round to come says when it starts, in
+// the phone's time and clock form. A tap on a game opens its own page: the game large, the players with
 // their titles, federations and ratings, the moves and the opening, and the game on Lichess; Back
 // returns to the round. The rounds before and after are the page's previous and next, and Refresh
 // (or a drag down) fetches the round again; while it is on, the page counts as old after a minute.
@@ -90,6 +90,14 @@ async function get(path, json) {
   return json ? JSON.parse(r.body) : r.body;
 }
 
+// Lichess's top broadcasts: those on now, to come and past. This list is always there, so a 404
+// is a failed request, not an empty list.
+async function topBroadcasts() {
+  const top = await get("/api/broadcast/top", true);
+  if (!top) throw said("Lichess sent an error\nHTTP 404");
+  return top;
+}
+
 // The first of the highest tier: Lichess ranks official broadcasts from 1 to 5.
 const best = (list) => list.reduce((a, b) => ((b.tour.tier || 0) > (a.tour.tier || 0) ? b : a), list[0]) || null;
 
@@ -102,7 +110,7 @@ async function findEvent() {
     const t = await get(`/api/broadcast/${memo.id}`, true);
     if (t) return t;
   }
-  const top = (await get("/api/broadcast/top", true)) || {};
+  const top = await topBroadcasts();
   const active = top.active || [];
   let found;
   if (followsTop) {
@@ -166,7 +174,12 @@ async function locate(who, onlyLive) {
 }
 
 const side = (g, i) => (g.players && g.players[i]) || {};
-const short = (p) => (p.name || "?").split(",")[0].trim();
+// A player's short name: the surname of "Carlsen, Magnus"; a name without a comma loses its initial,
+// so "Gukesh D" is Gukesh, as short as the others.
+const short = (p) => {
+  const name = (p.name || "?").split(",")[0].trim();
+  return p.name && !p.name.includes(",") ? name.replace(/\s+\S\.?$/, "") : name;
+};
 const full = (p) => (p.name || "?").split(",").map((s) => s.trim()).reverse().join(" ");
 const pair = (g) => `${short(side(g, 0))} v ${short(side(g, 1))}`;
 const live = (g) => g.status === "*";
@@ -374,7 +387,7 @@ const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 // Every broadcast on now, the highest-ranked first.
 async function showLive() {
-  const top = (await get("/api/broadcast/top", true)) || {};
+  const top = await topBroadcasts();
   const on = (top.active || []).filter((b) => b.round && b.round.ongoing);
   if (!on.length) return show(fmt.color("muted", "No broadcasts on Lichess now"));
   const rows = on.map((b) => [cut(b.tour.name, 24), b.round.name]);
@@ -466,9 +479,9 @@ const gameTap = (roundId, gameId) => ({ args: `game ${roundId} ${gameId}`, page:
 const subtitleOf = (t, r) => `${t.tour.name}, ${r.name}${r.ongoing || r.finished ? "" : `: ${when(r.startsAt)}`}`.slice(0, 80);
 
 // The page of a round: the game on top as a versus card, as the widget draws it, and the round's
-// boards in one list, each with its result or a LIVE chip at its end; a tap on a game, or on the card,
-// opens the game's own page. The rounds before and after are the page's previous and next, and the
-// next round's start is the list's last line. [roundId] and [who] (a game's id or words from a
+// other boards in one list, each with its result or a LIVE chip at its end; a tap on a game, or on
+// the card, opens the game's own page. The rounds before and after are the page's previous and next;
+// a round to come says its start under the page's title. [roundId] and [who] (a game's id or words from a
 // player's name) come from the page's args; without them, the round on now, else the last played,
 // and the followed game, else the player option's. Where no page opens, the game on top goes in the
 // log as chess now shows it.
@@ -489,7 +502,9 @@ async function showRound(roundId, who) {
   const at = found && begun ? await gameAt(t, r, data, found) : null;
   const cards = [];
   if (at) cards.push({ ...bigCard(at), tap: gameTap(r.id, at.g.id) });
-  const rows = games.slice(0, 60).map((x) => {
+  // The game on top is left out of the list under it.
+  const others = at ? games.filter((x) => x.id !== at.g.id) : games;
+  const rows = others.slice(0, 60).map((x) => {
     const row = { title: `${short(side(x, 0))} – ${short(side(x, 1))}` };
     if (!begun) return row;
     row.tap = gameTap(r.id, x.id);
@@ -497,10 +512,8 @@ async function showRound(roundId, who) {
     else if (x.status) row.trailing = x.status.replace("1/2-1/2", "½–½").replace("-", "–");
     return row;
   });
-  const list = { kind: "list", title: begun ? "Boards" : "Pairings", items: rows, empty: "No boards yet" };
-  if (games.length) list.badge = String(games.length);
-  const next = nextRound(t);
-  if (next && next !== r) list.footer = `${next.name}: ${when(next.startsAt)}`.slice(0, 60);
+  const list = { kind: "list", title: !begun ? "Pairings" : at ? "Other boards" : "Boards", items: rows, empty: at ? "No other boards" : "No boards yet" };
+  if (others.length) list.badge = String(others.length);
   cards.push(list);
   const i = rounds.indexOf(r);
   const p = {
