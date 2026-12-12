@@ -3,7 +3,7 @@
 -- @icon timer
 -- @desc Today's time in one app, beside its daily average this week, over a line of the week: a widget. Its page shows an app over Android's weeks and months
 -- @author Kolahal
--- @version 1.7
+-- @version 1.8
 -- @widget stat 2x1
 -- @page app
 -- @every 1h
@@ -59,6 +59,12 @@ local function noon(back)
 end
 local function day(back) return os.date("%Y-%m-%d", noon(back)) end
 local function dayMonth(t) return (os.date("%d %b", t):gsub("^0", "")) end
+-- The same with the year after it when that isn't this year: "9 Dec 2025". Android keeps more
+-- than 12 months, so two of its months can start on the same day of the same month.
+local function dayMonthYear(t)
+  if os.date("%Y", t) == os.date("%Y", noon(0)) then return dayMonth(t) end
+  return dayMonth(t) .. os.date(" %Y", t)
+end
 
 -- Minutes in Kolahal's words: "4h 12m", "3h" or "38m".
 local function duration(minutes) return fmt.duration(math.floor(minutes or 0) * 60) end
@@ -214,13 +220,14 @@ local pick = {
 
 -- The page of the app `pkg` (named `name`): today's time with the week's average, a line of the
 -- days kept (for an app a card follows), each named, a bar for each of Android's months and a
--- table of its weeks. Without an app, a line that says how to pick one. Returns false where no page
--- can open.
+-- table of its weeks. A line and bars need two points: with fewer, their card is left out. Without
+-- an app, a line that says how to pick one. Returns false where no page can open.
 local function showPage(pkg, name)
   if not pkg then
     return page.show{
       title = "App time", subtitle = "No app chosen",
-      cards = { { kind = "text", size = "4x1", text = "Pick an app to see its time, or set the card's app in its settings." } },
+      cards = { { kind = "list", items = {},
+        empty = "Tap Pick an app to see its time, or set the card's app in its settings" } },
       buttons = { pick },
     }
   end
@@ -229,16 +236,15 @@ local function showPage(pkg, name)
   local delta, trend = over(minutes, average)
   local months = usage.summary("month", pkg)
   local more = {}
-  if average then more[#more + 1] = { value = duration(average), label = averageLabel } end
-  if months and months.perDay then more[#more + 1] = { value = "≈" .. duration(months.perDay), label = "A day, by month" } end
+  if average then more[#more + 1] = { value = duration(average), label = averageLabel:lower() } end
+  if months and months.perDay then more[#more + 1] = { value = "≈" .. duration(months.perDay), label = "month average" } end
   local cards = {
     {
       kind = "stat", size = "4x1", color = "info", value = duration(minutes), label = "Today",
       delta = delta, trend = trend, more = #more > 0 and more or nil,
     },
   }
-  -- The days kept, for an app a card follows, each with its day's name and its time. Two days at
-  -- least make a line.
+  -- The days kept, for an app a card follows, each with its day's name and its time.
   if follows[pkg] then
     local days = daysOf(pkg)
     local points, names, words = {}, {}, {}
@@ -250,24 +256,24 @@ local function showPage(pkg, name)
         words[#words + 1] = duration(m)
       end
     end
-    cards[#cards + 1] = {
-      kind = "chart", size = "4x2", style = "line", color = "info", points = points, min = 0,
-      title = "Each day", labels = names, texts = words,
-      empty = "The line starts tomorrow",
-    }
+    if #points > 1 then
+      cards[#cards + 1] = {
+        kind = "chart", size = "4x2", style = "line", color = "info", points = points, min = 0,
+        title = "Each day", labels = names, texts = words,
+      }
+    end
   end
-  if months and #months.rows > 0 then
+  if months and #months.rows > 1 then
     local bars, names, words = {}, {}, {}
     for i, r in ipairs(months.rows) do
       bars[i] = r.perDay
-      names[i] = r.current and "Now" or dayMonth(r.from)
+      names[i] = r.current and "Now" or dayMonthYear(r.from)
       words[i] = duration(r.perDay)
     end
     cards[#cards + 1] = {
       kind = "chart", size = "4x2", style = "bars", color = "info", points = bars, min = 0,
       title = "Months", label = "A day, by Android's months",
       labels = names, texts = words,
-      empty = "The bars start next month",
     }
   end
   if weeks and #weeks.rows > 0 then
