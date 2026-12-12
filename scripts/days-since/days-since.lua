@@ -5,7 +5,7 @@
 -- @title Days since
 -- @icon check
 -- @author Kolahal
--- @version 1.8
+-- @version 1.9
 -- @widget list 4x2
 -- @page list
 -- @tags days since, reminder, chores, list
@@ -40,9 +40,10 @@
 -- last thing removed. A tap on the card elsewhere opens the page. It needs no access: the list is
 -- kept in its own store.
 --
--- The page shows the things that are due in a list of their own, then the rest, with the same rows
--- as the card: a tap sets one to today and a long-press shows its menu, and the page changes in
--- place. Its buttons add a thing and undo the last change. A typed command writes to the log:
+-- The page shows the things that are due in a list of their own, the longest over first, then the
+-- rest, the soonest due first and those never due last, with the same rows as the card: a tap sets
+-- one to today and a long-press shows its menu, and the page changes in place. Its buttons add a
+-- thing and, while there is something to take back, undo the last change. A typed command writes to the log:
 -- days-since writes the list there.
 
 -- What started this run: a tap, a menu entry or a form on the card ("action"), the page's rows and
@@ -268,33 +269,44 @@ local function addForm()
   } }
 end
 
--- The page: the things that are due, in a list of their own, then the rest, each as on the card.
--- Its buttons add a thing and undo the last change; with nothing to take back, Undo says so at
--- the bottom. The page is old at midnight, when every count goes up. Returns false where no page
--- can open.
+-- The page: the things that are due, in a list of their own, then the rest, each as on the card,
+-- both lists by when they are due: the most days left last, and a thing that is never due after
+-- them, the longest ago first. Each list has its count. Its buttons add a thing and, while there is
+-- something to take back, undo the last change. The page is old at midnight, when every count goes
+-- up. Returns false where no page can open.
 local function showPage()
   local rows = rowsOf()
+  local order = {}
+  for i, item in ipairs(list) do
+    local _, days, left = standing(item)
+    order[i] = { row = rows[i], left = left, days = days, at = i }
+  end
+  table.sort(order, function(a, b)
+    if (a.left == nil) ~= (b.left == nil) then return a.left ~= nil end
+    if a.left and a.left ~= b.left then return a.left < b.left end
+    if not a.left and a.days ~= b.days then return a.days > b.days end
+    return a.at < b.at
+  end)
   local due, rest = {}, {}
-  for _, row in ipairs(rows) do
-    if row.color == "warn" then due[#due + 1] = row else rest[#rest + 1] = row end
+  for _, o in ipairs(order) do
+    if o.row.color == "warn" then due[#due + 1] = o.row else rest[#rest + 1] = o.row end
   end
   local cards
   if #due == 0 then
     cards = { { kind = "list", items = rest, empty = "Nothing yet. Tap Add to add one" } }
   else
     cards = { { kind = "list", title = "Due", badge = tostring(#due), items = due } }
-    if #rest > 0 then cards[2] = { kind = "list", title = "Not due", items = rest } end
+    if #rest > 0 then cards[2] = { kind = "list", title = "Not due", badge = tostring(#rest), items = rest } end
   end
+  local buttons = { { label = "Add", icon = "add", args = "add", form = addForm() } }
+  if canUndo() then buttons[2] = { label = "Undo", icon = "undo", args = "undo" } end
   return page.show{
     title = "Days since",
     subtitle = #list > 0 and plural(#list, "thing") or nil,
     cards = cards,
     refresh = { args = "list" },
     staleAfter = math.max(60, os.time({ year = now.year, month = now.month, day = now.day + 1, hour = 0 }) - os.time()),
-    buttons = {
-      { label = "Add", icon = "add", args = "add", form = addForm() },
-      { label = "Undo", icon = "undo", args = "undo" },
-    },
+    buttons = buttons,
   }
 end
 -- [keepPage]: a run from the page that changed nothing leaves the page as it is, so the page says
