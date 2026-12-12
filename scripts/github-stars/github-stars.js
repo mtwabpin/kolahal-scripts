@@ -3,7 +3,7 @@
 // @desc The stars of a GitHub repository, set by its repo option: a widget, and a page of their course
 // @usage [repo [<owner/name>]]
 // @author Kolahal
-// @version 1.4
+// @version 1.5
 // @widget stat 2x1
 // @page repo
 // @every 1h
@@ -30,7 +30,7 @@
 //
 // The page shows the stars with their change over the last 30 days, a line of one count a day
 // for the last 60 days (a finger on it says each day's count), and the repository's forks, open
-// issues, watchers, language, last push and licence from the same answer; Open on GitHub opens it.
+// issues, watchers, language, last push and license from the same answer; Open on GitHub opens it.
 // Refresh, or a drag down, asks GitHub again. It keeps the last count of each day, 60 days, from
 // its hourly runs; the page asks nothing more. A failure shows on the page, with Try again. With
 // its page switched off on its sheet, it writes the figures in the log.
@@ -97,8 +97,8 @@ try {
 }
 if (typeof data.stargazers_count !== "number") return fail("No stars", "GitHub sent no star count");
 
-// 12345 -> "12,345": commas from 10,000 up, so 2026 stays "2026".
-const grouped = (n) => (n >= 10000 ? String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",") : String(n));
+// 12345 -> "12,345", 6143 -> "6,143": every count has its commas, the stars and the rows alike.
+const grouped = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 const stars = data.stargazers_count;
 const value = grouped(stars);
 
@@ -147,7 +147,7 @@ const delta = moved == null ? undefined : `${moved}, ${over}`;
 const dayName = (d) => fmt.day(at(d) / 1000);
 const pushedAt = typeof data.pushed_at === "string" ? Date.parse(data.pushed_at) : NaN;
 const pushed = Number.isFinite(pushedAt) ? fmt.day(pushedAt / 1000) : null;
-const count = (n) => (typeof n === "number" ? String(n) : "–");
+const count = (n) => (typeof n === "number" ? grouped(n) : "–");
 const rows = [
   { title: "Forks", trailing: count(data.forks_count), icon: "call_split" },
   { title: "Open issues", detail: "Pull requests count too", trailing: count(data.open_issues_count), icon: "bug" },
@@ -155,7 +155,7 @@ const rows = [
   ...(data.language ? [{ title: "Language", trailing: String(data.language).slice(0, 24), icon: "code" }] : []),
   ...(pushed ? [{ title: "Last push", trailing: pushed, icon: "clock" }] : []),
   ...(data.license && data.license.spdx_id && data.license.spdx_id !== "NOASSERTION"
-    ? [{ title: "Licence", trailing: String(data.license.spdx_id).slice(0, 24), icon: "book" }] : []),
+    ? [{ title: "License", trailing: String(data.license.spdx_id).slice(0, 24), icon: "book" }] : []),
 ];
 // Refresh and a drag down ask GitHub again; after two hours the page says its age, as the card does.
 const shown = page.show({
