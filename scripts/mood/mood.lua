@@ -5,7 +5,7 @@
 -- @title Daily mood
 -- @icon mood
 -- @author Kolahal
--- @version 2.4
+-- @version 2.5
 -- @widget chart 2x2
 -- @page month
 -- @tags mood, diary, chart
@@ -33,8 +33,9 @@
 --
 -- The page shows a month: a dot a day in its mood's color, with the day of the month under it and
 -- its mood under a finger, how many days had each mood, and the current and the longest streak
--- (days in a row with a mood, up to today or, while today has none yet, up to yesterday). A swipe
--- or the arrows at the bottom go to the month before and after, and Set a day sets the mood of any
+-- (days in a row with a mood, up to today or, while today has none yet, up to yesterday). A month
+-- with no mood set says so in one line. A swipe or the arrows at the bottom go to the month before
+-- (back to the first month with a mood) and after, and Set a day sets the mood of any
 -- day up to today. The page opens with gui mood. A typed command writes to the log, as mood does
 -- where no page opens: mood month writes the month there as a grid, a square a day in its mood's
 -- color, two dots for a day with no mood, and today in brackets.
@@ -193,8 +194,9 @@ end
 
 -- The month's page: a dot a day up to today or the month's end, in its mood's color, with its mood
 -- in words under a finger; how many days had each mood, great first, each row in its color with a
--- bar on one scale; the streaks. The month before and after (up to this month) are the page's
--- previous and next, and Set a day (a form of a day and a mood) its button. Returns false where no
+-- bar on one scale; the streaks. A month with no mood set is one line that says so, with no zeros.
+-- The month before (back to the first month with a mood) and after (up to this month) are the
+-- page's previous and next, and Set a day (a form of a day and a mood) its button. Returns false where no
 -- page can open.
 local function showPage(mo)
   local points, texts, lastDay = {}, {}, math.min(mo.length, mo.past)
@@ -212,24 +214,38 @@ local function showPage(mo)
   end
   local prevMonth, prevName = shift(mo, -1)
   local nextMonth, nextName = shift(mo, 1)
+  -- The first month with a mood, as "2026-11": the page goes no further back.
+  local firstMonth = os.date("%Y-%m")
+  for d in pairs(moods) do if d:sub(1, 7) < firstMonth then firstMonth = d:sub(1, 7) end end
+  local cards = {
+    {
+      kind = "chart", size = "4x4", style = "dots", color = "muted",
+      points = points, texts = texts, min = 1, max = 6, zones = ZONES,
+      last = string.format("%04d-%02d-%02d", mo.y, mo.m, lastDay),
+      summary = "Mood on " .. mo.set .. " of " .. lastDay .. " days of " .. os.date("%B", mo.first) .. ".",
+    },
+    { kind = "list", title = "Days by mood", items = rows },
+    {
+      kind = "stat", size = "4x1",
+      value = plural(streak(), "day"), label = "Current streak",
+      more = { { value = plural(longest(), "day"), label = "longest" } },
+    },
+  }
+  local figure = ", " .. mo.set .. " of " .. plural(lastDay, "day")
+  -- No mood set in the month: one line that says so, and where none is set at all, the button that
+  -- sets one.
+  if mo.set == 0 then
+    cards = { {
+      kind = "list", items = {},
+      empty = next(moods) == nil and "No moods yet. Tap Set a day to set one" or ("No mood set in " .. os.date("%B", mo.first)),
+    } }
+    figure = ""
+  end
   return page.show{
     title = "Mood",
-    subtitle = os.date("%B %Y", mo.first) .. ", " .. mo.set .. " of " .. mo.length .. " days",
-    cards = {
-      {
-        kind = "chart", size = "4x4", style = "dots", color = "muted",
-        points = points, texts = texts, min = 1, max = 6, zones = ZONES,
-        last = string.format("%04d-%02d-%02d", mo.y, mo.m, lastDay),
-        summary = "Mood on " .. mo.set .. " of " .. lastDay .. " days of " .. os.date("%B", mo.first) .. ".",
-      },
-      { kind = "list", title = "Days by mood", items = rows },
-      {
-        kind = "stat", size = "4x1",
-        value = plural(streak(), "day"), label = "Current streak",
-        more = { { value = plural(longest(), "day"), label = "Longest" } },
-      },
-    },
-    previous = { label = prevName, args = "month " .. prevMonth },
+    subtitle = os.date("%B %Y", mo.first) .. figure,
+    cards = cards,
+    previous = prevMonth >= firstMonth and { label = prevName, args = "month " .. prevMonth } or nil,
     ["next"] = nextMonth <= os.date("%Y-%m") and { label = nextName, args = "month " .. nextMonth } or nil,
     refresh = { args = "month " .. string.format("%04d-%02d", mo.y, mo.m) },
     staleAfter = untilMidnight(),
