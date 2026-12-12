@@ -5,7 +5,7 @@
 -- @title Weight trend
 -- @icon monitor_weight
 -- @author Kolahal
--- @version 1.5
+-- @version 1.6
 -- @widget chart 2x2
 -- @page weeks
 -- @option unit kg|lb The unit you weigh in
@@ -26,8 +26,9 @@
 -- says what to type.
 --
 -- The page shows a line through the entries of the last 8 weeks, or of the last year as a point for
--- each week (its average), with the goal as a dashed line; the newest weight with the change over
--- them, how far it is to the goal, the lowest and the highest; and every entry. 8 weeks and A year
+-- each week (its average), with the goal as a dashed line, from a second entry on; the newest weight
+-- with the change over them and how far it is to the goal; and the newest 14 entries of that time.
+-- Before the first entry, it says what Add does. 8 weeks and A year
 -- under its title switch between the two, Add saves an entry (today's; a second one replaces it),
 -- and a long-press on the newest entry removes it, once you confirm it. With its page switched off
 -- on its sheet, a tap logs the last entries, as weight does. A typed command writes to the log;
@@ -188,9 +189,10 @@ end
 
 -- The page, of 8 weeks ("weeks") or a year ("year"), the two its views switch between: a line
 -- through the entries, or a point for each week of the year with an entry (its average), the goal
--- as a dashed line; the newest weight with the change over the line, the way to the goal, the
--- lowest and the highest; and every entry, the newest first, whose long-press removes the newest
--- once you confirm it. Add saves today's weight. The page is old at midnight, when "Today" moves
+-- as a dashed line, which calls out the lowest and the highest; the newest weight with the change
+-- over the line and the way to the goal; and the newest 14 entries of that time, the newest first,
+-- whose long-press removes the newest once you confirm it. A time with fewer than two points has
+-- no line. Add saves today's weight. The page is old at midnight, when "Today" moves
 -- on. Returns false where no page can open.
 local function showPage(view)
   local add = {
@@ -203,19 +205,18 @@ local function showPage(view)
   }
   if #entries == 0 then
     return page.show{
-      title = "Weight", subtitle = "No entries yet",
-      cards = { { kind = "text", text = "Add saves today's weight, as weight 78.4 does." } },
+      title = "Weight",
+      cards = { { kind = "list", items = {}, empty = "No entries yet. Tap Add to save today's weight" } },
       buttons = { add },
     }
   end
   -- The line's points, with the day of each and its weight in words, and the days at its ends.
-  local points, labels, texts, firstDay, lastDay, low, high = {}, {}, {}, nil, nil, nil, nil
+  local points, labels, texts, firstDay, lastDay = {}, {}, {}, nil, nil
   local function take(v, d)
     points[#points + 1] = v
     labels[#labels + 1] = dayMonth(d)
     texts[#texts + 1] = weightText(v)
     firstDay, lastDay = firstDay or d, d
-    low, high = math.min(low or v, v), math.max(high or v, v)
   end
   if view == "year" then
     for week = WEEKS - 1, 0, -1 do
@@ -235,21 +236,20 @@ local function showPage(view)
     stat.delta = math.abs(change) < 0.05 and ("0 " .. unit) or (string.format("%+.1f", change) .. " " .. unit)
     stat.trend = math.abs(change) < 0.05 and "flat" or (change < 0 and "down" or "up")
   end
-  local more = {}
+  -- The way to the goal. The lowest and the highest are the line's own callouts.
   if goal then
     local away = inUnit(newest) - goal
-    more[#more + 1] = { value = math.abs(away) < 0.05 and "Reached" or (short(math.abs(away)) .. " " .. unit), label = "To the goal" }
+    stat.more = { { value = math.abs(away) < 0.05 and "Reached" or (short(math.abs(away)) .. " " .. unit), label = "to the goal" } }
   end
-  if low then
-    more[#more + 1] = { value = short(low) .. " " .. unit, label = "Lowest" }
-    more[#more + 1] = { value = short(high) .. " " .. unit, label = "Highest" }
-  end
-  stat.more = #more > 0 and more or nil
-  -- Every entry, the newest first, up to the 60 a page's list keeps. A change is in the good color
-  -- toward the goal and the warning color away from it; without a goal it has no color.
+  -- The newest 14 entries of the time the view shows, the newest first, and how many it has. A
+  -- change is in the good color toward the goal and the warning color away from it; without a goal
+  -- it has no color.
+  local from = view == "year" and day(WEEKS * 7 - 1) or oldest
+  local inView = #since(from)
   local rows = {}
-  for i = #entries, math.max(1, #entries - 59), -1 do
+  for i = #entries, math.max(1, #entries - 13), -1 do
     local e, before = entries[i], entries[i - 1]
+    if e.day < from then break end
     local change = before and (inUnit(e) - inUnit(before)) or 0
     local detail
     if math.abs(change) >= 0.05 then
@@ -261,14 +261,30 @@ local function showPage(view)
     end
     rows[#rows + 1] = { title = fmt.day(noonOf(e.day)), trailing = weightText(inUnit(e)), detail = detail }
   end
-  rows[1].menu = { {
+  if rows[1] then rows[1].menu = { {
     label = "Remove", args = "undo " .. view, danger = true,
     form = {
       title = newest.day == today and ("Remove today's " .. weightText(inUnit(newest)) .. "?")
         or ("Remove " .. weightText(inUnit(newest)) .. " from " .. dayMonth(newest.day) .. "?"),
       button = "Remove",
     },
-  } }
+  } } end
+  local cards = {}
+  if #points > 1 then
+    cards[1] = {
+      kind = "chart", size = "4x4", style = "line", points = points, labels = labels, texts = texts,
+      goal = goal and { value = goal, label = "Goal " .. short(goal) } or nil,
+      summary = "Weight from " .. short(points[1]) .. " to " .. short(points[#points]) .. " " .. unit
+        .. ", " .. dayMonth(firstDay) .. " to " .. dayMonth(lastDay) .. (goal and ("; goal " .. short(goal)) or "") .. ".",
+    }
+  end
+  cards[#cards + 1] = stat
+  cards[#cards + 1] = {
+    kind = "list", title = "Entries", items = rows,
+    badge = #rows < inView and (#rows .. " of " .. inView) or (inView > 0 and tostring(inView) or nil),
+    empty = view == "year" and "No entries in the last year" or "No entries in the last 8 weeks",
+    footer = #points == 1 and "The line starts with a second entry" or nil,
+  }
   return page.show{
     title = "Weight",
     subtitle = view == "year" and "The last year, a point a week" or "The last 8 weeks",
@@ -278,18 +294,7 @@ local function showPage(view)
     },
     refresh = { args = view },
     staleAfter = math.max(60, os.time({ year = now.year, month = now.month, day = now.day + 1, hour = 0 }) - os.time()),
-    cards = {
-      {
-        kind = "chart", size = "4x4", style = "line", points = points,
-        labels = #points > 0 and labels or nil, texts = #points > 0 and texts or nil,
-        empty = #points == 0 and "No entries in this time" or "The line starts with a second entry",
-        goal = goal and { value = goal, label = "Goal " .. short(goal) } or nil,
-        summary = #points > 1 and ("Weight from " .. short(points[1]) .. " to " .. short(points[#points]) .. " " .. unit
-          .. ", " .. dayMonth(firstDay) .. " to " .. dayMonth(lastDay) .. (goal and ("; goal " .. short(goal)) or "") .. ".") or nil,
-      },
-      stat,
-      { kind = "list", title = "Entries", badge = tostring(#entries), items = rows },
-    },
+    cards = cards,
     buttons = { add },
   }
 end
