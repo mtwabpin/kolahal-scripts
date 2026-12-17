@@ -1,22 +1,27 @@
 -- element.lua — one chemical element a day: its symbol, name, number and a short fact. No network.
 -- @command
--- @desc One chemical element a day, with its symbol, number and a short fact: a widget
+-- @desc One chemical element a day, with its symbol, number and a short fact: a widget and a page
 -- @title Element of the day
 -- @icon science
 -- @author Kolahal
--- @version 1.0
+-- @version 1.1
 -- @widget stat 2x2
+-- @page
 -- @tags element, chemistry, science, learning
--- @requires 0.5.32
+-- @requires 0.5.38
 --
 -- Usage:
---   element                     today's element
+--   element                     today's element in the log
+--   gui element                 today's element on a page
 --
 -- Its widget, once you placed it on the widgets page, shows today's element: its symbol large,
--- its name and a short fact under it, and its atomic number. A tap on it logs the element and
--- turns home to the log. Each day brings the next element of a fixed shuffled order, so every one
--- of the 118 comes round before any of them comes again. The card's content is old at midnight,
--- so the widgets page runs it for the new day's element when it next shows the card.
+-- its name and a short fact under it, and its atomic number. A tap on it opens its page: the
+-- symbol large with the name under it, the atomic number, the period and the group (or the
+-- series, for a lanthanide or an actinide), and the fact. Each day brings the next element of a
+-- fixed shuffled order, so every one of the 118 comes round before any of them comes again. The
+-- card's content is old at midnight, so the widgets page runs it for the new day's element when it
+-- next shows the card. With its page switched off on its sheet, a tap writes the element to the
+-- log, as a typed command does.
 --
 -- The table of elements is in the script. It needs no access.
 
@@ -179,9 +184,25 @@ local shuffled = order()
 local number = shuffled[dayNumber(now) % #shuffled + 1]
 local symbol, name, fact = table.unpack(ELEMENTS[number])
 
+-- The element's place in the periodic table, from its atomic number: its period (row) and its
+-- group (column, 1 to 18). Lanthanum to lutetium and actinium to lawrencium, the two rows under
+-- the table, have no group: their series instead ("Lanthanide", "Actinide").
+local function place(z)
+  local starts = { 1, 3, 11, 19, 37, 55, 87, 119 }
+  local period = 1
+  while z >= starts[period + 1] do period = period + 1 end
+  local i = z - starts[period] -- its place in the row, from 0
+  if period == 1 then return period, z == 1 and 1 or 18 end
+  if period <= 3 then return period, i < 2 and i + 1 or i + 11 end
+  if period <= 5 then return period, i + 1 end
+  if i < 2 then return period, i + 1 end
+  if i <= 16 then return period, nil, period == 6 and "Lanthanide" or "Actinide" end
+  return period, i - 13
+end
+
 -- Its widget: the symbol large, the name and the fact as its label, and the atomic number beside.
--- A tap runs this script again and turns home to the log, where the element's line shows. The
--- content is old at midnight, so the widgets page runs it again for the new day as soon as it is seen.
+-- A tap opens its page. The content is old at midnight, so the widgets page runs it again for the
+-- new day as soon as it is seen.
 if widget then
   local midnight = os.time({ year = now.year, month = now.month, day = now.day + 1, hour = 0 })
   widget.show{
@@ -190,13 +211,33 @@ if widget then
     value = symbol,
     label = name .. " · " .. fact,
     more = { { value = tostring(number), label = "Number" } },
-    tap = { args = "", page = "log", label = "Show the element" },
+    tap = { args = "", page = "plugin", label = "Show the element" },
     staleAfter = math.max(60, midnight - os.time()),
   }
 end
 
--- A run by hand or a tap: the element in the log, with its fact under it. A run for the widgets
--- page logs nothing.
+-- A tap, or gui element: its page. The symbol large with the name under it, and its number, its
+-- period and its group (or its series) beside; the fact under them. The page's title is the
+-- plugin's, so the line under it is empty and the name is said once.
+if started == nil or started == "action" or started == "page" then
+  local period, group, series = place(number)
+  local shown = page.show{
+    title = "Element of the day",
+    cards = {
+      { kind = "stat", size = "4x2", icon = "science", color = "warn", value = symbol, label = name,
+        more = {
+          { value = tostring(number), label = "atomic number" },
+          { value = tostring(period), label = "period" },
+          group and { value = tostring(group), label = "group" } or { value = series, label = "series" },
+        } },
+      { kind = "text", text = fact },
+    },
+  }
+  if shown then return end
+end
+
+-- Typed, or a tap with its page switched off: the element in the log, with its fact under it. A
+-- run for the widgets page logs nothing.
 if started == nil or started == "action" then
   log(name .. " (" .. symbol .. "), element " .. number, fact)
 end
