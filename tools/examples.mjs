@@ -2,6 +2,17 @@
 // (and the phone mode of the website's Script check), "library" what this repository asks for besides. Each
 // message is "<line>: <words>", its hints after its first line joined by "\n". tools/rules.test.mjs checks
 // them all (`node --test tools/`). When Kolahal's editor changes its words, change them here with rules.mjs.
+// A shader with [count] parameters, p1 to p<count>, that says @requires [requires]: its header ends on line 6.
+const knobs = (count, requires) => `// @name Knobs
+// @description A tint in many parts
+// @author Kolahal
+// @version 1.0
+// @license MIT
+// @requires ${requires}
+${Array.from({ length: count }, (_, i) => `// @param p${i + 1} 0.0..1.0 = 0.5 Part ${i + 1}\n`).join('')}uniform shader content;
+${Array.from({ length: count }, (_, i) => `uniform float p${i + 1};\n`).join('')}half4 main(float2 xy) { return content.eval(xy) * half(p1); }
+`;
+
 export const examples = [
   {
     about: 'A clean library script: nothing to say',
@@ -771,6 +782,37 @@ half4 main(float2 xy) { return half4(1); }
       '1: No @description, @author, @version, @license, @requires lines\nThe library needs @name, @description, @author, @version, @license and @requires',
       '4: It reads time, which only moves in a shader with // @animated (or @once)',
       '6: uniform glow: Kolahal doesn\'t set it, so it stays 0\nMake it a const, or a @param',
+    ],
+  },
+  {
+    about: 'A shader with 24 parameters, the most, for Kolahal 1.3.0',
+    name: 'knobs',
+    lang: 'agsl',
+    code: knobs(24, '1.3.0'),
+    kolahal: [],
+    library: [],
+  },
+  {
+    about: 'A shader with 9 parameters for a Kolahal before 1.3.0, which takes 8',
+    name: 'knobs',
+    lang: 'agsl',
+    code: knobs(9, '0.5.17'),
+    kolahal: [],
+    library: [
+      '6: It has 9 parameters, so it needs `// @requires 1.3.0` or newer\nKolahal before 1.3.0 takes up to 8, and refuses a shader with more',
+    ],
+  },
+  {
+    about: 'A shader with 25 parameters, one more than Kolahal takes: it reads the first 24',
+    name: 'knobs',
+    lang: 'agsl',
+    code: knobs(25, '1.3.0'),
+    kolahal: [
+      '31: it has 25 parameters, and can have 24',
+    ],
+    library: [
+      // Kolahal reads the first 24, so the 25th's uniform is one it doesn't set.
+      '57: uniform p25: Kolahal doesn\'t set it, so it stays 0\nMake it a const, or a @param',
     ],
   },
 ];

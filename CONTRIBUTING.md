@@ -73,7 +73,8 @@ a shader that comes with Kolahal, or start with `template-`. The check asks for:
 - `uniform shader content;` and no other input, and only
   [uniforms that Kolahal sets](https://mtwabpin.github.io/kolahal/scripting/shaders/#uniforms), with their
   types, or a [parameter](https://mtwabpin.github.io/kolahal/scripting/shaders/#parameters)'s `uniform float`.
-- `@param` lines that Kolahal can read, at most 8, none named after a uniform that Kolahal sets.
+- `@param` lines that Kolahal can read, at most 24 (more than 8 with `@requires 1.3.0` or newer: an older Kolahal
+  refuses the shader), none named after a uniform that Kolahal sets.
 - `@animated` (or `@once`) for one that reads `time`.
 
 It only warns about an `@fps`, `@settles` or `@still` line that Kolahal can't read, or an `@follow` that names no
