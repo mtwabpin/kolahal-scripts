@@ -5,7 +5,7 @@
 -- @title Unread by feed
 -- @icon feed
 -- @author Kolahal
--- @version 1.7
+-- @version 1.8
 -- @widget list 4x2
 -- @page feeds
 -- @uses feeds
@@ -28,7 +28,8 @@
 -- of them first, and its title is the feed's newest unread, as its oldest may be further back. A
 -- feed whose unread items are all older than those 50 has no row then.
 -- It reads only what Kolahal has fetched, so it makes no request. It needs its "Your feeds"
--- switch, on this plugin's sheet. Its sheet lists internet access too, though it fetches nothing:
+-- switch, on this plugin's sheet: without it the card says so, and a tap opens the page, which
+-- says what to do. Its sheet lists internet access too, though it fetches nothing:
 -- a title on a feed's page is a link, and a link needs it.
 --
 -- The page of every feed is the card at the page's width: the unread in all large, over a row for
@@ -58,17 +59,30 @@ end
 
 local function plural(n, one) return n .. " " .. one .. (n == 1 and "" or "s") end
 
--- Without the "Your feeds" switch the list is empty, as with nothing unread: the card says which.
+-- Without the "Your feeds" switch the list is empty, as with nothing unread: the card says which,
+-- and a tap opens the page, which says what to do; where no page opens, and typed, the log does.
+-- The page is old after a minute, so it looks again once you come back with the switch on.
 if not allowed("feeds") then
   if widget then
     widget.show{
       title = "Unread", icon = "feed", color = "link",
       items = {},
       empty = "Needs access to your feeds",
-      tap = { args = "", page = "log", label = "Show what to do" },
+      tap = { args = "feeds", page = "plugin", label = "Show what to do" },
     }
   end
-  if started ~= "widget" then
+  if started == "widget" then return end
+  local forPage = (started == nil or started == "action" or started == "page")
+    and ((argline or ""):match("^%s*(%S+)") or ""):lower() == "feeds"
+  local shown = forPage and page.show{
+    title = "Unread",
+    subtitle = "Needs access to your feeds",
+    refresh = { args = "feeds" },
+    staleAfter = 60,
+    cards = { { kind = "text", text = "Turn on \"Your feeds\" on this plugin's sheet",
+      caption = "Then pull down here to look again" } },
+  }
+  if not shown then
     log("Unread by feed needs your feeds", "Turn on \"Your feeds\" on this plugin's sheet")
   end
   return
