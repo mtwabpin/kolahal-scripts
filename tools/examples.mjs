@@ -815,4 +815,92 @@ half4 main(float2 xy) { return half4(1); }
       '57: uniform p25: Kolahal doesn\'t set it, so it stays 0\nMake it a const, or a @param',
     ],
   },
+  {
+    about: 'A shader with a photo the person picks (@image), for Kolahal 1.4.0: the photo and its size are Kolahal\'s',
+    name: 'frame',
+    lang: 'agsl',
+    code: `// @name Frame
+// @description A photo of yours, framed
+// @author Kolahal
+// @version 1.0
+// @license MIT
+// @requires 1.4.0
+// @image photo Your photo
+uniform shader content;
+uniform float2 resolution;
+uniform shader photo;
+uniform float2 photoSize;
+half4 main(float2 xy) {
+  if (photoSize.x <= 0.0) return content.eval(xy);
+  return photo.eval(xy / resolution * photoSize);
+}
+`,
+    kolahal: [],
+    library: [],
+  },
+  {
+    about: 'A shader with a photo for a Kolahal before 1.4.0, which refuses a second shader input',
+    name: 'frame',
+    lang: 'agsl',
+    code: `// @name Frame
+// @description A photo of yours, framed
+// @author Kolahal
+// @version 1.0
+// @license MIT
+// @requires 1.3.0
+// @image photo Photo
+uniform shader content;
+uniform shader photo;
+uniform float2 photoSize;
+half4 main(float2 xy) { return photoSize.x > 0.0 ? photo.eval(xy) : content.eval(xy); }
+`,
+    kolahal: [],
+    library: [
+      '6: It has an @image line, so it needs `// @requires 1.4.0` or newer\nKolahal before 1.4.0 refuses its photo\'s uniform',
+    ],
+  },
+  {
+    about: 'A photo\'s line without its uniforms, a second line, and a shader input without a line',
+    name: 'frame',
+    lang: 'agsl',
+    code: `// @name Frame
+// @description A photo of yours, framed
+// @author Kolahal
+// @version 1.0
+// @license MIT
+// @requires 1.4.0
+// @image photo Photo
+// @image other Other
+uniform shader content;
+uniform float photoSize;
+uniform shader noise;
+half4 main(float2 xy) { return content.eval(xy); }
+`,
+    kolahal: [
+      '7: \'@image photo\' needs \'uniform shader photo;\', the photo',
+      '8: \'@image other Other\': a shader takes one photo, so this line is left out',
+      '10: \'photoSize\' must be a float2, not float',
+      '11: \'noise\': the only shader inputs are content and a photo\'s (\'// @image noise Photo\')',
+    ],
+    library: [],
+  },
+  {
+    about: 'An @image line that names a uniform Kolahal sets: left out',
+    name: 'frame',
+    lang: 'agsl',
+    code: `// @name Frame
+// @description A photo of yours, framed
+// @author Kolahal
+// @version 1.0
+// @license MIT
+// @requires 1.4.0
+// @image time Photo
+uniform shader content;
+half4 main(float2 xy) { return content.eval(xy); }
+`,
+    kolahal: [
+      '7: \'@image time Photo\': write \'@image photo Photo\', a name that Kolahal doesn\'t set, then a label',
+    ],
+    library: [],
+  },
 ];

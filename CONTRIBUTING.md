@@ -70,14 +70,16 @@ a shader that comes with Kolahal, or start with `template-`. The check asks for:
 - One file per folder, named after the folder, of at most 64 KB, with no line longer than 300 characters.
 - `@name`, `@description`, `@author`, `@version`, `@license` and `@requires` (0.5.17 or newer) lines.
   `@license` is MIT, like everything here.
-- `uniform shader content;` and no other input, and only
+- `uniform shader content;` and no other input but a [photo](https://mtwabpin.github.io/kolahal/scripting/shaders/#a-photo)'s:
+  one `@image photo Photo` line, with `uniform shader photo;` and `uniform float2 photoSize;`, needs `@requires 1.4.0`
+  or newer. And only
   [uniforms that Kolahal sets](https://mtwabpin.github.io/kolahal/scripting/shaders/#uniforms), with their
   types, or a [parameter](https://mtwabpin.github.io/kolahal/scripting/shaders/#parameters)'s `uniform float`.
 - `@param` lines that Kolahal can read, at most 24 (more than 8 with `@requires 1.3.0` or newer: an older Kolahal
   refuses the shader), none named after a uniform that Kolahal sets.
 - `@animated` (or `@once`) for one that reads `time`.
 
-It only warns about an `@fps`, `@settles` or `@still` line that Kolahal can't read, or an `@follow` that names no
+It only warns about an `@fps`, `@settles`, `@still` or `@image` line that Kolahal can't read (or a second `@image`), or an `@follow` that names no
 value Kolahal has: Kolahal leaves such a line out, and the shader works without it.
 
 It doesn't compile the shader: try it on a phone first (`shader check <name>`), on a dark and a light theme,
