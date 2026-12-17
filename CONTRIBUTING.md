@@ -72,7 +72,8 @@ a shader that comes with Kolahal, or start with `template-`. The check asks for:
   `@license` is MIT, like everything here.
 - `uniform shader content;` and no other input but a [photo](https://mtwabpin.github.io/kolahal/scripting/shaders/#a-photo)'s:
   one `@image photo Photo` line, with `uniform shader photo;` and `uniform float2 photoSize;`, needs `@requires 1.4.0`
-  or newer. And only
+  or newer. The photo is optional, and without one the shader draws in the theme's colors; end the line with
+  `required` for a shader that means little without one. And only
   [uniforms that Kolahal sets](https://mtwabpin.github.io/kolahal/scripting/shaders/#uniforms), with their
   types, or a [parameter](https://mtwabpin.github.io/kolahal/scripting/shaders/#parameters)'s `uniform float`.
 - `@param` lines that Kolahal can read, at most 24 (more than 8 with `@requires 1.3.0` or newer: an older Kolahal

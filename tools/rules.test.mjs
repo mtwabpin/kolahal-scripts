@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import { deepStrictEqual } from 'node:assert';
 import { examples } from './examples.mjs';
-import { checkScript, checkShader, languageOf } from './rules.mjs';
+import { checkScript, checkShader, languageOf, shaderHeader } from './rules.mjs';
 
 const said = (issues) => issues.map((x) => `${x.line}: ${x.text}`);
 
@@ -21,4 +21,18 @@ test('the language comes from the file name, else from the text', () => {
   deepStrictEqual(languageOf('a.js'), 'js');
   deepStrictEqual(languageOf('a.agsl'), 'agsl');
   for (const ex of examples) deepStrictEqual(languageOf(null, ex.code), ex.lang, ex.name);
+});
+
+test('a photo is optional unless the @image line ends with required, which is no part of the label', () => {
+  const image = (line) => shaderHeader(`${line}\nuniform shader content;\nuniform shader photo;\nuniform float2 photoSize;\n`).image;
+  deepStrictEqual(image('// @image photo Photo'), { name: 'photo', label: 'Photo', size: 'photoSize', required: false });
+  deepStrictEqual(image('// @image photo Your photo required'), { name: 'photo', label: 'Your photo', size: 'photoSize', required: true });
+  deepStrictEqual(image('// @image photo  REQUIRED '), { name: 'photo', label: 'Photo', size: 'photoSize', required: true });
+  // Only the last word, and only the whole word: any other stays in the label, optional too.
+  deepStrictEqual(image('// @image photo Required photo').label, 'Required photo');
+  deepStrictEqual(image('// @image photo Photo notrequired').required, false);
+  deepStrictEqual(image('// @image photo Photo optional'), { name: 'photo', label: 'Photo optional', size: 'photoSize', required: false });
+  // A uniform named so is a name, not the word.
+  deepStrictEqual(image('// @image required'), { name: 'required', label: 'Required', size: 'requiredSize', required: false });
+  deepStrictEqual(image(''), null);
 });

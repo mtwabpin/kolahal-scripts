@@ -839,6 +839,29 @@ half4 main(float2 xy) {
     library: [],
   },
   {
+    about: 'A shader that needs its photo (@image … required), as photo-frame does: the last word isn\'t the label\'s',
+    name: 'frame',
+    lang: 'agsl',
+    code: `// @name Frame
+// @description A photo of yours, framed
+// @author Kolahal
+// @version 1.0
+// @license MIT
+// @requires 1.4.0
+// @image photo Your photo required
+uniform shader content;
+uniform float2 resolution;
+uniform shader photo;
+uniform float2 photoSize;
+half4 main(float2 xy) {
+  if (photoSize.x <= 0.0) return content.eval(xy);
+  return photo.eval(xy / resolution * photoSize);
+}
+`,
+    kolahal: [],
+    library: [],
+  },
+  {
     about: 'A shader with a photo for a Kolahal before 1.4.0, which refuses a second shader input',
     name: 'frame',
     lang: 'agsl',

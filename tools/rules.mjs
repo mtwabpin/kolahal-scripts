@@ -281,8 +281,11 @@ const FPS_MAX = 30;
 const SETTLES = [0.5, 60];
 const STILL_MAX = 120;
 // As Kolahal's ShaderMeta.Image: `// @image photo Photo`, a photo the person picks, drawn through `uniform shader photo;`
-// with its size in `uniform float2 photoSize;`. One per shader; Kolahal reads it since 1.4.0.
+// with its size in `uniform float2 photoSize;`. One per shader; Kolahal reads it since 1.4.0. Optional: without one
+// the shader draws in the theme's colors, and a card draws it as a scene. A last word `required`
+// (`// @image photo Photo required`, ShaderMeta.REQUIRED) says it means little without one; it isn't part of the label.
 const IMAGE_LINE = /^([A-Za-z_]\w*)(?:\s+(.*))?$/;
+const IMAGE_REQUIRED = /(?:^|\s)required$/i;
 const IMAGE_SINCE = '1.4.0';
 
 // ---- helpers ------------------------------------------------------------------------------------------
@@ -1044,14 +1047,19 @@ function imageLines(code) {
   return lines;
 }
 
-/** As ShaderMeta.image: the photo an `@image` line says ({ name, label, size }), or null when it can't be read. */
+/**
+ * As ShaderMeta.image: the photo an `@image` line says ({ name, label, size, required }), or null when it can't be
+ * read. Optional unless its last word is `required`.
+ */
 function readImage(text) {
   const m = IMAGE_LINE.exec(text.trim());
   if (!m) return null;
   const name = m[1];
   if (name === 'content' || name in UNIFORMS || `${name}Size` in UNIFORMS) return null;
-  const label = (m[2] ?? '').trim() || name[0].toUpperCase() + name.slice(1);
-  return { name, label, size: `${name}Size` };
+  const words = (m[2] ?? '').trim();
+  const required = IMAGE_REQUIRED.test(words);
+  const label = (required ? words.replace(IMAGE_REQUIRED, '') : words).trim() || name[0].toUpperCase() + name.slice(1);
+  return { name, label, size: `${name}Size`, required };
 }
 
 /** The photo [code]'s first `@image` line says, or null. */
