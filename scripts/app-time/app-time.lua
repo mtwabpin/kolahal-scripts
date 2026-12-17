@@ -3,7 +3,7 @@
 -- @icon timer
 -- @desc Today's time in one app, beside its daily average this week, over a line of the week: a widget. Its page shows an app over Android's weeks and months
 -- @author Kolahal
--- @version 1.8
+-- @version 1.9
 -- @widget stat 2x1
 -- @page app
 -- @every 1h
@@ -22,7 +22,8 @@
 -- app's daily average, and how far today is over it once it is, over a line of the app's
 -- time on each of the last 7 days. Set the app in the app option: on a further card, on its
 -- settings page under This card, so each card can follow another app. Until an app is set, the
--- card says how to set it. A tap on the card opens the app's page.
+-- card says how to set it, and a tap opens the page, which says it too. A tap on the card opens the
+-- app's page.
 --
 -- The page shows the app's time today with its week's average, a line of its time on each day
 -- kept (up to 30), each day named, a bar for each of Android's months (its minutes a day), and a
@@ -42,7 +43,8 @@
 -- for one app, so the line is the plugin's own: it runs each hour and keeps the minutes of each
 -- app a card follows, for 30 days (the card draws the last 7). The line starts on the day a card
 -- first shows the app.
--- It needs usage access for Kolahal (allow usage) and its own "Your app usage" switch.
+-- It needs usage access for Kolahal (allow usage) and its own "Your app usage" switch. Without
+-- them the card says so, and a tap opens the page, which says what to do.
 
 -- What started this run: its hourly timer ("every"), the widgets page ("widget"), a tap
 -- ("action"), a page's button or form ("page"), or you (nil).
@@ -139,13 +141,23 @@ local paging = (started == nil or started == "action" or started == "page") and 
 -- A tap on a card drawn before 1.2 ("days"), or a run by hand, logs what the card shows.
 local logging = (started == nil and not paging) or (started == "action" and word == "days")
 
--- Nil without usage access or the switch: the card says so, and a tap says what to do.
+-- Nil without usage access or the switch: the card says so, and a tap opens the page, which says
+-- what to do; where no page opens, the log does. The page is old after a minute, so it looks again
+-- once you come back with access on.
 if today == nil then
   if widget then
     widget.show{ title = "App time", icon = "timer", value = "–", label = "Needs usage access",
-      tap = { args = "days", page = "log", label = "Show what to do" } }
+      tap = { args = "app", page = "plugin", label = "Show what to do" } }
   end
-  if logging or paging then
+  local shown = paging and page.show{
+    title = "App time",
+    subtitle = "Needs usage access",
+    refresh = { args = table.concat(args or {}, " ") },
+    staleAfter = 60,
+    cards = { { kind = "text", text = "Run " .. fmt.bold("allow usage") .. ", and turn on \"Your app usage\" on this plugin's sheet",
+      caption = "Then pull down here to look again" } },
+  }
+  if not shown and (logging or paging) then
     log("App time needs usage access", "Run allow usage, and turn on \"Your app usage\" on this plugin's sheet")
   end
   return
@@ -221,8 +233,18 @@ local pick = {
 -- The page of the app `pkg` (named `name`): today's time with the week's average, a line of the
 -- days kept (for an app a card follows), each named, a bar for each of Android's months and a
 -- table of its weeks. A line and bars need two points: with fewer, their card is left out. Without
--- an app, a line that says how to pick one. Returns false where no page can open.
+-- an app, a line that says how to pick one; with the name of an app not used today, a line that
+-- says how the name is matched. Returns false where no page can open.
 local function showPage(pkg, name)
+  if not pkg and name then
+    return page.show{
+      title = name, subtitle = "Not used today",
+      cards = { { kind = "text",
+        text = "The name is matched to the apps used a minute or more today. A package name works too, such as com.google.android.youtube",
+        caption = "Tap Pick an app to see its time, or change the card's app in its settings" } },
+      buttons = { pick },
+    }
+  end
   if not pkg then
     return page.show{
       title = "App time", subtitle = "No app chosen",
@@ -299,7 +321,8 @@ local function showPage(pkg, name)
 end
 
 -- The card: the app its option names, its time today kept for the line, the app followed for the
--- hourly timer, and the widget. Returns the app's package and name, or nil when the card has none.
+-- hourly timer, and the widget. Returns the app's package and name; nil when the card has none, and
+-- nil and the name when no app by that name was used today.
 local function fillCard()
   -- The app the card follows: its own option on a further card, the plugin's on the first one.
   local wanted = (options.app or ""):gsub("^%s+", ""):gsub("%s+$", "")
@@ -307,7 +330,7 @@ local function fillCard()
   if wanted == "" then
     if widget then
       widget.show{ title = "App time", icon = "timer", value = "–", label = "Choose the app in the card's settings",
-        tap = { args = "days", page = "log", label = "Show how to set the app" } }
+        tap = { args = "app", page = "plugin", label = "Show how to set the app" } }
     end
     if logging then
       log("No app chosen", "Set it in the card's settings, under This card\nOr run plugin set app-time app YouTube",
@@ -321,14 +344,14 @@ local function fillCard()
   if not pkg then
     if widget then
       widget.show{ title = name, icon = "timer", value = "–", label = name .. " not used today",
-        tap = { args = "days", page = "log", label = "Show what to do" } }
+        tap = { args = "app", page = "plugin", label = "Show what to do" } }
     end
     if logging then
       log("No app named " .. name .. " used today",
         "The name is matched to the apps used a minute or more today\n" ..
         "A package name works too, such as com.google.android.youtube")
     end
-    return nil
+    return nil, name
   end
 
   -- Today's minutes, kept for the line, and the app followed for the hourly timer.
@@ -387,6 +410,11 @@ if paging then
   end
   if showPage(pkg, name) then return end
   if pkg then return logApp(pkg, name) end
+  if name then
+    return log("No app named " .. name .. " used today",
+      "The name is matched to the apps used a minute or more today\n" ..
+      "A package name works too, such as com.google.android.youtube")
+  end
   return log("No app chosen", "Set it in the card's settings, under This card\nOr run plugin set app-time app YouTube",
     { copy = "plugin set app-time app YouTube" })
 end
