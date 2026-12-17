@@ -3,7 +3,7 @@
 -- @icon notifications_active
 -- @desc The apps that sent the most notifications today, as rings with at least how many: a widget. Its page lists every app today and the totals of 30 days
 -- @author Kolahal
--- @version 1.8
+-- @version 1.9
 -- @widget progress 4x2
 -- @page today
 -- @every 30m
@@ -32,7 +32,8 @@
 -- that day the card says since when it counts. Today's counts by app are kept, and each day's
 -- total for 30 days, from the first day of 1.3 on.
 -- It needs notification access for Kolahal (allow read-notifications) and its own "Your
--- notifications" switch.
+-- notifications" switch. Without them the card says so, and a tap opens the page, which says
+-- what to do.
 
 -- What started this run: its timer ("every"), the widgets page ("widget"), a tap ("action"), a tap
 -- on its page ("page"), or you (nil).
@@ -137,13 +138,24 @@ local tap = { args = "today", page = "plugin", label = "Show today's counts" }
 local asked = started == nil or started == "action" or started == "page"
 local logging = started == nil or (asked and word == "today")
 
--- The plugin's "Your notifications" switch is off: the card says so, and a tap says what to do.
+-- The plugin's "Your notifications" switch is off: the card says so, and a tap opens the page,
+-- which says what to do; where no page opens, the log does. The page is old after a minute, so it
+-- looks again once you come back with access on.
 if not access then
   if widget then
     widget.show{ kind = "stat", title = "Notifications today", icon = "bell", value = "–",
-      label = "Needs notification access", tap = { args = "today", page = "log", label = "Show what to do" } }
+      label = "Needs notification access", tap = { args = "today", page = "plugin", label = "Show what to do" } }
   end
-  if logging then
+  local shown = asked and word == "today" and page.show{
+    title = "Notifications",
+    subtitle = "Needs notification access",
+    refresh = { args = "today" },
+    staleAfter = 60,
+    cards = { { kind = "text",
+      text = "Run " .. fmt.bold("allow read-notifications") .. ", and turn on \"Your notifications\" on this plugin's sheet",
+      caption = "Then pull down here to look again" } },
+  }
+  if not shown and logging then
     log("Busiest notifiers needs notification access",
       "Run allow read-notifications, and turn on \"Your notifications\" on this plugin's sheet")
   end
