@@ -3,7 +3,7 @@
 -- @icon lock_clock
 -- @desc When you unlock the phone: today hour by hour, each day's first unlock, or today's longest stretch without one: a widget. Its page shows all three, with 30 days of first unlocks and of unlocks a day
 -- @author Kolahal
--- @version 1.7
+-- @version 1.8
 -- @widget chart 2x2
 -- @page today
 -- @on unlock
@@ -51,13 +51,39 @@ local word = (args or {})[1]
 local DAYS, KEEP = 7, 30
 
 local now = os.time()
-local today = os.date("*t", now)
--- The day that was `back` days before today, as "2026-12-04". Noon keeps clear of the hour that a
--- clock change adds or removes.
-local function noon(back)
-  return os.time({ year = today.year, month = today.month, day = today.day - back, hour = 12 })
+-- The time `t` as the clock reads it: its year, month, day, hour, minute and weekday, as
+-- os.date("*t") has them. Kolahal keeps one reading of the clock for every plugin, so while
+-- another plugin reads it (an unlock starts several at once), os.date can hand back part of that
+-- one's time instead. A reading that doesn't turn back into `t` is read again; nil when none does.
+local function reading(t)
+  for _ = 1, 100 do
+    local r, check = os.date("*t", t), {}
+    for k, v in pairs(r) do check[k] = v end
+    if os.time(check) == t then return r end
+  end
 end
-local function day(back) return os.date("%Y-%m-%d", noon(back)) end
+local today = reading(now)
+-- No reading of the clock to go by: this run keeps nothing, and the next one tries again.
+if not today then return end
+
+-- The noon of the day that was `back` days before today, as os.time's fields. Noon keeps clear of
+-- the hour that a clock change adds or removes. os.time puts the fields right ("December 0" is
+-- November 30) without reading the clock, so the day is always the one asked for.
+local function dayOf(back)
+  local d = { year = today.year, month = today.month, day = today.day - back, hour = 12 }
+  os.time(d)
+  return d
+end
+local function noon(back) return os.time(dayOf(back)) end
+-- That day as "2026-12-04".
+local function day(back)
+  local d = dayOf(back)
+  return string.format("%04d-%02d-%02d", d.year, d.month, d.day)
+end
+-- That day's short name: "Mon".
+local WEEKDAYS = { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" }
+local function weekday(back) return WEEKDAYS[dayOf(back).wday] end
+local MONTHS = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" }
 local midnight = os.time({ year = today.year, month = today.month, day = today.day, hour = 0 })
 -- The next midnight. On the day of a clock change it is 23 or 25 hours after the last one.
 local tomorrow = os.time({ year = today.year, month = today.month, day = today.day + 1, hour = 0 })
@@ -82,19 +108,27 @@ end
 local startedToday = start >= midnight
 
 -- Today's unlocks, oldest first, as times in seconds: "1764830400 1764834000". A list kept for
--- another day is yesterday's, and starts again.
+-- another day is yesterday's, and starts again. A time that isn't today's is left out: a run
+-- before 1.8 could keep a list under the wrong day.
 local times = {}
 if store.get("day") == day(0) then
-  for t in (store.get("times") or ""):gmatch("%d+") do times[#times + 1] = tonumber(t) end
+  for t in (store.get("times") or ""):gmatch("%d+") do
+    t = tonumber(t)
+    if t >= midnight and t < tomorrow then times[#times + 1] = t end
+  end
 end
 -- The last unlock and the one before it, either of which may be yesterday's: the time between them.
 local last = tonumber(store.get("last"))
 local previous = tonumber(store.get("previous"))
 
 -- Each day's first unlock in minutes after midnight, kept for 30 days: "2026-12-03=408 2026-12-04=395".
+-- A day out of those 30, or minutes past the day's end, are left out, and the next unlock keeps
+-- the rest.
 local firsts = {}
+local oldest, newest = day(KEEP - 1), day(0)
 for d, m in (store.get("firsts") or ""):gmatch("(%d+%-%d+%-%d+)=(%d+)") do
-  if d >= day(KEEP - 1) and d <= day(0) then firsts[d] = tonumber(m) end
+  m = tonumber(m)
+  if d >= oldest and d <= newest and m < 24 * 60 then firsts[d] = m end
 end
 
 -- An unlock: add it to the log. It is the day's first only when the log ran through the midnight
@@ -106,7 +140,8 @@ if started == "unlock" then
   previous, last = last, now
   local kept = {}
   for back = KEEP - 1, 0, -1 do
-    if firsts[day(back)] then kept[#kept + 1] = day(back) .. "=" .. math.floor(firsts[day(back)]) end
+    local d = day(back)
+    if firsts[d] then kept[#kept + 1] = d .. "=" .. math.floor(firsts[d]) end
   end
   store.set("day", day(0))
   store.set("times", table.concat(times, " "))
@@ -125,8 +160,8 @@ local count = math.max(math.floor(device.unlocks() or 0), #times)
 local hours, busiest = {}, nil
 for h = 0, today.hour do hours[h + 1] = 0 end
 for _, t in ipairs(times) do
-  local h = os.date("*t", t).hour
-  if hours[h + 1] then hours[h + 1] = hours[h + 1] + 1 end
+  local h = (reading(t) or {}).hour
+  if h and hours[h + 1] then hours[h + 1] = hours[h + 1] + 1 end
 end
 for h, n in ipairs(hours) do
   if n > 0 and (not busiest or n > hours[busiest]) then busiest = h end
@@ -218,8 +253,8 @@ local function showFirst()
     value = first and minutesClock(first) or "–",
     label = first and "First unlock today" or "No unlock yet today",
     labels = #points > 1 and {
-      os.date("%a", noon(pointDays[1])),
-      pointDays[#pointDays] == 0 and "Today" or os.date("%a", noon(pointDays[#pointDays])),
+      weekday(pointDays[1]),
+      pointDays[#pointDays] == 0 and "Today" or weekday(pointDays[#pointDays]),
     } or nil,
     goal = #points > 1 and { value = average / 60, label = "Average " .. minutesClock(average) } or nil,
     summary = said .. ".",
@@ -343,7 +378,7 @@ local function showPage()
   end
   return page.show{
     title = "Unlock times",
-    subtitle = startedToday and ("Kept since " .. clock(start)) or ("Today, " .. os.date("%a %d %b", noon(0)):gsub(" 0", " ")),
+    subtitle = startedToday and ("Kept since " .. clock(start)) or ("Today, " .. weekday(0) .. " " .. today.day .. " " .. MONTHS[today.month]),
     refresh = { args = "today" },
     -- Each unlock changes the page: it is old after 5 minutes.
     staleAfter = 300,
