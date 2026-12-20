@@ -2,15 +2,17 @@
 // @icon dictionary
 // @desc Slang from Urban Dictionary, written by anyone and sometimes crude: urban <term>
 // @author Kolahal
-// @version 1.0
+// @version 1.1
 // @command
 // @usage <term>
 // @tags dictionary, slang, words
-// @requires 0.4.1
+// @requires 0.5.0
 //
 // Talks to: api.urbandictionary.com (Urban Dictionary's public API, no key).
 // `urban no cap`: the term, its most liked definition with an example muted under it, then its
-// votes and who wrote it. Tap a line to open the definition on Urban Dictionary.
+// votes, who wrote it and which definition it is of how many ("1 of 10"). Tap a line to open the
+// definition on Urban Dictionary. Next definition, under it, shows the next most liked one: a
+// button runs this plugin again as `urban --next 2 no cap` (from Kolahal 0.5.0).
 
 // A failure: what didn't work, in the theme's bad colour, and why under it.
 const fail = (what, why) => log(fmt.color("bad", what), why);
@@ -20,7 +22,15 @@ const clean = (s) => (s || "").replace(/\r\n?/g, "\n").replace(/\[([^\]]*)\]/g, 
 // 1204 → "1,204".
 const count = (n) => String(Math.max(0, Math.floor(Number(n) || 0))).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 
-const term = (argline || "").trim().replace(/\s+/g, " ");
+// `--next <n>` before the term: the n-th most liked definition, which Next definition asks for.
+let line = (argline || "").trim().replace(/\s+/g, " ");
+let place = 1;
+const next = /^--next (\d{1,2}) (.+)$/.exec(line);
+if (next) {
+  place = Math.max(1, Number(next[1]));
+  line = next[2];
+}
+const term = line;
 if (!term) return log(fmt.color("muted", "Usage: urban <term>"));
 if (term.length > 100) return fail("No definition", "The term is too long: at most 100 characters");
 
@@ -40,23 +50,34 @@ try {
 }
 if (!Array.isArray(list) || list.length === 0) return log(fmt.color("muted", `No Urban Dictionary entry for '${term}'`));
 
-// The most liked definition; on a tie, the one Urban Dictionary lists first.
-const top = list.reduce((best, d) => ((Number(d.thumbs_up) || 0) > (Number(best.thumbs_up) || 0) ? d : best));
-const headword = clean(top.word) || term;
-const url = top.permalink || `https://www.urbandictionary.com/define.php?term=${encodeURIComponent(term)}`;
-const definition = clean(top.definition);
-const example = clean(top.example);
+// Most liked first; on a tie, the one Urban Dictionary lists first.
+const liked = list
+  .map((d, i) => ({ d, i }))
+  .sort((a, b) => (Number(b.d.thumbs_up) || 0) - (Number(a.d.thumbs_up) || 0) || a.i - b.i)
+  .map((x) => x.d);
+if (place > liked.length) {
+  return log(fmt.color("muted", `No more definitions of '${term}'`), `Urban Dictionary gave ${liked.length}`);
+}
+const shown = liked[place - 1];
+const headword = clean(shown.word) || term;
+const url = shown.permalink || `https://www.urbandictionary.com/define.php?term=${encodeURIComponent(term)}`;
+const definition = clean(shown.definition);
+const example = clean(shown.example);
+
+// The next most liked one, while there is one: a button under the last line.
+const more = place < liked.length ? { actions: [["Next definition", `--next ${place + 1} ${term}`]] } : {};
 
 log(fmt.bold(headword), null, { url, copy: headword });
-// A small space above the definition (gap, from Kolahal 0.5.0; older ones ignore it).
-log(definition, example ? `“${example}”` : null, { url, copy: definition, gap: true });
-
-// Votes, when it has any, then who wrote it and when: "1,204 up · 98 down · by someone, 2018".
-const up = Number(top.thumbs_up) || 0;
-const down = Number(top.thumbs_down) || 0;
-const year = /^\d{4}/.test(top.written_on || "") ? top.written_on.slice(0, 4) : "";
-const author = (top.author || "").trim();
+// Votes, when it has any, then who wrote it and when, then which one it is:
+// "1,204 up · 98 down · by someone, 2018 · 2 of 10".
+const up = Number(shown.thumbs_up) || 0;
+const down = Number(shown.thumbs_down) || 0;
+const year = /^\d{4}/.test(shown.written_on || "") ? shown.written_on.slice(0, 4) : "";
+const author = (shown.author || "").trim();
 const parts = [];
 if (up > 0 || down > 0) parts.push(`${count(up)} up · ${count(down)} down`);
 if (author) parts.push(`by ${author}` + (year ? `, ${year}` : ""));
-if (parts.length > 0) log(fmt.color("muted", parts.join(" · ")), null, { url });
+if (liked.length > 1) parts.push(`${place} of ${liked.length}`);
+// A small space above the definition (gap, from Kolahal 0.5.0).
+log(definition, example ? `“${example}”` : null, { url, copy: definition, gap: true, ...(parts.length ? {} : more) });
+if (parts.length > 0) log(fmt.color("muted", parts.join(" · ")), null, { url, ...more });
