@@ -15,6 +15,23 @@ ${Array.from({ length: count }, (_, i) => `uniform float p${i + 1};\n`).join('')
 
 export const examples = [
   {
+    about: "A link button needs Kolahal 1.10.0: an older one stops at that log",
+    name: "go-link",
+    lang: "js",
+    code: `// @title Go
+// @desc A link under a line
+// @author Kolahal
+// @version 1.0
+// @command
+// @requires 1.9.0
+log("Ready", null, { actions: [{ label: "Go", args: "go", style: "link" }] });
+`,
+    kolahal: [],
+    library: [
+      "6: It has a link button, so it needs `// @requires 1.10.0` or newer",
+    ],
+  },
+  {
     about: "termux.run needs a `// @uses termux` line, and @uses termux needs Kolahal 1.9.0",
     name: "disk-free",
     lang: "js",

@@ -152,6 +152,7 @@ const SINCE = {
   unlockLimit: '0.5.28', // device.unlockLimit
   forms: '0.5.33', // form.error, and a form, a menu or a card's button in a widget or a log line's actions
   termux: '1.9.0', // @uses termux, termux.run
+  linkButtons: '1.10.0', // a line's button with style link: an older Kolahal stops at that log with "no field 'style'"
   pages: '0.5.38', // page.show, page.log, fmt's time words, a tap's page "plugin", CHART_FIELDS_PAGES, LIST_FIELDS_PAGES
 };
 // Widgets of Kolahal 0.5.17: the versus and sky kinds, a progress widget's gauge, rings and stages, and a
@@ -849,6 +850,8 @@ function libraryIssues(name, code, lang) {
   if (webOpen) needs(webOpen, 'It calls web.open', SINCE.webOpen);
   const unlockLimit = firstHit(/(?<![.\w])device\s*\.\s*unlockLimit\b/);
   if (unlockLimit) needs(unlockLimit, 'It calls device.unlockLimit', SINCE.unlockLimit);
+  const linkButton = firstHit(/(?<![.\w$])["']?style["']?\s*[:=]\s*["'`]link["'`]/);
+  if (linkButton) needs(linkButton, 'It has a link button', SINCE.linkButtons);
   const pageShow = firstHit(PAGE_SHOW);
   if (pageShow) needs(pageShow, 'It calls page.show', SINCE.pages);
   const tapPage = firstHit(TAP_PAGE);
