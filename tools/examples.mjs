@@ -15,6 +15,41 @@ ${Array.from({ length: count }, (_, i) => `uniform float p${i + 1};\n`).join('')
 
 export const examples = [
   {
+    about: "termux.run needs a `// @uses termux` line, and @uses termux needs Kolahal 1.9.0",
+    name: "disk-free",
+    lang: "js",
+    code: `// @title Disk free
+// @desc Free space, from Termux
+// @author Kolahal
+// @version 1.0
+// @requires 1.8.0
+// @uses termux
+const out = await termux.run("df -h ~");
+log(out.stdout);
+`,
+    kolahal: [],
+    library: [
+      "5: It uses termux, so it needs `// @requires 1.9.0` or newer",
+    ],
+  },
+  {
+    about: "termux.run without its @uses line",
+    name: "disk-free-2",
+    lang: "js",
+    code: `// @title Disk free
+// @desc Free space, from Termux
+// @author Kolahal
+// @version 1.0
+// @requires 1.9.0
+const out = await termux.run("df -h ~");
+log(out.stdout);
+`,
+    kolahal: [
+      "6: termux.run needs a `// @uses termux` line",
+    ],
+    library: [],
+  },
+  {
     about: 'A clean library script: nothing to say',
     name: 'world-time',
     lang: 'lua',
