@@ -2,11 +2,11 @@
 // @icon dictionary
 // @desc Slang from Urban Dictionary, written by anyone and sometimes crude: urban <term>
 // @author Kolahal
-// @version 1.1
+// @version 1.2
 // @command
 // @usage <term>
 // @tags dictionary, slang, words
-// @requires 0.5.0
+// @requires 1.10.0
 // @connects api.urbandictionary.com
 // @service Urban Dictionary
 // @terms https://urbandictionary.help/tos/
@@ -15,8 +15,8 @@
 // Talks to: api.urbandictionary.com (Urban Dictionary's public API, no key).
 // `urban no cap`: the term, its most liked definition with an example muted under it, then its
 // votes, who wrote it and which definition it is of how many ("1 of 10"). Tap a line to open the
-// definition on Urban Dictionary. Next definition, under it, shows the next most liked one: a
-// button runs this plugin again as `urban --next 2 no cap` (from Kolahal 0.5.0).
+// definition on Urban Dictionary. Next definition, a link under it, shows the next most liked one: it
+// runs this plugin again as `urban --next 2 no cap` (a link button, from Kolahal 1.10.0).
 
 // A failure: what didn't work, in the theme's bad colour, and why under it.
 const fail = (what, why) => log(fmt.color("bad", what), why);
@@ -68,8 +68,8 @@ const url = shown.permalink || `https://www.urbandictionary.com/define.php?term=
 const definition = clean(shown.definition);
 const example = clean(shown.example);
 
-// The next most liked one, while there is one: a button under the last line.
-const more = place < liked.length ? { actions: [["Next definition", `--next ${place + 1} ${term}`]] } : {};
+// The next most liked one, while there is one: a link under the last line.
+const more = place < liked.length ? { actions: [{ label: "Next definition", args: `--next ${place + 1} ${term}`, style: "link" }] } : {};
 
 log(fmt.bold(headword), null, { url, copy: headword });
 // Votes, when it has any, then who wrote it and when, then which one it is:
