@@ -5,7 +5,7 @@
 -- @title Lending
 -- @icon money
 -- @author Kolahal
--- @version 1.0
+-- @version 1.1
 -- @widget list 4x2
 -- @page list
 -- @option currency $ The sign before each amount, such as $, € or £
@@ -102,19 +102,22 @@ end
 local function asNumber(cents) return cents % 100 == 0 and cents // 100 or cents / 100 end
 
 -- Whether [w] is digits in groups of three after the first, split by [sep]: "1.250", "12.345.678".
+-- The first group doesn't start with 0: "0.500" is half of one.
 local function grouped(w, sep)
-  local rest = w:match("^%d%d?%d?(.*)$")
+  local rest = w:match("^[1-9]%d?%d?(.*)$")
   return rest ~= nil and rest ~= "" and rest:gsub("%" .. sep .. "%d%d%d", "") == ""
 end
 
 -- "500", "$500", "1,250" or "1,250.50" in cents, and the way much of Europe writes them: "12,50",
 -- "1.250" or "1.250,50". A comma before one or two last digits is a decimal comma, and then points
--- split the thousands. The currency's sign may come first. Nil when it isn't an amount above 0.
+-- split the thousands. The currency's sign, or another sign, may come first; a point, a comma or
+-- a minus sign stays: ".50" is half of one, and "-50" isn't an amount. Nil when it isn't an
+-- amount above 0.
 local function parseAmount(s)
   s = s or ""
   if sign ~= "" and s:sub(1, #sign) == sign then s = s:sub(#sign + 1) end
-  s = s:gsub("^[^%w]+", "")
-  local whole, part = s:match("^([%d.]+),(%d%d?)$")
+  s = s:gsub("^[^%w%.,%-]+", "")
+  local whole, part = s:match("^([%d.]*),(%d%d?)$")
   if whole and (not whole:find(".", 1, true) or grouped(whole, ".")) then
     s = whole:gsub("%.", "") .. "." .. part
   elseif grouped(s, ".") then
@@ -260,6 +263,15 @@ local function saveBook() return put("people", json.encode({ next = nextId, list
 local function saveEntries(p, list)
   sum(p, list)
   local ok, err = put("p" .. p.id, #list > 0 and json.encode(list) or nil)
+  if not ok then return false, err end
+  return saveBook()
+end
+
+-- Removes [p] and their entries. False and why, when the store refuses.
+local function removePerson(p)
+  local _, i = byId(p.id)
+  table.remove(people, i)
+  local ok, err = put("p" .. p.id, nil)
   if not ok then return false, err end
   return saveBook()
 end
@@ -420,7 +432,8 @@ local function mainPage(settledView)
     end
     return out
   end
-  local more = #shown > ROWS and ("And " .. (#shown - ROWS) .. " more: type lend " .. back) or nil
+  -- The log's table holds fewer rows than the page, so the rest are found by name.
+  local more = #shown > ROWS and ("And " .. (#shown - ROWS) .. " more: type lend and a name") or nil
   local function build(menus)
     local cards
     if #people == 0 then
@@ -689,7 +702,9 @@ end
 -- ---- what to do -------------------------------------------------------------------------------------------
 
 local word = (args[1] or ""):lower()
-local id = int(args[2])
+-- The words its taps and forms send (person, more, paid, edit, rm, rename, forget and add) count
+-- only in a tap's run, with the number of a person: typed, "lend person 2" looks for a name.
+local id = started ~= nil and int(args[2]) or nil
 local person = id and byId(id)
 -- Where a change leads: the page's view or the person's page it came from, or the log.
 local back = args[#args]
@@ -738,7 +753,8 @@ if (word == "more" or word == "paid") and person and values then
 end
 
 -- Edit and Delete on an entry. Neither may leave someone having paid back more than they were lent.
-if (word == "edit" and values or word == "rm") and person and int(args[3]) then
+-- Delete comes from its confirmation, or from Undo under a line in the log.
+if (word == "edit" and values or word == "rm" and (values or started == "action")) and person and int(args[3]) then
   local list = entriesOf(person)
   local at
   for i, e in ipairs(list) do
@@ -753,12 +769,19 @@ if (word == "edit" and values or word == "rm") and person and int(args[3]) then
   if word == "rm" then
     table.remove(list, at)
     if overpaid(list) then return form.error("Then " .. person.name .. " would have paid back more than you lent") end
-    local ok, err = saveEntries(person, list)
-    if not ok then return form.error(err) end
     local again = "lend " .. (e.kind == "back" and "back " or "") .. string.format("%.2f", e.cents / 100) .. " \"" .. person.name .. "\" " .. e.date
       .. (e.remark and (" " .. e.remark) or "")
-    return after(back, person, "Deleted: " .. before .. (e.kind == "lent" and " to " or " by ") .. person.name,
-      owesLine(person) .. "\nTo note it again: " .. again, { copy = again })
+    local title = "Deleted: " .. before .. (e.kind == "lent" and " to " or " by ") .. person.name
+    -- Undo in the log, of a loan to a new name: the name goes with its only entry. On the person's
+    -- page, a person with no entries stays.
+    if back == "log" and #list == 0 then
+      local ok, err = removePerson(person)
+      if not ok then return form.error(err) end
+      return after(back, nil, title, "To note it again: " .. again, { copy = again })
+    end
+    local ok, err = saveEntries(person, list)
+    if not ok then return form.error(err) end
+    return after(back, person, title, owesLine(person) .. "\nTo note it again: " .. again, { copy = again })
   end
   local cents, date, remark = fromForm()
   if not cents then return end
@@ -790,11 +813,9 @@ if word == "rename" and person and values then
   return after(back, person, "Renamed " .. was .. " to " .. name)
 end
 
-if word == "forget" and person then
-  local _, i = byId(person.id)
-  table.remove(people, i)
-  local ok, err = put("p" .. person.id, nil)
-  if ok then ok, err = saveBook() end
+-- Delete person, from its confirmation.
+if word == "forget" and person and values then
+  local ok, err = removePerson(person)
   if not ok then return form.error(err) end
   -- Their page is gone: the page shows the list in its place.
   return after(back == "settled" and "settled" or "list", nil, "Deleted " .. person.name,
