@@ -723,10 +723,10 @@ log(http.get("https://example.com").body)
 -- @connects
 log(http.get("https://example.com").body)
 `,
-    kolahal: [],
-    library: [
-      '5: @connects needs a host: such as api.example.com',
+    kolahal: [
+      '5: @connects needs a host: api.example.com, *.example.com, or * for any address',
     ],
+    library: [],
   },
   {
     about: 'Hosts written as addresses, * beside a host, an address that isn\'t https, two @service lines and a kind that is none',
@@ -744,14 +744,41 @@ log(http.get("https://example.com").body)
 -- @content news
 log(http.get("https://api.example.com/v1").body)
 `,
-    kolahal: [],
+    // Kolahal's editor names the first word that isn't a host, and each later @service, @terms or
+    // @content line.
+    kolahal: [
+      '5: @connects https://api.example.com/v1 isn\'t a host: no scheme, path or port, such as api.example.com',
+      '8: Only the first @service line counts',
+      '9: @terms needs an https address of the service\'s terms',
+      '10: @content news isn\'t a kind: ai, people, data',
+    ],
     library: [
-      '5: @connects https://api.example.com/v1 isn\'t a host: such as api.example.com, *.example.com or *\nNo https://, path or port',
-      '5: @connects example.com:8080 isn\'t a host: such as api.example.com, *.example.com or *\nNo https://, path or port',
       '5: @connects * stands alone\nIt covers every host',
-      '8: @service is there twice',
-      '9: @terms http://example.com/terms isn\'t an https address\nThe service\'s terms or privacy page, such as https://example.com/terms',
-      '10: @content news isn\'t valid: ai, people, data',
+    ],
+  },
+  {
+    about: 'A one-word host, which Kolahal takes and the library doesn\'t, an empty @service and @content, and a second @terms',
+    name: 'blank-service',
+    lang: 'lua',
+    code: `-- @title Blank service
+-- @desc Service lines with nothing after them
+-- @author Kolahal
+-- @version 1.0
+-- @connects localhost
+-- @service
+-- @terms https://example.com/terms
+-- @terms https://example.com/privacy
+-- @content
+log(http.get("http://localhost/").body)
+`,
+    kolahal: [
+      '6: @service needs the service\'s name, such as Urban Dictionary',
+      '8: Only the first @terms line counts',
+      '9: @content needs a kind: ai, people, data',
+    ],
+    library: [
+      '5: @connects localhost isn\'t a host: such as api.example.com, *.example.com or *\nNo https://, path or port',
+      '5: No @service line\nKolahal\'s notice names the service and links its terms or privacy page',
     ],
   },
   {
