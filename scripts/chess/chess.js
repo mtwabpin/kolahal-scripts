@@ -2,14 +2,14 @@
 // @icon chess_knight
 // @desc Live chess from Lichess broadcasts: the event option's game as its status line, to pin at the top of home; chess games lists the rounds, gui chess opens a page of every board
 // @author Kolahal
-// @version 2.9
+// @version 2.10
 // @command
 // @usage [now|games|board|live|<player>|round [<round id>] [<player>]]
 // @widget versus 4x1
 // @page round
 // @every 15m
 // @tags sport, chess, live
-// @requires 0.5.38
+// @requires 1.11.0
 // @option event top The broadcast it follows: top, the highest-ranked one on now, or words from its name, such as "world championship"
 // @option player any The player whose game it follows, such as Gukesh; any: the first board on
 // @option refresh 60 Seconds between updates while home shows the game (30 at the fastest)
@@ -300,11 +300,17 @@ function showGame(g, game) {
   widget.show(card(g, game));
 }
 
-// No game to follow: no status line, and its widget says when the next round starts, as one big value.
+// No game to follow: no status line, and its widget is an empty card: its icon, "No live game" and,
+// under it, when the next round starts ("Next: Round 5 · Sat 13 Dec 2:00 PM", up to 60 characters).
 function showNone(t) {
   if (!slot) status(null);
   const r = t && nextRound(t);
-  widget.show({ kind: "stat", icon: "♞", value: "–", label: r ? `${r.name}: ${when(r.startsAt)}` : "No live game", tap: TAP, staleAfter: 900 });
+  const card = { kind: "list", icon: "♞", items: [], empty: "No live game", tap: TAP, staleAfter: 900 };
+  if (r) {
+    const next = `Next: ${r.name} · ${when(r.startsAt)}`;
+    card.emptyDetail = next.length > 60 ? `${next.slice(0, 59)}…` : next;
+  }
+  widget.show(card);
 }
 
 // Fetches the followed game again: its line while it's on, its result for a while after.
