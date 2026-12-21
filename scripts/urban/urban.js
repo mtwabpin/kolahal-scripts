@@ -2,7 +2,7 @@
 // @icon dictionary
 // @desc Slang from Urban Dictionary, written by anyone and sometimes crude: urban <term>
 // @author Kolahal
-// @version 1.2
+// @version 1.3
 // @command
 // @usage <term>
 // @tags dictionary, slang, words
@@ -68,7 +68,8 @@ const url = shown.permalink || `https://www.urbandictionary.com/define.php?term=
 const definition = clean(shown.definition);
 const example = clean(shown.example);
 
-// The next most liked one, while there is one: a link under the last line.
+// The next most liked one, while there is one: a link under the last line, which then always says
+// which one this is ("2 of 10").
 const more = place < liked.length ? { actions: [{ label: "Next definition", args: `--next ${place + 1} ${term}`, style: "link" }] } : {};
 
 log(fmt.bold(headword), null, { url, copy: headword });
@@ -83,5 +84,5 @@ if (up > 0 || down > 0) parts.push(`${count(up)} up · ${count(down)} down`);
 if (author) parts.push(`by ${author}` + (year ? `, ${year}` : ""));
 if (liked.length > 1) parts.push(`${place} of ${liked.length}`);
 // A small space above the definition (gap, from Kolahal 0.5.0).
-log(definition, example ? `“${example}”` : null, { url, copy: definition, gap: true, ...(parts.length ? {} : more) });
+log(definition, example ? `“${example}”` : null, { url, copy: definition, gap: true });
 if (parts.length > 0) log(fmt.color("muted", parts.join(" · ")), null, { url, ...more });
