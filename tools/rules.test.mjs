@@ -1,4 +1,4 @@
-// Checks rules.mjs against the sample scripts and shaders of examples.mjs: `node --test tools/`.
+// Checks rules.mjs against the sample scripts and shaders of examples.mjs: `node --test tools/rules.test.mjs`.
 import { test } from 'node:test';
 import { deepStrictEqual } from 'node:assert';
 import { examples } from './examples.mjs';

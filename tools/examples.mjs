@@ -1,7 +1,7 @@
 // Sample scripts and shaders, with what rules.mjs says of each: "kolahal" as Kolahal's editor would say it
 // (and the phone mode of the website's Script check), "library" what this repository asks for besides. Each
 // message is "<line>: <words>", its hints after its first line joined by "\n". tools/rules.test.mjs checks
-// them all (`node --test tools/`). When Kolahal's editor changes its words, change them here with rules.mjs.
+// them all (`node --test tools/rules.test.mjs`). When Kolahal's editor changes its words, change them here with rules.mjs.
 // A shader with [count] parameters, p1 to p<count>, that says @requires [requires]: its header ends on line 6.
 const knobs = (count, requires) => `// @name Knobs
 // @description A tint in many parts

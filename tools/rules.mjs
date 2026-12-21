@@ -96,8 +96,9 @@ const MAX_INTERVAL = 7 * 24 * 60;
 // ---- what the library asks for ------------------------------------------------------------------------
 
 export const NAME = /^[a-z0-9_-]{1,40}$/;
-// As Kolahal 0.5.37's CommandCatalog.RESERVED_NAMES: the built-in commands and their other names. Kolahal
-// doesn't install a script of one of these names. Each version branch has the list of its Kolahal.
+// As Kolahal 1.10.0's CommandCatalog.RESERVED_NAMES: the built-in commands and their other names. Kolahal
+// doesn't install a script of one of these names. t (Termux) isn't one: it is a command only once it is
+// turned on, and until then a plugin may have the name. Each version branch has the list of its Kolahal.
 export const RESERVED = [
   '=', '?', 'activity', 'agenda', 'alarm', 'alarms', 'alias', 'allow', 'api', 'apps', 'backup', 'bluetooth', 'boot',
   'brightness', 'bt', 'cal', 'call', 'calls', 'clear', 'clock', 'cls', 'config', 'contact', 'contacts', 'crashes',
