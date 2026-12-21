@@ -399,6 +399,41 @@ if (!(args[0] === "month" && page.show({ title: "This month", cards: [card] })))
     library: [],
   },
   {
+    about: 'An empty list\'s emptyDetail in a stat plugin for an older Kolahal, which refuses the field',
+    name: 'next-match',
+    lang: 'js',
+    code: `// @title Next match
+// @desc The live match, or when the next one is
+// @author Kolahal
+// @version 1.0
+// @requires 0.5.38
+// @widget stat 2x2
+if (live) widget.show({ kind: "stat", value: "1", label: "Live" });
+else widget.show({ kind: "list", items: [], empty: "No live match", emptyDetail: "Next: IND v AUS" });
+`,
+    kolahal: [],
+    library: [
+      '5: It uses a list\'s emptyDetail, so it needs \`// @requires 1.11.0\` or newer',
+    ],
+  },
+  {
+    about: 'The same with @requires 1.11.0, and a variable called emptyDetail is no field: nothing to say',
+    name: 'next-match-new',
+    lang: 'js',
+    code: `// @title Next match
+// @desc The live match, or when the next one is
+// @author Kolahal
+// @version 1.0
+// @requires 1.11.0
+// @widget stat 2x2
+const emptyDetail = "Next: IND v AUS";
+if (live) widget.show({ kind: "stat", value: "1", label: "Live" });
+else widget.show({ kind: "list", items: [], empty: "No live match", emptyDetail });
+`,
+    kolahal: [],
+    library: [],
+  },
+  {
     about: 'A gauge\'s zones and a variable called last are no chart\'s: nothing to say for an older Kolahal',
     name: 'battery-gauge',
     lang: 'lua',

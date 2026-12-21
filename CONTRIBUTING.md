@@ -156,6 +156,9 @@ whole site, a folder for each version branch, as GitHub publishes it.
   too), and for a `chart`'s `zones`, `last`, `texts` or `empty` and a `list` row's `app`: an older
   Kolahal has none of them, and refuses the fields. The check looks for the chart's fields in a
   plugin whose `@widget` line names `chart`, and for `app` in one whose `@widget` line names `list`.
+- `@requires 1.11.0` or newer for a `list`'s `emptyDetail` (the smaller line under its `empty` words): an older
+  Kolahal refuses it. A `@widget` line names one kind, and `widget.show` may send another, so the check
+  looks for the field in any plugin that has a `@widget` line.
 - For a page, warnings where it differs from
   [How a page is laid out](https://mtwabpin.github.io/kolahal/scripting/api/#how-a-page-is-laid-out):
   a `page.show()` whose answer the code doesn't use (where it is false no page opens, and the plugin
