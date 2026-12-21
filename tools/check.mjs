@@ -17,6 +17,10 @@ import { join } from 'node:path';
 // their syntax, and writes what is published.
 import { NAME, RESERVED, checkScript, checkShader, normalizeTime, oneLine, parseInterval, value } from './rules.mjs';
 
+// The API's names in each language, as Kolahal's website keeps them (site/src/data/api-names.json in the app's
+// repository, copied here for this branch's Kolahal): a call that isn't in the API, such as http.gte, is an error.
+const API = JSON.parse(readFileSync(new URL('./api-names.json', import.meta.url), 'utf8'));
+
 const luac = ['luac5.4', 'luac'].find((cmd) => {
   try { execFileSync(cmd, ['-v'], { stdio: 'ignore' }); return true; } catch { return false; }
 });
@@ -52,7 +56,7 @@ function check(dir) {
   const code = bytes.toString('utf8');
 
   // What Kolahal's editor would say, and what the library asks for besides (rules.mjs).
-  const { kolahal, library, header } = checkScript({ name: dir, code, lang });
+  const { kolahal, library, header } = checkScript({ name: dir, code, lang, api: API[lang] });
   const all = [...kolahal, ...library].sort((a, b) => a.line - b.line);
   problems.push(...all.filter((x) => x.level === 'error').map(said));
   const warnings = all.filter((x) => x.level === 'warning').map(said);
