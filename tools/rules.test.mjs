@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import { deepStrictEqual } from 'node:assert';
 import { examples } from './examples.mjs';
-import { checkScript, checkShader, languageOf, shaderHeader } from './rules.mjs';
+import { checkScript, checkShader, languageOf, scriptHeader, shaderHeader } from './rules.mjs';
 
 const said = (issues) => issues.map((x) => `${x.line}: ${x.text}`);
 
@@ -35,4 +35,14 @@ test('a photo is optional unless the @image line ends with required, which is no
   // A uniform named so is a name, not the word.
   deepStrictEqual(image('// @image required'), { name: 'required', label: 'Required', size: 'requiredSize', required: false });
   deepStrictEqual(image(''), null);
+});
+
+test('a plugin that runs Termux commands asks for the internet, as one that runs Kolahal commands does', () => {
+  const internet = (body) => scriptHeader(`-- @title T\n-- @uses termux\n${body}\n`).internet;
+  deepStrictEqual(internet('local r = termux.run("curl -s example.com")'), true);
+  deepStrictEqual(internet('const r = await termux?.run("ls");'), true);
+  deepStrictEqual(internet('local t = termux\nt.run("ls")'), true);
+  deepStrictEqual(internet('launcher.run("weather")'), true);
+  // The word in prose is no call.
+  deepStrictEqual(internet('-- Runs in Termux, or in termux when it is installed\nlog("hi")'), false);
 });
