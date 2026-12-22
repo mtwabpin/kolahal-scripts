@@ -5,7 +5,7 @@
 -- @title Today's habits
 -- @icon checklist
 -- @author Kolahal
--- @version 1.5
+-- @version 1.6
 -- @widget list 4x2
 -- @page days
 -- @tags habit, streak, checklist
@@ -63,17 +63,28 @@ local function after(date, n)
   return os.date("%Y-%m-%d", os.time({ year = tonumber(y), month = tonumber(m), day = tonumber(d) + n, hour = 12 }))
 end
 
--- The habits, in the order they were added: { name, last, run, days, best }. `last` is the last day
+-- An id that no habit had before.
+local function newId()
+  local id = tonumber(store.get("next")) or 1
+  store.set("next", tostring(id + 1))
+  return id
+end
+local function save(list) store.set("habits", #list > 0 and json.encode(list) or nil) end
+
+-- The habits, in the order they were added: { id, name, last, run, days, best }. The id stays with a
+-- habit, so a tap on a card or a page drawn before another change still finds the right one; a habit
+-- saved up to 1.5 has none, and gets one here. `last` is the last day
 -- ticked, and `run` the days in a row up to it: that is all a streak needs. `days` are the days it
 -- was ticked in the last 60, for the page, and `best` the longest streak that has ended. A habit
 -- from 1.0 has no days: they are its run's.
 local function load()
   local ok, list = pcall(json.decode, store.get("habits") or "[]")
   if not ok or type(list) ~= "table" then return {} end
-  local kept = {}
+  local kept, given = {}, false
   for _, h in ipairs(list) do
     if type(h) == "table" and type(h.name) == "string" then
-      local habit = { name = h.name, last = h.last, run = tonumber(h.run) or 0, best = tonumber(h.best) or 0, days = {} }
+      if not h.id then h.id, given = newId(), true end
+      local habit = { id = h.id, name = h.name, last = h.last, run = tonumber(h.run) or 0, best = tonumber(h.best) or 0, days = {} }
       if type(h.days) == "table" then
         for _, d in ipairs(h.days) do
           if type(d) == "string" and d >= day(KEEP - 1) then habit.days[#habit.days + 1] = d end
@@ -87,9 +98,9 @@ local function load()
       kept[#kept + 1] = habit
     end
   end
+  if given then save(kept) end
   return kept
 end
-local function save(list) store.set("habits", #list > 0 and json.encode(list) or nil) end
 
 local function isDone(h) return h.last == today end
 
@@ -147,8 +158,8 @@ end
 local list = load()
 
 -- Its widget: a row for each habit, with its checkbox, and its streak at the end. A tap on a row
--- runs this plugin again with "done 2", or "undo 2" once it is ticked, so a tap by mistake is taken
--- back by a second one. A tap elsewhere on the card opens the page. Each widget's content is old
+-- runs this plugin again with "done @2" (its id), or "undo @2" once it is ticked, so a tap by mistake
+-- is taken back by a second one. A tap elsewhere on the card opens the page. Each widget's content is old
 -- at midnight, so the widgets page runs it for the new day as soon as it is seen.
 local function fillWidget()
   if not widget then return end
@@ -158,7 +169,7 @@ local function fillWidget()
     if done then ticked = ticked + 1 end
     rows[i] = {
       title = h.name, trailing = days(streak(h)), done = done,
-      tap = done and { args = "undo " .. i, label = "Undo" } or { args = "done " .. i, label = "Done today" },
+      tap = done and { args = "undo @" .. h.id, label = "Undo" } or { args = "done @" .. h.id, label = "Done today" },
     }
   end
   local midnight = os.time({ year = now.year, month = now.month, day = now.day + 1, hour = 0 })
@@ -194,14 +205,14 @@ local function pageOf()
     local done = isDone(h)
     if done then ticked = ticked + 1 end
     local menu = {}
-    if done then menu[#menu + 1] = { label = "Undo", args = "undo " .. i } end
-    menu[#menu + 1] = { label = "Remove", args = "rm " .. i, danger = true,
+    if done then menu[#menu + 1] = { label = "Undo", args = "undo @" .. h.id } end
+    menu[#menu + 1] = { label = "Remove", args = "rm @" .. h.id, danger = true,
       form = { title = "Remove " .. cut(h.name, 30) .. "?", button = "Remove" } }
     rows[i] = {
       title = h.name, done = done, menu = menu,
       detail = shownDays(h) .. " of the last " .. SHOWN .. " days, longest " .. days(longest(h)),
       trailing = days(streak(h)),
-      tap = done and { args = "undo " .. i, label = "Undo" } or { args = "done " .. i, label = "Done today" },
+      tap = done and { args = "undo @" .. h.id, label = "Undo" } or { args = "done @" .. h.id, label = "Done today" },
     }
     for _, d in ipairs(h.days) do if perDay[d] then perDay[d] = perDay[d] + 1 end end
   end
@@ -266,11 +277,16 @@ local function usage()
   log(fmt.color("muted", "Usage: habits [add|rm|done|undo|days]"), "habits add <name>\nhabits rm|done|undo <n>")
 end
 
--- The habit that `rest` numbers, or nil after logging that there is none (a tap logs nothing).
+-- The habit that `rest` names, and its place in the list: that place, as a person types it, or "@"
+-- and its id, as a tap sends it. Nil after logging that there is none (a tap logs nothing).
 local function numbered(rest)
+  local id = tonumber(rest:match("^@(%d+)$"))
+  for i, h in ipairs(list) do if h.id == id then return h, i end end
   local n = tonumber(rest)
   if n and list[n] then return list[n], n end
-  if started == nil then
+  if started == nil and id then
+    log("No longer in the list")
+  elseif started == nil then
     log("No habit #" .. (rest ~= "" and rest or "?"), "'habits' lists them", { copy = "habits" })
   end
   return nil
@@ -299,7 +315,7 @@ if cmd == "add" then
       return log(h.name .. " is already #" .. i)
     end
   end
-  list[#list + 1] = { name = name, run = 0, best = 0, days = {} }
+  list[#list + 1] = { id = newId(), name = name, run = 0, best = 0, days = {} }
   save(list)
   fillWidget()
   if fromPage then return again() end
