@@ -5,7 +5,7 @@
 -- @title Subscriptions
 -- @icon calendar
 -- @author Kolahal
--- @version 1.6
+-- @version 1.7
 -- @widget list 4x2
 -- @page list
 -- @option currency $ The sign before each price, such as $, € or £
@@ -78,17 +78,21 @@ local function money(amount)
 end
 
 -- Whether [w] is digits in groups of three after the first, split by [sep]: "1.250", "12.345.678".
+-- The first group doesn't start with 0: "0.500" is half of one.
 local function grouped(w, sep)
-  local rest = w:match("^%d%d?%d?(.*)$")
+  local rest = w:match("^[1-9]%d?%d?(.*)$")
   return rest ~= nil and rest ~= "" and rest:gsub("%" .. sep .. "%d%d%d", "") == ""
 end
 
 -- "10.99", "$10.99", "1,250" or "1,250.00" as a number, and the way much of Europe writes them:
 -- "10,99", "1.250" or "1.250,00". A comma before one or two last digits is a decimal comma, and
--- then points split the thousands. Nil when it isn't a price.
+-- then points split the thousands. The currency's sign, or another sign, may come first; a point, a
+-- comma or a minus sign stays: ".99" is 99 cents, and "-10" isn't a price. Nil when it isn't one.
 local function parsePrice(s)
-  s = (s or ""):gsub("^[^%d]+", "")
-  local whole, cents = s:match("^([%d.]+),(%d%d?)$")
+  s = s or ""
+  if sign ~= "" and s:sub(1, #sign) == sign then s = s:sub(#sign + 1) end
+  s = s:gsub("^[^%w%.,%-]+", "")
+  local whole, cents = s:match("^([%d.]*),(%d%d?)$")
   if whole and (not whole:find(".", 1, true) or grouped(whole, ".")) then
     s = whole:gsub("%.", "") .. "." .. cents
   elseif grouped(s, ".") then
@@ -170,16 +174,42 @@ local function renews(sub)
   return "on the " .. ordinal(sub.day) .. " of each month"
 end
 
--- The list, kept as JSON: { name, price, day, month (yearly), year (yearly, from when), yearly }.
+local function save(list) store.set("items", #list > 0 and json.encode(list) or nil) end
+
+-- An id that no subscription had before.
+local function newId()
+  local id = tonumber(store.get("next")) or 1
+  store.set("next", tostring(id + 1))
+  return id
+end
+
+-- The list, kept as JSON: { id, name, price, day, month (yearly), year (yearly, from when), yearly }.
+-- The id stays with a subscription, so Remove on a page opened before another change still finds
+-- the right one. One saved up to 1.6 has none, and gets one here.
 local function load()
   local raw = store.get("items")
   if not raw then return {} end
   local ok, list = pcall(json.decode, raw)
-  if ok and type(list) == "table" then return list end
-  return {}
+  if not ok or type(list) ~= "table" then return {} end
+  local given = false
+  for _, sub in ipairs(list) do
+    if not sub.id then sub.id, given = newId(), true end
+  end
+  if given then save(list) end
+  return list
 end
 
-local function save(list) store.set("items", #list > 0 and json.encode(list) or nil) end
+-- The place in [list] that a word names: from 1, as a person types it, or "@" and an id, as the
+-- page's rows send it. Nil when there is none.
+local function placeOf(list, word)
+  local id = word:match("^@(%d+)$")
+  if not id then
+    local n = tonumber(word)
+    return n and list[n] and n
+  end
+  for i, sub in ipairs(list) do if sub.id == tonumber(id) then return i end end
+  return nil
+end
 
 -- The list in renewal order, the soonest first; the same day by name. rm takes this order's number.
 local function sorted(list)
@@ -241,12 +271,12 @@ end
 -- open.
 local function showPage(list, at)
   local rows = {}
-  for i, sub in ipairs(list) do
+  for _, sub in ipairs(list) do
     rows[#rows + 1] = {
       title = sub.name, detail = priced(sub),
       trailing = when(at[sub]), color = daysUntil(at[sub]) <= SOON and "warn" or nil,
       menu = { {
-        label = "Remove", args = "rm " .. i, danger = true,
+        label = "Remove", args = "rm @" .. sub.id, danger = true,
         form = { title = "Remove " .. cut(sub.name, 30) .. "?", button = "Remove" },
       } },
     }
@@ -306,7 +336,7 @@ if cmd == "add" and values then
   if not y then return form.error("Not a date", "next") end
   local list = load()
   if #list >= MAX then return form.error("The list has " .. MAX .. " subscriptions already") end
-  local sub = { name = name, price = math.floor(price * 100 + 0.5) / 100, day = tonumber(d) }
+  local sub = { id = newId(), name = name, price = math.floor(price * 100 + 0.5) / 100, day = tonumber(d) }
   if values.period == "yearly" then sub.yearly, sub.month, sub.year = true, tonumber(m), tonumber(y) end
   list[#list + 1] = sub
   save(list)
@@ -332,7 +362,7 @@ if cmd == "add" then
   end
   local list = load()
   if #list >= MAX then return log("The list has " .. MAX .. " subscriptions already", "'subscriptions rm <n>' deletes one") end
-  local sub = { name = name, price = price, day = day.day, yearly = yearly or nil }
+  local sub = { id = newId(), name = name, price = price, day = day.day, yearly = yearly or nil }
   if yearly then sub.month, sub.year = day.month, day.year end
   list[#list + 1] = sub
   save(list)
@@ -346,14 +376,16 @@ if cmd == "add" then
 end
 
 if cmd == "rm" then
-  local n = tonumber(rest)
-  local list = sorted(load())
-  if not n or not list[n] then
+  local list, at = sorted(load())
+  local n = placeOf(list, rest)
+  if not n then
+    -- Removed since the page was opened: the page shows the list as it is.
+    if started == "page" then return showPage(list, at) end
+    if rest:match("^@") then return log("No longer in the list") end
     return log("No subscription #" .. (rest ~= "" and rest or "?"), "'subscriptions' lists them", { copy = "subscriptions" })
   end
   local sub = table.remove(list, n)
   save(list)
-  local at
   list, at = sorted(list)
   fillWidget(list, at)
   if started == "page" then return showPage(list, at) end
