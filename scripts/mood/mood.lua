@@ -5,7 +5,7 @@
 -- @title Daily mood
 -- @icon mood
 -- @author Kolahal
--- @version 2.5
+-- @version 2.6
 -- @widget chart 2x2
 -- @page month
 -- @tags mood, diary, chart
@@ -80,10 +80,12 @@ local function after(date, n)
 end
 
 -- The moods, kept as one digit a day from the first day with one: "2026-11-20:4020005", where 0 is a
--- day with no mood. About 365 bytes a year, so every day is kept.
+-- day with no mood. About 365 bytes a year, so every day is kept. Up to 2.5, a mood typed as "4."
+-- was kept as "4.0" in the middle of the digits: its ".0" is left out.
 local moods = {}
-local start, digits = (store.get("history") or ""):match("^(%d+%-%d+%-%d+):(%d*)$")
+local start, digits = (store.get("history") or ""):match("^(%d+%-%d+%-%d+):([%d.]*)$")
 if start then
+  digits = digits:gsub("%.0", "")
   local d = start
   for i = 1, #digits do
     local n = tonumber(digits:sub(i, i))
@@ -112,12 +114,13 @@ local function save()
   store.set("days", nil)
 end
 
--- A level from a word or a number ("good", "Good", "4"), or nil.
+-- A level from a word or a number ("good", "Good", "4", "4."), or nil. math.floor makes it an
+-- integer: 4.0 would be kept as "4.0".
 local function levelOf(w)
   w = tostring(w or ""):lower()
   for i, name in ipairs(WORDS) do if name:lower() == w then return i end end
   local n = tonumber(w)
-  if n and n >= 1 and n <= 5 and n == math.floor(n) then return n end
+  if n and n >= 1 and n <= 5 and n == math.floor(n) then return math.floor(n) end
 end
 
 -- What to do: a level to set (1 to 5), "next", "clear", "month", "set", or nothing.
