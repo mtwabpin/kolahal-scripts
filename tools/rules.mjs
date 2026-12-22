@@ -22,7 +22,7 @@
 // ---- what Kolahal reads -------------------------------------------------------------------------------
 
 // As Kolahal's ScriptMeta.USES: what `@uses` may name.
-export const USES = ['notifications', 'clipboard', 'apps', 'commands', 'dnd', 'work', 'todos', 'notes', 'reminders', 'calendar', 'feeds', 'usage', 'tty', 'effects', 'termux'];
+export const USES = ['notifications', 'clipboard', 'apps', 'commands', 'dnd', 'work', 'todos', 'notes', 'reminders', 'calendar', 'feeds', 'usage', 'tty', 'effects', 'termux', 'backup'];
 // As Kolahal's ScriptMeta.EVENTS: what `@on` may name.
 export const EVENTS = ['unlock', 'charger', 'unplug', 'wifi', 'offline', 'notification', 'boot', 'headset'];
 // As Kolahal's ScriptCheck.DIRECTIVES: every `@` line a script's header may have, in its order.
@@ -48,13 +48,14 @@ export const NEEDS = [
   ['tty', /(?<![.\w])tty\s*\.\s*screen\b/],
   ['effects', /(?<![.\w])shader\s*\.\s*play\b/],
   ['termux', /(?<![.\w])termux\s*\.\s*run\b/],
+  ['backup', /(?<![.\w])backup\s*\.\s*text\b/],
 ];
 // As Kolahal's ScriptAccess.label: what the access switches are called.
 export const ACCESS_LABELS = {
   internet: 'Internet', notifications: 'Your notifications', apps: 'Your app list', clipboard: 'Clipboard',
   commands: 'Run commands', dnd: 'Do Not Disturb', work: 'Work profile', todos: 'Your to-dos', notes: 'Your notes',
   reminders: 'Your reminders', calendar: 'Your calendar', feeds: 'Your feeds', usage: 'Your app usage',
-  tty: 'Full screen', effects: 'Effects', termux: 'Run commands in Termux',
+  tty: 'Full screen', effects: 'Effects', termux: 'Run commands in Termux', backup: 'Your full backup',
 };
 // As Kolahal's WidgetKind.forScripts, in its order, and WidgetSize.
 export const WIDGET_KINDS = ['stat', 'text', 'list', 'progress', 'chart', 'countdown', 'buttons', 'toggles', 'clock', 'agenda', 'image', 'versus', 'sky'];
@@ -171,6 +172,7 @@ const SINCE = {
   linkButtons: '1.10.0', // a line's button with style link: an older Kolahal stops at that log with "no field 'style'"
   pages: '0.5.38', // page.show, page.log, fmt's time words, a tap's page "plugin", CHART_FIELDS_PAGES, LIST_FIELDS_PAGES
   listEmptyDetail: '1.11.0', // a list's emptyDetail, LIST_FIELDS_EMPTY_DETAIL: an older Kolahal refuses the field
+  backup: '1.12.0', // @uses backup, backup.text
 };
 // Widgets of Kolahal 0.5.17: the versus and sky kinds, a progress widget's gauge, rings and stages, and a
 // stat's scene, each found in the code with its kind or field. A stat's `points` and a ring's `unit` and
@@ -819,6 +821,7 @@ function libraryIssues(name, code, lang) {
   if (giveLine && !gives.length) add(giveLine, 'shader.give needs a @gives line');
   if (uses.includes('tty')) needs(lineOf(code, 'uses'), 'It uses tty', SINCE.tty);
   if (uses.includes('termux')) needs(lineOf(code, 'uses'), 'It uses termux', SINCE.termux);
+  if (uses.includes('backup')) needs(lineOf(code, 'uses'), 'It uses backup', SINCE.backup);
   if (uses.includes('effects') || has(code, 'gives')) {
     needs(lineOf(code, uses.includes('effects') ? 'uses' : 'gives'), 'It uses effects or @gives', SINCE.screen);
   }

@@ -32,6 +32,41 @@ log("Ready", null, { actions: [{ label: "Go", args: "go", style: "link" }] });
     ],
   },
   {
+    about: "backup.text needs a `-- @uses backup` line, and @uses backup needs Kolahal 1.12.0",
+    name: "backup-size",
+    lang: "lua",
+    code: `-- @title Backup size
+-- @desc How large your full backup is
+-- @author Kolahal
+-- @version 1.0
+-- @requires 1.11.0
+-- @uses backup
+local text = backup.text()
+log("Backup", #text .. " bytes")
+`,
+    kolahal: [],
+    library: [
+      "5: It uses backup, so it needs `-- @requires 1.12.0` or newer",
+    ],
+  },
+  {
+    about: "backup.text without its @uses line",
+    name: "backup-size-2",
+    lang: "lua",
+    code: `-- @title Backup size
+-- @desc How large your full backup is
+-- @author Kolahal
+-- @version 1.0
+-- @requires 1.12.0
+local text = backup.text()
+log("Backup", #text .. " bytes")
+`,
+    kolahal: [
+      "6: backup.text needs a `-- @uses backup` line",
+    ],
+    library: [],
+  },
+  {
     about: "termux.run needs a `// @uses termux` line, and @uses termux needs Kolahal 1.9.0",
     name: "disk-free",
     lang: "js",
