@@ -1,28 +1,35 @@
 -- webdav-backup.lua — your full backup, sent to a WebDAV folder once a day.
 -- @command
--- @desc Sends your full backup to a WebDAV folder (Nextcloud, ownCloud, many NAS boxes) once a day, or now with webdav-backup. It has your notes, to-dos, reminders, the log, settings and other plugins' data
+-- @desc Sends your full backup to a WebDAV folder (Nextcloud, ownCloud, many NAS boxes) once a day, or now with webdav-backup. It has your notes, to-dos, reminders, the log, settings, and other plugins' data and databases
 -- @usage [replace]
 -- @title WebDAV backup
 -- @icon cloud_upload
 -- @author Kolahal
--- @version 1.1
--- @requires 1.12.0
+-- @version 1.2
+-- @requires 1.13.0
 -- @every 1d
 -- @notify
 -- @uses backup
 -- @option url "" The WebDAV folder's https address, such as https://cloud.example.com/remote.php/dav/files/you/Backups/
 -- @option user "" Your user name on the server
--- @option file kolahal-backup.json The backup's file name in that folder
+-- @option file kolahal-backup.zip The backup's file name in that folder
 -- @secret WEBDAV_PASSWORD * An app password for your user, made on the server (Nextcloud: Settings → Security)
 -- @tags backup, webdav, nextcloud
 --
 -- Sends the same file as Settings → Backup → Export everything to a WebDAV folder: Nextcloud's,
 -- ownCloud's, or one on a NAS box that offers WebDAV. The backup has your notes, to-dos, reminders,
--- the log (without notifications and calls), and what other plugins keep: send it only to a server
--- you trust. Talks to: the server at its url option only, over https.
+-- the log (without notifications and calls), and what other plugins keep, their databases too: send
+-- it only to a server you trust. Talks to: the server at its url option only, over https.
 --
 -- It writes one file, replaced each time. Nextcloud and ownCloud keep the older versions of a file
 -- themselves (the file's Versions tab).
+--
+-- To restore it: download the file, then Settings → Backup → Import a backup. The file is a zip,
+-- which Kolahal 1.12 and older can't import.
+--
+-- Version 1.1 and older sent a .json file. The first run of this version sends the zip beside it and
+-- leaves the old file on the server: delete it when you no longer need it. If you set a file name of
+-- your own that ends in .json, set one that ends in .zip.
 --
 -- It replaces only the file it sent from this phone. When the server has another one under that
 -- name, such as the backup of the phone you had before, it sends nothing and says so. On a new
@@ -42,11 +49,12 @@
 --   webdav-backup replace   the same, over a file this phone didn't send
 --
 -- A run by its timer says in a notification when the backup couldn't be made or sent; a run you start
--- says it in the log.
+-- says it in the log. A plugin's database that can't be read isn't in the backup: the log says so each
+-- time, and a notification once.
 
 local PASSWORD = "WEBDAV_PASSWORD"
 local SET_URL = "plugin set webdav-backup url https://cloud.example.com/remote.php/dav/files/you/Backups/"
-local SET_FILE = "plugin set webdav-backup file my-phone.json"
+local SET_FILE = "plugin set webdav-backup file my-phone.zip"
 
 -- Started by its timer (event.name "every"), or by you (nil).
 local byTimer = event ~= nil and event.name == "every"
@@ -56,6 +64,19 @@ local byTimer = event ~= nil and event.name == "every"
 local function fail(what, hints, copy)
   log(fmt.color("bad", what), table.concat(hints, "\n"), copy and { copy = copy } or nil)
   if byTimer then notify("Backup not sent", what .. "\n" .. table.concat(hints, "\n")) end
+end
+
+-- Tells of databases that the backup had to leave out: [lines] has a line for each name in [names]. The
+-- log has the lines too. A run by its timer also notifies, once for each until it can be read again.
+local function tellLeft(names, lines)
+  local told, keep, new = "\n" .. (store.get("left") or "") .. "\n", {}, {}
+  for i, plugin in ipairs(names) do
+    local before = told:find("\n" .. plugin .. "\n", 1, true)
+    if byTimer and not before then new[#new + 1] = lines[i] end
+    if byTimer or before then keep[#keep + 1] = plugin end
+  end
+  store.set("left", table.concat(keep, "\n"))
+  if #new > 0 then notify(#new == 1 and "A database couldn't be read" or "Databases couldn't be read", table.concat(new, "\n")) end
 end
 
 -- [n] bytes as people read them: 820 B, 34 KB, 1.4 MB.
@@ -94,6 +115,11 @@ if file == "" then
 end
 if file:find("/", 1, true) then
   return fail("The file name can't have a /", { "Put folders in the url option" })
+end
+-- A name set for version 1.1 or older, which sent JSON.
+if file:lower():find("%.json$") then
+  local set = "plugin set webdav-backup file " .. file:sub(1, -6) .. ".zip"
+  return fail("The backup is a zip now, so its name can't end in .json", { "To change it: " .. set }, set)
 end
 
 local user = (options.user or ""):gsub("^%s+", ""):gsub("%s+$", "")
@@ -151,6 +177,8 @@ local function refused(r)
     hint = "Check the user option and the app password in WEBDAV_PASSWORD"
   elseif status == 404 or status == 409 then
     hint = "The folder must exist: make it on the server first"
+  elseif status == 413 then
+    hint = "The backup is too large for the server: raise the server's upload limit"
   elseif status < 300 or status == 405 or status == 501 then
     -- A web page, or a server that doesn't know WebDAV's requests.
     hint = "Check the url option: it must be the folder's WebDAV address"
@@ -192,16 +220,19 @@ end
 
 -- Made fresh now. It fails when the backup is too big, or without the Your full backup switch.
 -- The error ends the run, so that a run you start offers to allow the switch.
-local made, text = pcall(backup.text)
-if not made then
+local ready, made = pcall(backup.zip)
+if not ready then
   -- Without the place in this file that an error may start with.
-  if byTimer then notify("Backup not made", (tostring(text):gsub("^[%w_-]+:%d+: ", ""))) end
-  error(text, 0)
+  if byTimer then notify("Backup not made", (tostring(made):gsub("^[%w_-]+:%d+: ", ""))) end
+  error(made, 0)
 end
 
-store.set("sent", target .. " " .. there .. " " .. #text)
--- A large backup takes a while on a slow line: wait up to a minute for the server.
-local r = request{ method = "PUT", body = text, contentType = "application/json", timeout = 60 }
+-- Its size in bytes as text, as the server says it: never with a ".0".
+local bytes = string.format("%d", made.size)
+store.set("sent", target .. " " .. there .. " " .. bytes)
+-- The file goes out as it is read, so a large one doesn't fill the memory. It takes a while on a slow
+-- line: wait up to a minute for the server.
+local r = request{ method = "PUT", file = made.file, contentType = "application/zip", timeout = 60 }
 if not r then return end
 if not r.ok then return refused(r) end
 
@@ -210,11 +241,21 @@ if not r.ok then return refused(r) end
 if r.status ~= 201 and r.status ~= 204 then
   local now = sizeThere()
   if not now then return end
-  if now ~= tostring(#text) then
+  if now ~= bytes then
     return fail("The server didn't store the backup", {
       "Check the url option: it must be the folder's WebDAV address",
     })
   end
 end
 
-log(fmt.color("good", "Backup sent") .. ", " .. size(#text) .. " at " .. os.date("%H:%M"), host .. ": " .. file)
+local lines = {}
+for i, plugin in ipairs(made.left) do
+  lines[i] = plugin .. "'s database couldn't be read: it isn't in the backup"
+end
+local details = { host .. ": " .. file, table.unpack(lines) }
+-- The first zip after version 1.1 or older: its .json file is still there.
+if keptUrl and keptUrl:lower():find("%.json$") then
+  details[#details + 1] = "The older .json backup is still on the server: delete it when you no longer need it"
+end
+log(fmt.color("good", "Backup sent") .. ", " .. size(made.size) .. " at " .. os.date("%H:%M"), table.concat(details, "\n"))
+tellLeft(made.left, lines)

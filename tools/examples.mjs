@@ -219,6 +219,140 @@ log(r.body)
     library: [],
   },
   {
+    about: "db needs no `@uses` line, and neither do db.export(true), files.zip(true) and http.base64 of a run's file",
+    name: "rides",
+    lang: "lua",
+    code: `-- @title Rides
+-- @desc Keeps your rides in a database
+-- @author Kolahal
+-- @version 1.0
+-- @command
+-- @requires 1.13.0
+db.exec("CREATE TABLE IF NOT EXISTS rides (day TEXT, km REAL)")
+db.transaction(function() db.batch("INSERT INTO rides VALUES (?, ?)", { { "2026-12-21", 12 } }) end)
+log(#db.query("SELECT day FROM rides"), db.size() .. " bytes")
+local copy = db.export(true)
+local zip = files.zip(true, { copy, { name = "notes/today.txt", text = "a, b" }, { name = "rides.db", file = copy } })
+http.request{ url = "https://example.com/up", method = "POST", body = { content = http.base64(zip) } }
+`,
+    kolahal: [],
+    library: [],
+  },
+  {
+    about: "A named db.export, files.zip and http.base64 each need a `-- @uses files` line",
+    name: "rides-2",
+    lang: "lua",
+    code: `-- @title Rides
+-- @desc Keeps your rides in a database
+-- @author Kolahal
+-- @version 1.0
+-- @command
+-- @requires 1.13.0
+db.export("rides.db")
+files.zip("rides.zip", { db.export(true) })
+http.request{ url = "https://example.com/up", method = "POST", body = { content = http.base64("rides.zip") } }
+`,
+    kolahal: [
+      "7: db.export with a name needs a `-- @uses files` line",
+      "8: files.zip with a name needs a `-- @uses files` line",
+      "9: http.base64 with a name needs a `-- @uses files` line",
+    ],
+    library: [],
+  },
+  {
+    about: "A file of the folder in a zip needs a `// @uses files` line, whatever the zip's save",
+    name: "rides-3",
+    lang: "js",
+    code: `// @title Rides
+// @desc Keeps your rides in a database
+// @author Kolahal
+// @version 1.0
+// @command
+// @requires 1.13.0
+const a = files.zip(true, ["rides.txt"]);
+const b = files.zip(true, [{ name: "a.txt", file: "rides.txt" }]);
+const c = files.zip(true, [{ name: "a.txt", text: "rides" }]);
+`,
+    kolahal: [
+      "7: files.zip with a file's name needs a `// @uses files` line",
+      "8: files.zip with a file's name needs a `// @uses files` line",
+    ],
+    library: [],
+  },
+  {
+    about: "With @uses files, names are fine",
+    name: "rides-4",
+    lang: "js",
+    code: `// @title Rides
+// @desc Keeps your rides in a database
+// @author Kolahal
+// @version 1.0
+// @command
+// @requires 1.13.0
+// @uses files
+files.zip("rides.zip", ["rides.txt", { name: "rides.db", file: db.export(true) }]);
+`,
+    kolahal: [],
+    library: [],
+  },
+  {
+    about: "db, files.zip and http.base64 need Kolahal 1.13.0",
+    name: "rides-5",
+    lang: "js",
+    code: `// @title Rides
+// @desc Keeps your rides in a database
+// @author Kolahal
+// @version 1.0
+// @command
+// @requires 1.12.0
+const rows = db.query("SELECT day FROM rides");
+const zip = files.zip(true, [{ name: "rides.json", text: JSON.stringify(rows) }]);
+await http.request({ url: "https://example.com/up", method: "POST", body: { content: http.base64(zip) } });
+`,
+    kolahal: [],
+    library: [
+      "6: It calls db.query, so it needs `// @requires 1.13.0` or newer",
+      "6: It calls files.zip, so it needs `// @requires 1.13.0` or newer",
+      "6: It calls http.base64, so it needs `// @requires 1.13.0` or newer",
+    ],
+  },
+  {
+    about: "backup.zip and backup.files need a `-- @uses backup` line",
+    name: "rides-6",
+    lang: "lua",
+    code: `-- @title Rides
+-- @desc Keeps your rides in a database
+-- @author Kolahal
+-- @version 1.0
+-- @command
+-- @requires 1.13.0
+local zip = backup.zip()
+http.request{ url = "https://example.com/up", method = "PUT", file = zip.file }
+`,
+    kolahal: [
+      "7: backup.zip needs a `-- @uses backup` line",
+    ],
+    library: [],
+  },
+  {
+    about: "backup.files needs Kolahal 1.13.0, where backup.text needs only 1.12.0",
+    name: "rides-7",
+    lang: "lua",
+    code: `-- @title Rides
+-- @desc Keeps your rides in a database
+-- @author Kolahal
+-- @version 1.0
+-- @command
+-- @requires 1.12.0
+-- @uses backup
+for _, part in ipairs(backup.files().files) do log(part.name, part.size) end
+`,
+    kolahal: [],
+    library: [
+      "6: It calls backup.files, so it needs `-- @requires 1.13.0` or newer",
+    ],
+  },
+  {
     about: "termux.run needs a `// @uses termux` line, and @uses termux needs Kolahal 1.9.0",
     name: "disk-free",
     lang: "js",

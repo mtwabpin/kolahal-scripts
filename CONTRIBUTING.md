@@ -112,8 +112,8 @@ whole site, a folder for each version branch, as GitHub publishes it.
   `clipboard.get()` and `.set()`, `notifications` for `notifications.recent()` and
   `@on notification`, `commands` for `launcher.run()`, `dnd` for `device.dnd()` and `.setDnd()`,
   `work` for `device.work()` and `.setWork()`, `usage` for `usage.*`, `tty` for `tty.screen()`,
-  `effects` for `shader.play()`, `termux` for `termux.run()`, `backup` for `backup.text()`, `schedule` for `schedule.*`,
-  `files` for `files.*` and `wallpaper` for `wallpaper.set()`, as
+  `effects` for `shader.play()`, `termux` for `termux.run()`, `backup` for `backup.text()`, `.zip()` and `.files()`,
+  `schedule` for `schedule.*`, `files` for `files.*` (but `files.zip()`, see below) and `wallpaper` for `wallpaper.set()`, as
   [What a plugin may use](https://mtwabpin.github.io/kolahal/scripting/overview/#what-a-plugin-may-use) lists them.
 - Known `@on` events, and `@every` / `@at` values Kolahal understands. `@on notification` may name
   apps by package, as in `@on notification com.example.chat`, and then needs `@requires 0.5.18` or newer.
@@ -152,9 +152,12 @@ whole site, a folder for each version branch, as GitHub publishes it.
 - `@requires 1.12.0` or newer for an `http.request` with `auth`: an older Kolahal sends the request
   without it.
 - `@uses files` too for an `http.request` whose `save` or `file` is a name, and for a `wallpaper.set()` with a
-  name: those are in the plugin's folder. `save = true` and an answer's own `file` don't need it. The check
-  finds a name written in the call, not one in a variable.
+  name: those are in the plugin's folder. So are the names given to `files.zip()`, `db.export()` and `http.base64()`,
+  and a zip's entries that are names. `save = true`, `files.zip(true, …)`, `db.export(true)` and an answer's own
+  `file` don't need it. The check finds a name written in the call, not one in a variable.
 - `@requires 1.13.0` or newer for an `http.request` with `save` or `file`: an older Kolahal leaves them out.
+- `@requires 1.13.0` or newer for a plugin that calls `db.*`, `backup.zip()`, `backup.files()`, `files.zip()` or
+  `http.base64()`. `db` needs no `@uses` line: the database is the plugin's own, as its `store` is.
 - `@requires 1.9.0` or newer for `@uses termux`, `@requires 1.12.0` for `@uses backup` and `@uses schedule`,
   and `@requires 1.13.0` for `@uses files` and `@uses wallpaper`.
 - `@requires 0.5.23` or newer for a `versus` side's `clock` or `lines`. The check looks for each in a

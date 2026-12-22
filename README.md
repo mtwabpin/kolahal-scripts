@@ -44,13 +44,15 @@ off, then or later.
 - `your-day` shows your next events, the next reminder, your to-dos and unread headlines one at a time on a
   widget: a tap turns to the next, and a to-do's button marks it as done (Kolahal 1.12.0). It is kept here
   only, like the widgets above.
-- `webdav-backup` sends your full backup, the file of Settings → Backup → Export everything, to a
+- `webdav-backup` sends your full backup, the zip of Settings → Backup → Export everything, to a
   WebDAV folder once a day, such as Nextcloud's, ownCloud's or one on a NAS box; `webdav-backup`
-  sends it now (Kolahal 1.12.0). The backup has your notes, to-dos, reminders, the log (without
-  notifications and calls), settings and other plugins' data. It doesn't replace a file that this phone
+  sends it now (Kolahal 1.13.0). The backup has your notes, to-dos, reminders, the log (without
+  notifications and calls), settings, and other plugins' data and databases. It doesn't replace a file that this phone
   didn't send, unless you run `webdav-backup replace`. It is kept here only, like the widgets above.
-- `github-backup` keeps the same backup in a private GitHub repository once a day, each one a commit;
-  `github-backup` sends it now (Kolahal 1.12.0). It refuses a repository that isn't private, and needs a
+- `github-backup` keeps the same backup in a private GitHub repository once a day, each one a commit
+  with the backup's files in one folder; `github-backup` sends it now (Kolahal 1.13.0). To restore it, Settings →
+  Backup → Import a backup takes the file that GitHub's Code → Download ZIP gives. It doesn't replace a backup that this
+  phone didn't send, unless you run `github-backup replace`. It refuses a repository that isn't private, and needs a
   fine-grained token with Contents read and write on that repository only. Kept here only too.
 - `wallhaven` sets a wallpaper from [Wallhaven](https://wallhaven.cc) once a day, from its top list or at
   random, for the words you choose; `wallhaven` sets a new one now (Kolahal 1.13.0). It takes only

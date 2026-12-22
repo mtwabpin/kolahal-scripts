@@ -62,10 +62,10 @@ local function why(e)
   return (tostring(e):gsub("^[%w_-]+:%d+: ", ""):match("^[^\n]*"))
 end
 
--- [n] bytes as people read them: 34 KB, 1.4 MB.
+-- [n] bytes as people read them: 34 KB, 1.4 MB. The space keeps the number and its unit on one line.
 local function size(n)
-  if n < 1000 * 1000 then return string.format("%d KB", math.floor(n / 1000 + 0.5)) end
-  return string.format("%.1f MB", n / (1000 * 1000))
+  if n < 1000 * 1000 then return string.format("%d\u{A0}KB", math.floor(n / 1000 + 0.5)) end
+  return string.format("%.1f\u{A0}MB", n / (1000 * 1000))
 end
 
 -- A part of an address: letters, digits and - . _ ~ as they are, the rest %XX.
