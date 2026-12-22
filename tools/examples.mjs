@@ -15,6 +15,58 @@ ${Array.from({ length: count }, (_, i) => `uniform float p${i + 1};\n`).join('')
 
 export const examples = [
   {
+    about: "The add calls need a `-- @uses add` line of their own: `@uses todos` only reads",
+    name: "keep",
+    lang: "lua",
+    code: `-- @title Keep
+-- @desc Keeps what you type as a todo
+-- @author Kolahal
+-- @version 1.0
+-- @command
+-- @uses todos
+-- @requires 1.14.0
+todos.add(argline, { due = os.time() + 3600 })
+`,
+    kolahal: ["8: todos.add needs a `-- @uses add` line"],
+    library: [],
+  },
+  {
+    about: "@uses add, @share and a notification's buttons need Kolahal 1.14.0",
+    name: "keep-2",
+    lang: "js",
+    code: `// @title Keep
+// @desc Keeps a link you share as a todo
+// @author Kolahal
+// @version 1.0
+// @share link
+// @uses add
+// @requires 1.13.0
+const id = todos.add(event.title || event.url);
+notify("Kept", event.url, { actions: [{ label: "Undo", args: "undo " + id }] });
+`,
+    kolahal: [],
+    library: [
+      "7: It uses add, so it needs `// @requires 1.14.0` or newer",
+      "7: It has an @share line, so it needs `// @requires 1.14.0` or newer",
+      "7: Its notification has buttons, so it needs `// @requires 1.14.0` or newer",
+    ],
+  },
+  {
+    about: "An @share line names text, link or image",
+    name: "keep-3",
+    lang: "lua",
+    code: `-- @title Keep
+-- @desc Keeps what you share
+-- @author Kolahal
+-- @version 1.0
+-- @share link, video
+-- @requires 1.14.0
+store.set("last", event.url)
+`,
+    kolahal: ["5: @share video isn't valid: text, link, image"],
+    library: [],
+  },
+  {
     about: "A link button needs Kolahal 1.10.0: an older one stops at that log",
     name: "go-link",
     lang: "js",
