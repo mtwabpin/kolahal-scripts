@@ -144,6 +144,10 @@ whole site, a folder for each version branch, as GitHub publishes it.
   stat's.
 - `@requires 0.5.23` or newer for an `http.request` with a `timeout`: an older Kolahal stops a request
   after 30 seconds all the same. Kolahal's editor says this one too.
+- `@requires 1.12.0` or newer for a `tiles`, `columns`, `table`, `code`, `terminal`, `choice`, `counter`,
+  `share`, `trip` or `deck` widget, a `countdown`'s `since`, and a table's `mark` or `strong`. A `table` on a
+  plugin's page without them needs only 0.5.38. The check finds a `choice` card only on the `@widget`
+  line, as a form's field has the same name.
 - `@requires 1.12.0` or newer for an `http.request` with `auth`: an older Kolahal sends the request
   without it.
 - `@requires 1.9.0` or newer for `@uses termux`, and `@requires 1.12.0` for `@uses backup`.

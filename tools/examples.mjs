@@ -137,7 +137,7 @@ widget.show{ title = "Tokyo" }
     library: [],
   },
   {
-    about: 'A table named on the @widget line: a table is a card of a page alone',
+    about: 'A table on the @widget line, a kind of Kolahal 1.12.0, with an older @requires',
     name: 'standings',
     lang: 'lua',
     code: `-- @title Standings
@@ -149,8 +149,121 @@ widget.show{ title = "Tokyo" }
 log("Standings")
 `,
     kolahal: [
-      '6: @widget table is for a plugin\'s page: show it with page.show',
     ],
+    library: [
+      '5: It uses a table widget, so it needs `-- @requires 1.12.0` or newer',
+    ],
+  },
+  {
+    about: 'A counter with its fields and the Kolahal it needs: nothing to say',
+    name: 'glasses',
+    lang: 'lua',
+    code: `-- @title Glasses
+-- @desc Glasses of water today
+-- @author Kolahal
+-- @version 1.0
+-- @requires 1.12.0
+-- @widget counter 2x2
+widget.show{ value = 5, goal = 8, step = 1, min = 0, footer = "Since midnight", tap = { args = "set" } }
+`,
+    kolahal: [],
+    library: [],
+  },
+  {
+    about: 'A choice at a size it isn\'t made for, and a trip and tiles the code names, without a new enough @requires',
+    name: 'heating',
+    lang: 'js',
+    code: `// @title Heating
+// @desc The heating's mode
+// @author Kolahal
+// @version 1.0
+// @requires 1.11.0
+// @widget choice 4x4
+const card = away ? { kind: "trip" } : { kind: "tiles" };
+widget.show(card);
+`,
+    kolahal: [],
+    library: [
+      '5: It uses a choice widget, a trip widget, a tiles widget, so it needs `// @requires 1.12.0` or newer',
+      '6: @widget choice 4x4: choice is made for 2x1, 2x2, 4x1\nKolahal draws it at 4x4 all the same',
+    ],
+  },
+  {
+    about: 'A deck with a button on a card: nothing to say',
+    name: 'my-day',
+    lang: 'lua',
+    code: `-- @title My day
+-- @desc The day's things, one at a time
+-- @author Kolahal
+-- @version 1.0
+-- @requires 1.12.0
+-- @widget deck 4x1
+widget.show{ items = {
+  { title = "Lunch", text = "13:00", icon = "calendar" },
+  { title = "a chave", back = "the key", button = { icon = "check", tap = { args = "known", label = "I know it" } } },
+} }
+`,
+    kolahal: [],
+    library: [],
+  },
+  {
+    about: 'A page\'s tables: a variable called mark is none of their fields, a table\'s own strong is',
+    name: 'week-table',
+    lang: 'lua',
+    code: `-- @command
+-- @title Week
+-- @desc The week as a chart and two tables
+-- @author Kolahal
+-- @version 1.0
+-- @requires 0.5.38
+-- @page
+local mark
+mark = 2
+local p = { title = "Week", cards = {
+  { kind = "table", rows = { { "Mon", 5 } } },
+  { kind = "table", rows = { { "}", 7 } }, strong = 2 },
+} }
+if not page.show(p) then page.log(p) end
+`,
+    kolahal: [],
+    library: [
+      '6: It uses a table\'s strong, so it needs `-- @requires 1.12.0` or newer',
+    ],
+  },
+  {
+    about: 'A countdown that counts up, without a new enough @requires',
+    name: 'no-sugar',
+    lang: 'lua',
+    code: `-- @title No sugar
+-- @desc The days without sugar
+-- @author Kolahal
+-- @version 1.0
+-- @requires 0.5.8
+-- @widget countdown 2x1
+widget.show{ since = 1766361600, label = "Without sugar" }
+`,
+    kolahal: [],
+    library: [
+      '5: It uses a countdown\'s since, so it needs `-- @requires 1.12.0` or newer',
+    ],
+  },
+  {
+    about: 'A form\'s field of kind choice, and a page\'s table without mark or strong: neither needs 1.12.0',
+    name: 'runs-table',
+    lang: 'lua',
+    code: `-- @command
+-- @title Runs
+-- @desc The runs of the week as a table
+-- @author Kolahal
+-- @version 1.0
+-- @requires 0.5.38
+-- @page
+local field = { name = "shoe", kind = "choice", choices = { "Road", "Trail" } }
+local add = { label = "Add", args = "add", form = { fields = { field } } }
+local p = { title = "Runs", cards = { { kind = "table", rows = { { "Mon", 5 } } } }, buttons = { add } }
+if not page.show(p) then page.log(p) end
+`,
+    kolahal: [],
     library: [],
   },
   {
