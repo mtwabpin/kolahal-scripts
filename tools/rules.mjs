@@ -863,7 +863,9 @@ function libraryIssues(name, code, lang) {
   for (const { line, words: [secret = '', hosts = '', ...desc] } of secrets) {
     if (!SECRET_NAME.test(secret)) add(line, `@secret ${secret} isn't a name: letters, digits and _, up to 40, such as OWM_KEY`);
     const sites = hosts.toLowerCase().split(',').filter(Boolean);
-    if (!sites.length || sites.some((h) => !HOST.test(h))) add(line, `@secret ${secret} needs the site it is sent to\nSuch as api.example.com`);
+    // `*` alone: any site, for a key to a server that you name in an option, such as your own WebDAV folder.
+    const anySite = sites.length === 1 && sites[0] === '*';
+    if (!anySite && (!sites.length || sites.some((h) => !HOST.test(h)))) add(line, `@secret ${secret} needs the site it is sent to\nSuch as api.example.com, or * alone for any site`);
     if (!desc.length) add(line, `@secret ${secret} needs a few words after the site\nWhat it is and where to get one`);
   }
   const declared = secrets.map(({ words }) => words[0]);
