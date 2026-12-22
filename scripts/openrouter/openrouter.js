@@ -1,7 +1,7 @@
 // @title OpenRouter
 // @desc Ask any of OpenRouter's models a question with your own OpenRouter API key: openrouter <question>
 // @author Kolahal
-// @version 1.1
+// @version 1.2
 // @command
 // @usage <question>
 // @secret OPENROUTER_API_KEY openrouter.ai An OpenRouter API key: openrouter.ai → Keys
@@ -20,9 +20,9 @@
 //   openrouter why is the sky blue     one question, one answer; nothing of it is kept
 //
 // One key and one balance for models of many companies. Set the key once:
-// `script secret openrouter OPENROUTER_API_KEY`, or Scripts → openrouter → Secrets. It is kept
-// encrypted, and Kolahal puts it in the request to openrouter.ai only: the script never sees it.
-// A model: `script set openrouter model google/gemini-3.5-flash-lite`.
+// `plugin secret openrouter OPENROUTER_API_KEY`, or Plugins → openrouter → Secrets. It is kept
+// encrypted, and Kolahal puts it in the request to openrouter.ai only: the plugin never sees it.
+// A model: `plugin set openrouter model google/gemini-3.5-flash-lite`.
 //
 // claude, gpt, gemini and ollama ask models the same way, each with its company's own key.
 
