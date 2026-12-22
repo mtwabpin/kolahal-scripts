@@ -2,7 +2,7 @@
 -- @icon feed
 -- @desc New items from several feeds in one run, each line named after its feed
 -- @author Kolahal
--- @version 1.6
+-- @version 1.7
 -- @requires 0.4.7
 -- @every 1h
 -- @notify
@@ -14,8 +14,8 @@
 -- Talks to: the feeds in its feeds option (Lobsters, LWN and Ars Technica to start with).
 --
 -- Kolahal has a feed reader built in (`feed add <url>`, or the Feeds screen), with read and unread
--- items and OPML. This script is for doing your own thing with feeds: set its feeds in the script's
--- sheet (Options) or with `script set rss-digest feeds <addresses>`, or edit it to filter the
+-- items and OPML. This plugin is for doing your own thing with feeds: set its feeds in the plugin's
+-- sheet (Options) or with `plugin set rss-digest feeds <addresses>`, or edit it to filter the
 -- items and mix them with other data. Each run logs only items it hasn't seen, at most per_feed per
 -- feed, and pins "Feeds: N new" in the header.
 
