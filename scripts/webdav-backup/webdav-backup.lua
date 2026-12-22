@@ -127,15 +127,32 @@ local function request(o)
   fail("Couldn't reach " .. host, { tostring(r) })
 end
 
--- Says why the server didn't do as asked, from the status it answered with.
-local function refused(status)
+-- Says that the server answered with another address: a redirect, which Kolahal doesn't follow with
+-- an upload. When the address ends in the file's name, the rest is the folder's new address.
+local function moved(status, address)
+  -- Without what may follow the path, such as a sign-in page's long query.
+  address = (address or ""):gsub("[?#].*$", "")
+  local at = address:match("^(https://.+/)[^/]+$")
+  if at and address:sub(#at + 1) == encoded(file) then
+    local set = "plugin set webdav-backup url " .. at
+    return fail("The folder has another address", { "The server names " .. at, "To use it: " .. set }, set)
+  end
+  local hints = { "Check the url option: it must be the folder's WebDAV address" }
+  if address ~= "" then table.insert(hints, 1, "The server points to " .. address:sub(1, 200)) end
+  fail("HTTP " .. status .. " from " .. host, hints)
+end
+
+-- Says why the server didn't do as asked, from its answer [r].
+local function refused(r)
+  local status = r.status
+  if status >= 300 and status < 400 then return moved(status, r.headers and r.headers.location) end
   local hint
   if status == 401 or status == 403 then
     hint = "Check the user option and the app password in WEBDAV_PASSWORD"
   elseif status == 404 or status == 409 then
     hint = "The folder must exist: make it on the server first"
-  elseif status < 400 or status == 405 or status == 501 then
-    -- A web page, a redirect to one, or a server that doesn't know WebDAV's requests.
+  elseif status < 300 or status == 405 or status == 501 then
+    -- A web page, or a server that doesn't know WebDAV's requests.
     hint = "Check the url option: it must be the folder's WebDAV address"
   else
     hint = "Try again later, or check the server"
@@ -150,7 +167,7 @@ local function sizeThere()
   local r = request{ method = "PROPFIND", headers = { Depth = "0" }, timeout = 20 }
   if not r then return nil end
   if r.status == 404 then return "none" end
-  if r.status ~= 207 then return refused(r.status) end
+  if r.status ~= 207 then return refused(r) end
   return (r.body or ""):match("getcontentlength[^>]*>%s*(%d+)%s*<") or "?"
 end
 
@@ -186,7 +203,7 @@ store.set("sent", target .. " " .. there .. " " .. #text)
 -- A large backup takes a while on a slow line: wait up to a minute for the server.
 local r = request{ method = "PUT", body = text, contentType = "application/json", timeout = 60 }
 if not r then return end
-if not r.ok then return refused(r.status) end
+if not r.ok then return refused(r) end
 
 -- A WebDAV server says 201 or 204 once it has stored a file. After any other answer, such as a web
 -- page, ask it for the file.
