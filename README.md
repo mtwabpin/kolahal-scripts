@@ -75,6 +75,17 @@ monitor's scanlines, a glow, rain behind the text. They need Android 13 and Kola
   and installs them. `shader get <name>` does the same. Installing one doesn't turn it on.
 - **Or by hand**: download the `.agsl` file, then Settings → Shaders → Add shader → Import a file.
 
+Six scenes in space are here (Kolahal 1.12.0). All of them move, follow the time of day, and work over the log and as
+a live wallpaper:
+
+- `great-wheel`: a machine as large as a solar system. An arm shows the hour, and its star burns as bright as the
+  battery is full.
+- `caged-star`: a star in a shell of plates and girders, built as far as the battery is full.
+- `ring-habitat`: a country on the inside of a ring. The lights of its towns show your screen time today.
+- `giant-rings`: a dark planet with its rings lit as far out as the battery is full. Its shadow on them shows the hour.
+- `black-hole`: a disc of glowing threads, as full as the battery, with a bright knot for the hour.
+- `tether`: a tower from a planet to the stars. Its bright car is as high as the battery is full.
+
 Each one describes itself in its first lines:
 
 ```glsl
