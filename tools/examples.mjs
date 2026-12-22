@@ -120,6 +120,105 @@ schedule.at(os.time() + 45 * 60)
     ],
   },
   {
+    about: "save = true and an answer's own file need no `@uses files` line",
+    name: "picture",
+    lang: "lua",
+    code: `-- @title Picture
+-- @desc Sets a picture from the web as the wallpaper of the lock screen
+-- @author Kolahal
+-- @version 1.0
+-- @command
+-- @requires 1.13.0
+-- @uses wallpaper
+local r = http.request{ url = "https://example.com/today.jpg", save = true }
+if r.ok then wallpaper.set(r.file, { where = "lock" }) end
+http.request{ url = "https://example.com/copy", method = "PUT", file = r.file }
+`,
+    kolahal: [],
+    library: [],
+  },
+  {
+    about: "A named save, a named file and wallpaper.set with a name each need a `// @uses files` line",
+    name: "picture-2",
+    lang: "js",
+    code: `// @title Picture
+// @desc Sets a picture from the web as the wallpaper of the lock screen
+// @author Kolahal
+// @version 1.0
+// @command
+// @requires 1.13.0
+// @uses wallpaper
+// The names below are files in its folder.
+await http.request({ url: "https://example.com/today.jpg", save: "today.jpg" });
+await http.request({ url: "https://example.com/copy", method: "PUT", file: "today.jpg" });
+wallpaper.set("today.jpg");
+`,
+    kolahal: [
+      "9: http.request's save with a name needs a `// @uses files` line",
+      "10: http.request's file with a name needs a `// @uses files` line",
+      "11: wallpaper.set with a name needs a `// @uses files` line",
+    ],
+    library: [],
+  },
+  {
+    about: "files and wallpaper.set without their @uses lines",
+    name: "picture-3",
+    lang: "lua",
+    code: `-- @title Picture
+-- @desc Sets a picture from the web as the wallpaper of the lock screen
+-- @author Kolahal
+-- @version 1.0
+-- @command
+-- @requires 1.13.0
+for _, f in ipairs(files.list()) do wallpaper.set(f.name) end
+`,
+    kolahal: [
+      "7: files.list needs a `-- @uses files` line",
+      "7: wallpaper.set needs a `-- @uses wallpaper` line",
+    ],
+    library: [],
+  },
+  {
+    about: "@uses files, @uses wallpaper, and http.request's save and file need Kolahal 1.13.0",
+    name: "picture-4",
+    lang: "js",
+    code: `// @title Picture
+// @desc Sets a picture from the web as the wallpaper of the lock screen
+// @author Kolahal
+// @version 1.0
+// @command
+// @requires 1.12.0
+// @uses files, wallpaper
+const r = await http.request({ url: "https://example.com/today.jpg", save: "today.jpg" });
+if (r.ok) wallpaper.set(r.file);
+const { file } = r;
+await http.request({ url: "https://example.com/copy", method: "PUT", file });
+`,
+    kolahal: [
+      "8: http.request's save needs `// @requires 1.13.0` or newer\nAn older Kolahal doesn't save the answer",
+      "11: http.request's file needs `// @requires 1.13.0` or newer\nAn older Kolahal sends the request without the file",
+    ],
+    library: [
+      "6: It uses files, so it needs `// @requires 1.13.0` or newer",
+      "6: It uses wallpaper, so it needs `// @requires 1.13.0` or newer",
+    ],
+  },
+  {
+    about: "A file or save inside a request's body is the server's own: no folder, any Kolahal",
+    name: "picture-5",
+    lang: "lua",
+    code: `-- @title Picture
+-- @desc Tells a server which picture to keep
+-- @author Kolahal
+-- @version 1.0
+-- @command
+local r = http.request{ url = "https://example.com/keep", method = "POST", body = { file = "today.jpg", save = "yes" } }
+log(r.body)
+`,
+    kolahal: [],
+    library: [],
+  },
+  {
     about: "termux.run needs a `// @uses termux` line, and @uses termux needs Kolahal 1.9.0",
     name: "disk-free",
     lang: "js",

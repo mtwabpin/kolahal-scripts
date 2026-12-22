@@ -112,7 +112,8 @@ whole site, a folder for each version branch, as GitHub publishes it.
   `clipboard.get()` and `.set()`, `notifications` for `notifications.recent()` and
   `@on notification`, `commands` for `launcher.run()`, `dnd` for `device.dnd()` and `.setDnd()`,
   `work` for `device.work()` and `.setWork()`, `usage` for `usage.*`, `tty` for `tty.screen()`,
-  `effects` for `shader.play()`, `termux` for `termux.run()` and `backup` for `backup.text()`, as
+  `effects` for `shader.play()`, `termux` for `termux.run()`, `backup` for `backup.text()`, `schedule` for `schedule.*`,
+  `files` for `files.*` and `wallpaper` for `wallpaper.set()`, as
   [What a plugin may use](https://mtwabpin.github.io/kolahal/scripting/overview/#what-a-plugin-may-use) lists them.
 - Known `@on` events, and `@every` / `@at` values Kolahal understands. `@on notification` may name
   apps by package, as in `@on notification com.example.chat`, and then needs `@requires 0.5.18` or newer.
@@ -150,7 +151,12 @@ whole site, a folder for each version branch, as GitHub publishes it.
   line, as a form's field has the same name.
 - `@requires 1.12.0` or newer for an `http.request` with `auth`: an older Kolahal sends the request
   without it.
-- `@requires 1.9.0` or newer for `@uses termux`, and `@requires 1.12.0` for `@uses backup`.
+- `@uses files` too for an `http.request` whose `save` or `file` is a name, and for a `wallpaper.set()` with a
+  name: those are in the plugin's folder. `save = true` and an answer's own `file` don't need it. The check
+  finds a name written in the call, not one in a variable.
+- `@requires 1.13.0` or newer for an `http.request` with `save` or `file`: an older Kolahal leaves them out.
+- `@requires 1.9.0` or newer for `@uses termux`, `@requires 1.12.0` for `@uses backup` and `@uses schedule`,
+  and `@requires 1.13.0` for `@uses files` and `@uses wallpaper`.
 - `@requires 0.5.23` or newer for a `versus` side's `clock` or `lines`. The check looks for each in a
   plugin whose `@widget` line names `versus`. A side's own `score` needs it too, though the check
   can't tell it from the card's.
