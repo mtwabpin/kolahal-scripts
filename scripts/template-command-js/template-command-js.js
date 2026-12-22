@@ -1,7 +1,7 @@
 // @title Template: command (JavaScript)
 // @desc A starting point for a command you type, in JavaScript: reads its words, logs lines that do something when tapped
 // @author Kolahal
-// @version 1.1
+// @version 1.2
 // @command
 // @usage [name]
 // @tags template, javascript
@@ -15,7 +15,7 @@
 // the name, the way a built-in command's usage reads ([x] optional, <x> needed, a|b one of): Kolahal
 // suggests it as you type, and knows when the line is complete.
 //
-// The plugin runs inside an async function: `await` the http and rss calls, and `return` to stop early.
+// The plugin runs inside an async function: `await` the calls that wait, and `return` to stop early.
 
 // The words after the name: `args` is an array of them, `argline` the same words as one string.
 const name = argline || "world";
@@ -30,7 +30,7 @@ md.log("**Try**", "- `template-command-js Ada`\n- `template-command-js` on its o
 
 // fmt styles parts of any line, and text from the web needs no escaping in it. Colours come from
 // the theme by role (good, warn, bad, muted, accent, …), so they read in every theme.
-log("The scripting guide", fmt.color("muted", "mtwabpin.github.io/kolahal"), {
+log("The plugins guide", fmt.color("muted", "mtwabpin.github.io/kolahal"), {
   url: "https://mtwabpin.github.io/kolahal/scripting/overview/",
 });
 
