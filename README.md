@@ -45,6 +45,9 @@ off, then or later.
   WebDAV folder once a day, such as Nextcloud's, ownCloud's or one on a NAS box; `webdav-backup`
   sends it now (Kolahal 1.12.0). The backup has your notes, to-dos, reminders, the log (without
   notifications and calls), settings and other plugins' data. It is kept here only, like the widgets above.
+- `github-backup` keeps the same backup in a private GitHub repository once a day, each one a commit;
+  `github-backup` sends it now (Kolahal 1.12.0). It refuses a repository that isn't private, and needs a
+  fine-grained token with Contents read and write on that repository only. Kept here only too.
 - `reddit-broken` doesn't work: Reddit refuses its requests. It was the library's `reddit` until
   Kolahal 0.5.32, and is kept for anyone who wants to make it work (Kolahal 0.5.33).
 - `shaders/<name>/<name>.agsl`: one folder per shader, an effect that Kolahal draws over home. See
