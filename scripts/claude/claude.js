@@ -1,7 +1,7 @@
 // @title Claude
 // @desc Ask Claude a question with your own Anthropic API key: claude <question>
 // @author Kolahal
-// @version 1.1
+// @version 1.2
 // @command
 // @usage <question>
 // @secret ANTHROPIC_API_KEY api.anthropic.com An Anthropic API key: platform.claude.com → API keys
@@ -19,9 +19,9 @@
 //
 //   claude why is the sky blue     one question, one answer; nothing of it is kept
 //
-// Set the key once: `script secret claude ANTHROPIC_API_KEY`, or Scripts → claude → Secrets. It is
-// kept encrypted, and Kolahal puts it in the request to api.anthropic.com only: the script never
-// sees it. A model: `script set claude model claude-haiku-5-5`.
+// Set the key once: `plugin secret claude ANTHROPIC_API_KEY`, or Plugins → claude → Secrets. It is
+// kept encrypted, and Kolahal puts it in the request to api.anthropic.com only: the plugin never
+// sees it. A model: `plugin set claude model claude-haiku-5-5`.
 //
 // gpt, gemini, openrouter and ollama ask other models the same way.
 
