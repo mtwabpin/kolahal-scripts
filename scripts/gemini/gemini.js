@@ -1,7 +1,7 @@
 // @title Gemini
 // @desc Ask Google's Gemini a question with your own Gemini API key: gemini <question>
 // @author Kolahal
-// @version 1.1
+// @version 1.2
 // @command
 // @usage <question>
 // @secret GEMINI_API_KEY generativelanguage.googleapis.com A Gemini API key: aistudio.google.com → Get API key
@@ -19,9 +19,9 @@
 //
 //   gemini why is the sky blue     one question, one answer; nothing of it is kept
 //
-// Set the key once: `script secret gemini GEMINI_API_KEY`, or Scripts → gemini → Secrets. It is kept
+// Set the key once: `plugin secret gemini GEMINI_API_KEY`, or Plugins → gemini → Secrets. It is kept
 // encrypted, and Kolahal puts it in the request to Google only, in a header (never the address): the
-// script never sees it. A model: `script set gemini model gemini-3.8-flash`.
+// plugin never sees it. A model: `plugin set gemini model gemini-3.8-flash`.
 //
 // claude, gpt, openrouter and ollama ask other models the same way.
 
