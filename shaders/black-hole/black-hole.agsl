@@ -201,6 +201,7 @@ half4 main(float2 xy) {
     float knot = 0.0;
     float through = 1.0;
     float hole = 0.0;
+    float edge = 0.0;
     if (s.y < 0.27) {
         float outer = mix(9.0, 25.0, sqrt(fed));
         float rho = max(length(s), 0.0005);
@@ -248,6 +249,7 @@ half4 main(float2 xy) {
             }
             float off = (aim - 2.5977) / (EYE * pixel) - 0.9;
             lit += through * (0.10 + 0.40 * fed) * (1.0 + 0.6 * dir.x) * exp(-off * off);
+            edge = through * (0.45 + 0.45 * fed) * exp(-off * off);
         }
         lit *= 1.2 * light;
     }
@@ -297,22 +299,42 @@ half4 main(float2 xy) {
         color += warm * 0.10 * halo;
         color = mix(color, mix(back * 0.08 + warm * 0.40 * rim, mix(warm, float3(1.0), 0.4), lamp), solid);
     } else {
-        // Ink on paper: the threads are drawn, the dark is solid, and what lies before the dark is left white.
-        float3 ink = float3(fg.rgb) * 0.62;
-        float l = 1.0 - exp(-lit * 1.1);
-        color = mix(mix(back, ink, l * 0.92), mix(ink, back, l), hole);
-        color = mix(color, float3(accent.rgb) * 0.85, (1.0 - exp(-knot * 1.2)) * 0.9);
-        color = mix(color, ink, star * 0.8);
-        color = mix(color, back, 0.75 * halo);
-        color = mix(color, mix(ink * 0.7, back, lamp), solid);
+        // By day: a pale sky, warm around the hole, and the gas in soft gold, apricot and rose. A thread is
+        // colored at its edges and melts into light along its middle.
+        float away = length(q);
+        float warmth = exp(-2.0 * away);
+        float toward = smoothstep(-0.30, 0.24, s.x);
+        float3 gold = float3(1.0, 0.95, 0.80);
+        sky = mix(back * float3(0.915, 0.94, 0.985), float3(1.0, 0.89, 0.72), (0.50 + 0.70 * fed) * warmth);
+        // The hole is dusk, a little lighter toward its rim.
+        float3 dusk = mix(float3(0.33, 0.37, 0.47), float3(0.50, 0.52, 0.60), smoothstep(0.03, 0.156, away));
+        color = mix(sky, float3(0.52, 0.56, 0.66), star * 0.8);
+        color = mix(color, dusk, hole);
+        float l = 1.0 - exp(-lit * 1.25);
+        float3 gas = mix(float3(0.84, 0.68, 0.64), float3(0.95, 0.72, 0.43), toward);
+        gas = mix(gas, gold, smoothstep(0.30, 0.95, l * (1.0 + 0.35 * warmth)));
+        color = mix(color, gas, clamp(1.0 - through * through * (1.0 - l), 0.0, 1.0));
+        color = mix(color, gold, edge);
+        // The knot: white in the middle, coral around it.
+        float k = 1.0 - exp(-knot);
+        color = mix(color, mix(float3(0.93, 0.63, 0.54), float3(1.0, 0.98, 0.93), smoothstep(0.55, 1.0, k)), 0.92 * k);
+        color = mix(color, sky, 0.45 * halo);
+        float3 steel = mix(float3(0.46, 0.51, 0.60), float3(0.74, 0.79, 0.86), rim);
+        color = mix(color, mix(steel, float3(1.0, 0.95, 0.80), lamp), solid);
     }
 
     if (wallpaper < 0.5) {
         // Behind text the picture keeps its shapes but not its contrast, and the knot a little more of it.
         // It sinks into the page lower down.
-        float3 over = (color - sky) * mix(mix(0.36, 0.42, dark), 0.65, 1.0 - exp(-knot));
+        float3 over = (color - sky) * mix(mix(0.55, 0.42, dark), 0.65, 1.0 - exp(-knot));
         float l = max(dot(over, float3(0.30, 0.59, 0.11)), 0.0);
         color = back + over / (1.0 + 1.5 * l * dark) + (sky - back) * 0.6;
+        if (dark < 0.5) {
+            // Dim text must stay readable: each color keeps its hue but is lifted until it is hardly darker
+            // than the page, the hole too.
+            float drop = max(dot(back - color, float3(0.2126, 0.7152, 0.0722)), 0.0);
+            color += drop - 0.068 * drop / (0.068 + drop);
+        }
         amount *= 1.0 - ground;
     }
     // Dither, so the long gradients have no bands.

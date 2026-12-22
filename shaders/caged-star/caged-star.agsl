@@ -36,7 +36,6 @@ uniform float built;
 uniform float rays;
 uniform float fade;
 layout(color) uniform half4 bg;
-layout(color) uniform half4 fg;
 layout(color) uniform half4 accent;
 layout(color) uniform half4 warn;
 
@@ -109,7 +108,8 @@ float progress() {
 }
 
 // The wall of the shell where n points, f a pixel's size on it. x: how much it covers, y: how fresh the work
-// is, z: a number of its own for each plate, w: light on it, from a seam or a window.
+// is, z: a number of its own for each plate, w: light on it, from a seam or a window. On a light theme y says
+// instead how much of it is girder and not plate, as the two are painted in different tones there.
 float4 shell(float3 n, float f, float2 spin, float done) {
     float3 m = float3(dot(n, SIDE), dot(n, OVER), dot(n, LAST));
     m.xy = float2(spin.y * m.x - spin.x * m.y, spin.x * m.x + spin.y * m.y);
@@ -142,7 +142,7 @@ float4 shell(float3 n, float f, float2 spin, float done) {
         float lamps = strips(rib * 36.0, 0.09, 36.0 * wide) * strip(hub - 0.101, 0.0022, fa);
         float seam = strip(hub - 0.113, 0.0011, fa) + strip(hub - 0.087, 0.0010, fa) + strip(hub - 0.034, 0.0010, fa);
         float cover = max(1.0 - 0.7 * slots, frames);
-        return float4(cover, 1.0 - smoothstep(0.0, 0.40, due), 0.2 + 0.013 * floor(mod(rib * 12.0 + 12.0, 3.0)), 0.8 * lamps + 0.6 * shut * seam);
+        return float4(cover, dark > 0.5 ? 1.0 - smoothstep(0.0, 0.40, due) : frames, 0.2 + 0.013 * floor(mod(rib * 12.0 + 12.0, 3.0)), 0.8 * lamps + 0.6 * shut * seam);
     }
     float2 g = (atan(t) * 1.2732395 + 1.0) * 0.5;
     float size = 1.0;
@@ -151,6 +151,7 @@ float4 shell(float3 n, float f, float2 spin, float done) {
     float id = 0.0;
     float fresh = 0.0;
     float glow = 0.0;
+    float girder = 1.0;
     for (int i = 0; i < 6; i++) {
         float split = i == 0 ? 3.0 : 2.0;
         cells *= split;
@@ -175,6 +176,7 @@ float4 shell(float3 n, float f, float2 spin, float done) {
         if (size < 3.0 * f) {
             // Too small to see: as much as it covers on the whole.
             cover = max(cover, at > 0.0 ? 0.88 : 0.2);
+            girder = at > 0.0 ? 0.3 : 1.0;
             break;
         }
         float w = i == 0 ? 0.0125 : (i == 1 ? 0.0062 : 0.055 * size);
@@ -199,6 +201,7 @@ float4 shell(float3 n, float f, float2 spin, float done) {
                 plate *= 1.0 - 0.85 * strips(l.y * 7.0, 0.09, f * 7.0 / size) * step(0.16, l.x) * step(l.x, 0.84) * step(0.12, l.y) * step(l.y, 0.88);
             }
             cover = max(cover, plate);
+            girder = 1.0 - clamp((close - gap) / f + 0.5, 0.0, 1.0);
             // The seam: light that finds its way out beside the girder and lies on the plate's edge.
             float shut = smoothstep(0.62, 1.05, done);
             float leak = step(0.35, fract(id * 13.7)) * (0.35 + 0.65 * fract(id * 91.7));
@@ -211,7 +214,7 @@ float4 shell(float3 n, float f, float2 spin, float done) {
             break;
         }
     }
-    return float4(cover, fresh, id, glow);
+    return float4(cover, dark > 0.5 ? fresh : girder, id, glow);
 }
 
 // A tower crane that stands on the shell, y up from its foot, about 1 high.
@@ -252,12 +255,19 @@ half4 main(float2 xy) {
     float spin = mod(time, 2400.0) / 2400.0 * TAU + 0.3;
     float2 turned = float2(sin(spin), cos(spin));
 
-    // Black metal, light, small lamps, and for a light theme how much ink. Each part adds to them.
+    // Black metal, light and small lamps: each part adds to them, and a dark theme is made of these. A light
+    // theme is painted in `paint` instead, from the sky to what stands before it.
     float metal = 0.0;
     float lit = 0.0;
     float small = 0.0;
-    float ink = 0.0;
+    float air = 0.0;
+    float shadow = 0.0;
     float stars = 0.0;
+    float3 sheet = float3(bg.rgb);
+    float3 paint = sheet;
+    float3 steel = mix(float3(1.0), sheet, 0.5);
+    float3 gold = mix(float3(warn.rgb), float3(1.0, 0.87, 0.64), 0.62);
+    const float3 HOT = float3(1.0, 0.975, 0.89);
 
     // The near wall comes first: where it is shut, nothing behind it is worked out.
     float on = clamp((R - r) * unit + 0.5, 0.0, 1.0);
@@ -313,6 +323,7 @@ half4 main(float2 xy) {
         float open = whole;
         // Long rays blur with the way they have come; behind text they are hardly told apart.
         float sharp = mix(0.40, 0.25 + 0.75 * smoothstep(0.04, 0.42, y), wallpaper);
+        if (dark < 0.5) sharp *= 0.62;
         if (r > 0.3 * R) {
             float sum = 0.0;
             for (int i = 0; i < 3; i++) {
@@ -328,9 +339,8 @@ half4 main(float2 xy) {
         // Under a page of text, and at the top of the wallpaper, the light is lower.
         ray *= mix(0.55, 0.42 + 0.58 * smoothstep(0.02, 0.36, y), wallpaper);
         lit = ray + 0.05 * lamp * exp(-beyond * 5.0) + 0.20 * shut * exp(-beyond * 9.0);
-        ink = 0.30 * open * lamp * strips(atan(dir.y, dir.x) * 260.0 / TAU, 0.13, 260.0 * px / (TAU * r)) * exp(-beyond * 1.6);
-        ink *= mix(0.35, 0.35 + 0.65 * smoothstep(0.02, 0.36, y), wallpaper) * min(rays, 2.0);
-        ink += 0.10 * open * exp(-beyond * 3.0);
+        air = lit;
+        shadow = max(whole - open, 0.0) * lamp * exp(-beyond * 1.4) * smoothstep(0.02, 0.36, y) * min(rays, 1.0);
 
         // Far stars.
         float2 g = q * 34.0;
@@ -341,13 +351,24 @@ half4 main(float2 xy) {
             float dot1 = 34.0 * max(px, 0.0010) * (0.7 + 32.0 * max(h - 0.96, 0.0));
             float star = 1.0 - smoothstep(0.0, 1.0, length(off) / dot1);
             stars = 0.4 * star * (0.3 + 7.0 * (h - 0.90)) * (1.0 - 0.6 * open);
-            ink = max(ink, 0.5 * star);
+        }
+    }
+    if (dark < 0.5) {
+        // The pale sky, a little cool, so that the star's light shows on it: gold far out, nearly white close by.
+        paint = sheet * mix(float3(1.0), float3(0.905, 0.930, 0.970), smoothstep(-0.10, 0.65, y));
+        paint = mix(paint, gold, 0.80 * (1.0 - exp(-air * 2.6)));
+        paint = mix(paint, HOT, 0.70 * smoothstep(0.30, 0.80, air));
+        // What stands in the light throws a cool, soft shadow outward.
+        paint *= mix(float3(1.0), float3(0.82, 0.85, 0.92), shadow);
+        paint = mix(paint, steel * 0.55, stars);
+        if (!front) {
+            paint = mix(paint, steel * float3(0.66, 0.67, 0.72), ring);
+            paint = mix(paint, HOT, 0.6 * edge);
         }
     }
     if (!front) {
         metal = ring;
         lit = lit * (1.0 - ring) + 0.5 * edge;
-        ink = mix(ink, 0.8, ring);
         stars *= 1.0 - ring;
         small = 0.8 * ringLamp;
     }
@@ -360,10 +381,8 @@ half4 main(float2 xy) {
         float inside = glare * (1.0 - 0.55 * back.x) + wall * (0.45 + 0.8 * exp(-r * 2.2));
         inside = mix(inside, lit, 0.95 * smoothstep(0.35 * R, R, r) * (1.0 - back.x));
         if (!front) inside *= 1.0 - 0.8 * ring * (1.0 - back.x);
-        float drawn = mix(max(0.02, ink * smoothstep(0.35 * R, R, r)), 0.36 + 0.14 * own, back.x) * (1.0 - 0.8 * exp(-r * r * 16.0));
         float disc = clamp((0.030 - r) * unit + 0.5, 0.0, 1.0);
         inside = mix(inside, 2.2, disc);
-        drawn = max(mix(drawn, 0.0, disc), 0.7 * strip(r - 0.030, 0.0012, px));
         // Before it the near wall: black, a little lighter where the work is fresh.
         float c = fore.x;
         float tone = fract(fore.z * 91.3);
@@ -373,7 +392,23 @@ half4 main(float2 xy) {
         lit = mix(lit, inside * (1.0 - c) * (1.0 + 0.35 * (1.0 - fore.y) * (1.0 - smoothstep(0.4 * R, R, r))) + shade * c, on);
         metal = mix(metal, max(c, back.x * 0.75), on);
         stars *= 1.0 - shutOut;
-        ink = mix(ink, mix(drawn, 0.80 + 0.12 * tone, c), on);
+        if (dark < 0.5) {
+            // The far wall from inside, warm with the star's light, its girders a shade deeper.
+            float3 room = mix(gold * float3(0.90, 0.86, 0.84) * (0.88 + 0.16 * own), gold, 0.35 * z) * (1.0 - 0.14 * back.y);
+            room = mix(paint, room, back.x);
+            room = mix(room, gold, 0.75 * exp(-r * r * 14.0));
+            room = mix(room, HOT, clamp(glare * 1.1, 0.0, 1.0));
+            room = mix(room, float3(1.0, 1.0, 0.98), disc);
+            // The near wall: light steel, lit from the upper left, with its shaded side toward the lower right.
+            float sun = smoothstep(-0.45, 0.95, dot(float3(q / R, z), float3(-0.50, 0.62, 0.605)));
+            float3 plates = steel * mix(float3(0.615, 0.635, 0.700), float3(0.890, 0.895, 0.905), sun) * (0.93 + 0.11 * tone);
+            float3 frames = steel * mix(float3(0.500, 0.515, 0.580), float3(0.660, 0.665, 0.700), sun);
+            float3 wallNear = mix(plates, frames, fore.y);
+            // Some of the star's warmth comes through where it stands behind the wall.
+            wallNear = mix(wallNear, gold, 0.38 * exp(-r * r * 9.0));
+            wallNear = mix(wallNear, mix(gold, HOT, 0.55), clamp(fore.w * 1.1, 0.0, 1.0));
+            paint = mix(paint, mix(room, wallNear, c), on);
+        }
         small = mix(small * (1.0 - max(c, back.x)), fore.w * c * (0.55 + 0.55 * exp(-r * r * 5.0)), on);
         lit += strip(r - R + 0.0015, 0.0012, px) * c * (0.06 + 0.30 * shut);
     }
@@ -396,7 +431,7 @@ half4 main(float2 xy) {
             metal = max(metal, m);
             lit *= 1.0 - m;
             stars *= 1.0 - m;
-            ink = mix(ink, 0.9, m);
+            paint = mix(paint, steel * float3(0.52, 0.53, 0.59), m);
             float tip = length(c - float2(0.0, 1.17)) * tall;
             small = max(small, clamp((0.0022 - tip) * unit + 0.5, 0.0, 1.0));
         }
@@ -405,9 +440,10 @@ half4 main(float2 xy) {
     if (front) {
         metal = max(metal, ring);
         lit = lit * (1.0 - ring) + 0.42 * edge;
-        // An engraver leaves paper on both sides of the ring, so it stands clear of the shell.
-        ink *= 1.0 - 0.75 * smoothstep(0.850, 0.870, pr) * (1.0 - smoothstep(0.985, 1.005, pr));
-        ink = mix(ink, 0.9, ring);
+        // On a light theme the ring's shade lies softly on what is behind it.
+        paint *= 1.0 - 0.16 * smoothstep(0.835, 0.885, pr) * (1.0 - smoothstep(0.965, 1.015, pr)) * on;
+        paint = mix(paint, steel * float3(0.50, 0.51, 0.58), ring);
+        paint = mix(paint, HOT, clamp(0.85 * edge + ringLamp, 0.0, 1.0));
         stars *= 1.0 - ring;
         small = small * (1.0 - ring) + ringLamp;
     }
@@ -423,22 +459,18 @@ half4 main(float2 xy) {
         float tail = strip(sq.y, 0.0007, px) * step(sq.x, -0.010) * exp((sq.x + 0.010) * 13.0) * ends;
         metal = max(metal, hull);
         lit = lit * (1.0 - hull) + 0.55 * tail;
-        ink = max(ink, max(hull * 0.95, tail * 0.5));
+        paint = mix(mix(paint, gold * 0.92, 0.8 * tail), steel * float3(0.46, 0.47, 0.54), hull);
     }
 
-    // The two pictures: light on the dark, or ink on pale paper.
-    float3 sheet = float3(bg.rgb);
+    // The two pictures: light on the dark, or the same scene painted by day.
     float3 light = mix(mix(float3(accent.rgb), float3(warn.rgb), 0.35), float3(1.0, 0.96, 0.90), 0.32);
-    float3 color = sheet;
+    float3 color = paint;
     if (dark > 0.5) {
         color = mix(sheet * (0.80 + 0.2 * exp(-r)), sheet * 0.26, metal);
         color += light * mix(float3(1.0), light, 0.35) * lit + light * stars;
         color += mix(float3(accent.rgb), float3(1.0), 0.25) * small * 0.75;
         color += light * 0.012 / (r + 0.02) * exp(-r * 5.0) * (1.0 - 0.8 * shut);
         color = mix(color, float3(1.0), clamp(max(lit - 0.8, 0.0) * 0.5, 0.0, 1.0));
-    } else {
-        color = mix(sheet, float3(fg.rgb) * 0.85, clamp(ink, 0.0, 1.0));
-        color = mix(color, mix(float3(accent.rgb), sheet, 0.25), clamp(small * 0.9, 0.0, 1.0));
     }
 
     // The freighter's light, over everything: it is the hour hand.
@@ -449,7 +481,7 @@ half4 main(float2 xy) {
     if (wallpaper < 0.5) {
         // Behind text the picture keeps its shapes but not its contrast: never bright under light text or
         // dark under dark text. It fades to the very page below, so no edge shows where it ends.
-        float3 over = (color - sheet) * mix(mix(0.30, 0.46, dark), 0.75, smoothstep(0.4, 1.0, ship));
+        float3 over = (color - sheet) * mix(mix(0.42, 0.46, dark), 0.75, smoothstep(0.4, 1.0, ship));
         float l = max(dot(over, float3(0.30, 0.59, 0.11)), 0.0);
         color = sheet + over / (1.0 + 2.2 * l * dark * (1.0 - 0.6 * min(ship, 1.0)));
         amount *= 1.0 - ground(y) * (1.0 - 0.6 * smoothstep(0.4, 1.0, ship));

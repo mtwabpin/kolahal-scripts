@@ -152,8 +152,8 @@ float cloudy(float2 p, float w, float drift, int octaves) {
 }
 
 // The country at p, in half-widths of the band, where a pixel is w large: x how bright it is by day,
-// y how bright its lamps are at night when all are on, z 1 on water.
-float3 country(float2 p, float2 w) {
+// y how bright its lamps are at night when all are on, z 1 on water, w how dry it is: 0 forest, 1 sand.
+float4 country(float2 p, float2 w) {
     float pixel = max(w.x, w.y);
     // Everything is bent by one slow swirl, so no shape keeps to the grid of the noise.
     float3 bend = noise(p + float2(0.0, 19.0), ROUND);
@@ -204,7 +204,7 @@ float3 country(float2 p, float2 w) {
     // The water: dark, paler over the shelf along the coast.
     float water = 0.085 + 0.15 * exp(-coast * 9.0) + 0.05 * (bend.x - 0.5);
     float open = 1.0 - smoothstep(0.10, 0.26, e);
-    if (sea >= 1.0) return float3(water, 0.0, 1.0);
+    if (sea >= 1.0) return float4(water, 0.0, 1.0, 0.0);
 
     // The ground: a pale shore, meadows, darker forests on the slopes, bare heights, snow.
     float woods = smoothstep(0.42, 0.62, bend.x + 0.8 * (height - 0.55) + 0.25 * (n.x - 0.5));
@@ -212,6 +212,7 @@ float3 country(float2 p, float2 w) {
     tone = mix(tone, 0.52, smoothstep(0.20, 0.30, e));
     float snow = smoothstep(0.27, 0.36, e + 0.03 * slope.y);
     tone = mix(tone, 0.95, snow);
+    float dry = mix(mix(0.50, 0.0, woods), 0.90, max(smoothstep(0.17, 0.28, e), exp(-coast * 22.0)));
 
     // Fields: a patchwork bent along the slopes, each patch cut into strips.
     float flat_ = open * (1.0 - smoothstep(0.5, 1.3, steep)) * (1.0 - 0.85 * woods);
@@ -227,7 +228,9 @@ float3 country(float2 p, float2 w) {
         float cw = (h > 0.5 ? pw.x : pw.y) * cuts;
         float strip = hash2(i * 3.0 + float2(floor(x), 307.0));
         float strips = smoothstep(1.5, 4.0, 1.0 / cw);
-        tone += plots * 0.20 * (mix(h, mix(h, strip, 0.65), strips) - 0.5);
+        float crop = mix(h, mix(h, strip, 0.65), strips) - 0.5;
+        tone += plots * 0.20 * crop;
+        dry += plots * 0.55 * crop;
         float2 border = min(f, 1.0 - f);
         float hedge = max(line(border.x, 0.022, pw.x), line(border.y, 0.022, pw.y));
         hedge = max(hedge, 0.6 * strips * line(min(fract(x), 1.0 - fract(x)), 0.05, cw));
@@ -263,7 +266,7 @@ float3 country(float2 p, float2 w) {
     }
     lights += roads * (0.10 + 0.55 * min(people * 2.0, 1.0));
     lights *= (1.0 - sea) * (1.0 - 0.9 * wet);
-    return float3(mix(tone, water, sea), lights, max(sea, wet));
+    return float4(mix(tone, water, sea), lights, max(sea, wet), clamp(dry, 0.0, 1.0));
 }
 
 // A frame of steel, one panel to a unit of x, 0 to 1 in y: posts, crossed braces, two beams, and a finer
@@ -285,14 +288,15 @@ float girders(float2 u, float2 w) {
     return max(mix(0.34, a, seen), beams);
 }
 
-// An engraver's shading: lines along the band, as wide as it is dark there, about four pixels apart.
-float engraved(float darkness, float v, float w) {
-    float level = log2(0.27 / w);
-    float n = exp2(floor(level));
-    float2 f = abs(fract(float2(v * n, v * n * 2.0)) - 0.5) * 2.0;
-    float2 soft = float2(w * n, w * n * 2.0) * 2.0;
-    float2 on = clamp((darkness - f) / soft + 0.5, 0.0, 1.0);
-    return mix(on.x, on.y, smoothstep(0.35, 0.65, fract(level)));
+// The land as a tinted map from the air, for a light theme: forest, meadow and sand, snow where it is brightest,
+// and blue water, paler over the shelf. `tone` is how bright the place is by day, with its light and shade.
+float3 tinted(float4 c, float tone) {
+    float3 ground_ = mix(float3(0.70, 0.78, 0.66), float3(0.83, 0.86, 0.71), smoothstep(0.0, 0.5, c.w));
+    ground_ = mix(ground_, float3(0.94, 0.87, 0.74), smoothstep(0.5, 1.0, c.w));
+    ground_ = mix(ground_, float3(1.0, 1.0, 0.99), smoothstep(0.70, 0.95, tone));
+    ground_ *= 0.84 + 0.30 * tone;
+    float3 water = mix(float3(0.68, 0.79, 0.86), float3(0.83, 0.91, 0.91), smoothstep(0.07, 0.24, tone));
+    return min(mix(ground_, water, c.z), 1.0);
 }
 
 // How much of the page is the theme's own toward the newest lines, over the log, with fade counted in.
@@ -321,8 +325,10 @@ half4 main(float2 xy) {
     float3 lamp = mix(float3(accent.rgb), float3(warn.rgb), 0.45);
     float3 space = back * mix(1.0, 0.86, dark);
     float3 color = space;      // the picture on a dark theme
-    float ink = 0.0;           // and how dark it is as a print on a light one
-    float mark = 0.0;          // where that ink is the accent's
+    float3 pale = back;        // and on a light one, painted in soft tints
+    float mark = 0.0;          // where the line along the rim is
+    const float3 DUSK = float3(0.68, 0.71, 0.81);
+    const float3 WARM = float3(1.0, 0.90, 0.62);
 
     // Where the pixel's ray leaves the ring's cylinder: P on the land, at angle a, and one pixel's step there.
     float A = max(dot(d.xy, d.xy), 0.000001);
@@ -360,7 +366,7 @@ half4 main(float2 xy) {
             float cover = clamp((wide - P.z) / wz + 0.5, 0.0, 1.0);
             if (cover > 0.0) {
                 float2 p = float2(road + 37.0, P.z / wide);
-                float3 c = country(p, w);
+                float4 c = country(p, w);
                 float pixel = max(w.x, w.y);
                 float drift = mod(time, LAP) / LAP;
                 float cloud = 0.0;
@@ -387,13 +393,13 @@ half4 main(float2 xy) {
                 float bright = tone * (0.72 + 0.62 * tone);
                 land += dusk * day * bright + lamp * town * 1.15 * (1.0 - day);
                 color = land;
-                float night = clamp(0.93 - 0.16 * tone - 0.95 * town, 0.04, 1.0);
-                float dayInk = 0.0;
                 if (dark < 0.5) {
-                    // Water is cut in lines, the land is a wash with its coast drawn around it.
-                    float lines = engraved(clamp(0.52 - 1.1 * (tone - 0.08), 0.0, 1.0), p.y, w.y);
-                    dayInk = mix(clamp(0.74 - 1.05 * tone, 0.0, 0.8), 0.80 * lines + 0.06, c.z * (1.0 - cloud));
-                    ink = mix(night, dayInk, day);
+                    float3 map = tinted(c, tone / mix(1.0, 0.86, far_)) * (1.0 - 0.22 * shade);
+                    map = mix(map, float3(0.99, 0.99, 0.98), cloud);
+                    // Night is a blue dusk in which the shapes are still seen, with the towns warm in it.
+                    float3 late = mix(DUSK, map * float3(0.76, 0.78, 0.88), 0.55);
+                    late = mix(late, WARM, clamp(1.15 * town, 0.0, 1.0));
+                    pale = mix(late, map, day) * (0.92 + 0.08 * smoothstep(0.0, 0.10, 1.0 - abs(p.y)));
                 }
                 covered = 1.0;
             }
@@ -416,9 +422,9 @@ half4 main(float2 xy) {
                 float bright = clamp(0.70 + 0.22 * pier - 0.26 * ribs * (1.0 - pier) - 0.30 * rows, 0.0, 1.0);
                 bright *= mix(1.0, 0.8, far_) * (0.70 + 0.30 * smoothstep(0.0, 0.8, high));
                 float3 wall = space * 0.28 + light * day * bright + lamp * 0.10 * on * (1.0 - day) * ribs;
-                float wallInk = mix(0.88, 0.75 - 0.72 * bright, day);
+                float3 stone = mix(DUSK * (0.90 + 0.14 * bright), float3(0.98, 0.95, 0.91) * (0.72 + 0.30 * bright), day);
                 color = mix(mix(space, wall, there), color, cover);
-                ink = mix(wallInk * there, ink, cover);
+                pale = mix(mix(back, stone, there), pale, cover);
                 covered = max(there, cover);
             }
         }
@@ -448,7 +454,7 @@ half4 main(float2 xy) {
             ports *= smoothstep(0.0, 0.1, up) * mix(0.06, 1.0, on);
             float rim = day * line(abs(r - 1.0 + high), 0.00035 * small, wr);
             color = mix(color, space * 0.18 + lamp * ports * 0.95 + light * 0.55 * rim, wall);
-            ink = mix(ink, 0.95 - 0.85 * ports, wall);
+            pale = mix(pale, mix(float3(0.62, 0.66, 0.75) + 0.16 * rim, WARM, clamp(ports, 0.0, 1.0)), wall);
             covered = max(covered, wall);
         }
 
@@ -460,20 +466,20 @@ half4 main(float2 xy) {
             float steel = girders(float2(road * 4.0, clamp(down, 0.0, 1.0)), float2(wn * 0.3636, wr / deck));
             float3 metal = space * 0.14 + light * mix(0.13, 0.40, day) * (1.0 - 0.6 * clamp(down, 0.0, 1.0));
             color = mix(color, mix(space * 0.48, metal, steel), frame);
-            ink = mix(ink, mix(0.14, 0.86, steel), frame);
+            pale = mix(pale, mix(float3(0.90, 0.92, 0.95), float3(0.66, 0.70, 0.78) + 0.06 * day, steel), frame);
             covered = max(covered, frame);
         }
         // The line along the rim: how much is switched on. It is never thinner than most of a pixel.
         float rail = line(abs(r - 1.0 - 0.0006 * small), max(0.00055 * small, 0.38 * wr), wr);
         color = mix(color, float3(accent.rgb), rail * mix(0.12, 1.0, on));
-        ink = mix(ink, mix(ink, 0.95, on), rail);
+        pale = mix(pale, mix(float3(accent.rgb), float3(1.0), 0.15), rail * mix(0.12, 1.0, on));
         mark = rail * on;
     }
 
     if (covered < 1.0) {
         // The sky: a few stars, the sun, and around it the plates that make the nights.
         float3 sky = space;
-        float skyInk = 0.0;
+        float3 paleSky = mix(back, float3(0.93, 0.96, 1.0), 0.30);
         for (int i = 0; i < 2; i++) {
             float2 g = q * (i == 0 ? 17.0 : 41.0) + float2(200.0, 200.0 + 90.0 * float(i));
             float2 cell = floor(g);
@@ -485,7 +491,7 @@ half4 main(float2 xy) {
                 float reach = (i == 0 ? 0.55 + 0.75 * step(0.97, h) : 0.45) * max(unit / 700.0, 1.0);
                 float star = bright * clamp(reach + 0.5 - off, 0.0, 1.0);
                 sky += light * star;
-                skyInk = max(skyInk, 0.8 * star);
+                paleSky = mix(paleSky, float3(0.50, 0.52, 0.64), 0.8 * star);
             }
         }
         float len = length(d);
@@ -496,17 +502,9 @@ half4 main(float2 xy) {
             sky += light * (0.26 * exp(-miss * 15.0) + 0.09 * exp(-miss * 3.6));
             float sun = clamp((0.020 - miss) / ws + 0.5, 0.0, 1.0);
             sky = mix(sky, mix(light, float3(1.0), 0.35), sun);
-            skyInk *= 1.0 - sun;
-            // On paper the sun is an open circle with fine rays.
-            if (dark < 0.5) {
-                skyInk = max(skyInk, line(abs(miss - 0.020), 0.0011, ws));
-                float3 o = EYE + d * (b / len);
-                float turn = atan(dot(o, UP), dot(o, RIGHT)) / TAU * 72.0;
-                float gap = abs(fract(turn) - 0.5) / 72.0 * TAU * miss;
-                float longer = 0.050 + 0.030 * hash2(float2(mod(floor(turn), 72.0), 9.0));
-                float ray = line(gap, 0.0007, ws) * smoothstep(0.024, 0.030, miss) * (1.0 - smoothstep(0.6 * longer, longer, miss));
-                skyInk = max(skyInk, 0.7 * ray);
-            }
+            // On a light page the glow is a warm tint, and the disc is deeper toward its edge.
+            paleSky = mix(paleSky, float3(1.0, 0.89, 0.66), min(0.95 * exp(-miss * 15.0) + 0.24 * exp(-miss * 3.6), 1.0));
+            paleSky = mix(paleSky, mix(float3(1.0, 0.95, 0.76), float3(1.0, 0.81, 0.50), smoothstep(0.004, 0.021, miss)), sun);
             float C = B * B - A * 0.793125;
             if (C > 0.0) {
                 C = sqrt(C);
@@ -528,16 +526,17 @@ half4 main(float2 xy) {
                     float rim = line(abs(abs(S.z) - 0.0212), 0.0007, wz);
                     float3 face = space * 0.25 + light * (i == 0 ? 0.34 * (1.0 - 0.6 * seam) : 0.035 + 0.07 * seam) + light * rim * 0.30;
                     sky = mix(sky, face, plate);
-                    skyInk = mix(skyInk, i == 0 ? 0.26 + 0.35 * max(seam, rim) : 0.86 - 0.35 * seam, plate);
+                    float3 sheet = i == 0 ? float3(0.86, 0.88, 0.92) - 0.13 * max(seam, rim) : float3(0.61, 0.65, 0.75) + 0.15 * max(seam, rim);
+                    paleSky = mix(paleSky, sheet, plate);
                     // Wires hold them together.
                     float wire = line(abs(abs(S.z) - 0.016), 0.0005, wz) * (1.0 - plate);
                     sky += light * 0.13 * wire;
-                    skyInk = max(skyInk, 0.5 * wire);
+                    paleSky = mix(paleSky, float3(0.64, 0.67, 0.75), 0.6 * wire);
                 }
             }
         }
         color = covered > 0.0 ? mix(sky, color, covered) : sky;
-        ink = max(ink, skyInk * (1.0 - covered));
+        pale = covered > 0.0 ? mix(paleSky, pale, covered) : paleSky;
     }
 
     // A ship, for size.
@@ -554,19 +553,20 @@ half4 main(float2 xy) {
         float ship = clamp(0.5 - hull / w, 0.0, 1.0);
         float upper = clamp(o.y / w + 0.5, 0.0, 1.0) * smoothstep(-2.2 * w, -0.6 * w, hull);
         color = mix(color, space * 0.12 + light * 0.6 * upper, ship);
-        ink = mix(ink, 1.0, ship);
-        color += float3(accent.rgb) * 0.8 * (1.0 - smoothstep(0.0, 0.26, length(o - float2(-1.2, 0.0))));
+        pale = mix(pale, float3(0.44, 0.47, 0.57) + 0.40 * upper, ship);
+        float flame = 1.0 - smoothstep(0.0, 0.26, length(o - float2(-1.2, 0.0)));
+        color += float3(accent.rgb) * 0.8 * flame;
+        pale = mix(pale, float3(accent.rgb), 0.8 * flame);
     }
 
     if (dark < 0.5) {
-        float3 pen = mix(float3(fg.rgb) * 0.72, float3(accent.rgb), mark);
-        color = mix(back, pen, clamp(ink, 0.0, 1.0) * 0.86);
+        color = pale;
         space = back;
     }
     if (wallpaper < 0.5) {
         // Behind text the picture keeps its shapes but not its contrast: it is never bright under light text
         // or dark under dark text. It sinks into the very page lower down, so no edge shows where it ends.
-        float3 over = (color - space) * mix(mix(0.32, 0.52, dark), 0.65, mark);
+        float3 over = (color - space) * mix(mix(0.62, 0.52, dark), 0.65, mark);
         float l = max(dot(over, float3(0.30, 0.59, 0.11)), 0.0);
         color = back + over / (1.0 + 1.8 * l * dark);
         amount *= 1.0 - ground(y);

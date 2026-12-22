@@ -26,7 +26,7 @@
 // minutes, over the near rims and behind the far ones. Only the two hoops at the star follow `time`.
 //
 // Over the log the machine lies higher, is dimmer, and sinks into the page toward the newest lines, as much
-// as `fade` says. A light theme shows it as an engraving, in ink.
+// as `fade` says. A light theme shows it by day: pale brass and steel, bluer the farther away they are.
 //
 // What it costs: a pixel looks through the machine from the front to the back and stops at the first metal
 // that covers it. Most of the sky is only a glow and a few stars. Every tooth and girder turns into its
@@ -158,13 +158,14 @@ float sixth(float r, float a, float fr, float ft) {
     return c;
 }
 
-// The whole train in its plane: how much metal (x) and how much of its small lamps (y). P is x to the right
+// The whole train in its plane: how much metal (x), how much of its small lamps (y),
+// and whether it is one of the six (z), which are steel where the rest is brass. P is x to the right
 // and y away; an angle runs clockwise from the far side. jx and jy are what a pixel to the side and one up
 // are in P. `big` holds how far the middle wheel, the six, the ring and the pinions' circle are turned, and
 // `little` the hour ring and the pinions, seen from their circle.
-float2 train(float2 P, float2 jx, float2 jy, float4 big, float2 little) {
+float3 train(float2 P, float2 jx, float2 jy, float4 big, float2 little) {
     float r = max(length(P), 0.0001);
-    if (r > 2.42 || r < 0.36) return float2(0.0);
+    if (r > 2.42 || r < 0.36) return float3(0.0);
     float2 er = P / r;
     float2 et = float2(er.y, -er.x);
     float fr = length(float2(dot(jx, er), dot(jy, er)));
@@ -173,6 +174,7 @@ float2 train(float2 P, float2 jx, float2 jy, float4 big, float2 little) {
     float per = TAU * r;
     float c = 0.0;
     float lamp = 0.0;
+    float steel = 0.0;
     if (r < 0.55) {
         // The dial stands still: a mark for each hour, a long one for each six, short ones for ten minutes.
         if (r < 0.435) {
@@ -220,7 +222,9 @@ float2 train(float2 P, float2 jx, float2 jy, float4 big, float2 little) {
             float gt = length(float2(dot(jx, qt), dot(jy, qt)));
             // Turned so that one of its gaps meets each tooth of the middle wheel.
             float b = atan(Q.x, Q.y) - (phi * 2.25 + 0.5 * TAU - 0.5 * TAU / 48.0 - big.y);
-            c = max(c, sixth(q, b, gr, gt));
+            float own = sixth(q, b, gr, gt);
+            steel = step(c, own);
+            c = max(c, own);
             lamp = max(lamp, comb(b * 48.0 / TAU, 0.05, gt * 48.0 / (TAU * q)) * line(q - 0.565, 0.0035, gr)
                 * step(0.6, hash2(float2(mod(floor(b * 48.0 / TAU + 0.5), 48.0), mod(i, 6.0) + 9.0))));
         }
@@ -234,18 +238,26 @@ float2 train(float2 P, float2 jx, float2 jy, float4 big, float2 little) {
         lamp = max(lamp, comb(b * 156.0 / TAU, 0.05, ft * 156.0 / per) * line(r - 2.365, 0.005, fr)
             * step(0.6, hash2(float2(mod(floor(b * 156.0 / TAU + 0.5), 12.0), 5.0))));
     }
-    return float2(c, lamp);
+    return float3(c, lamp, steel);
 }
 
-// Lays a layer behind those in front of it. `seen` is the light so far (x), the ink (y), the small lamps (z)
+// Lays a layer behind those in front of it. `seen` is the light so far (x), the metal (y), the small lamps (z)
 // and what can still be seen through (w). c is the layer's metal, l the light on it, k its lamps.
 float4 behind(float4 seen, float c, float l, float k, float haze) {
     c *= 1.0 - 0.55 * haze;
     seen.x += seen.w * l;
-    seen.y += seen.w * c * (1.0 - 0.42 * min(l * 1.2, 1.0));
+    seen.y += seen.w * c;
     seen.z += seen.w * k * (1.0 - 0.4 * haze);
     seen.w *= 1.0 - c;
     return seen;
+}
+
+// The metal in a light theme. In the shade it is cooler, in the star's light (lit) warmer and paler, an edge
+// that catches the star (rim) is nearly white, and the air in front of it turns it into a pale blue.
+float3 painted(float3 metal, float lit, float rim, float air) {
+    float3 c = metal * mix(float3(0.81, 0.83, 0.89), float3(1.14, 1.08, 0.98), lit);
+    c = mix(c, float3(1.0, 0.95, 0.84), clamp(rim, 0.0, 1.0));
+    return mix(c, float3(0.86, 0.89, 0.93), air);
 }
 
 // One of the two hoops around the star, tilted by `tilt` and turned by `spin`.
@@ -372,6 +384,12 @@ half4 main(float2 xy) {
         seen = hoop(seen, d, px, -2.0 * spin, -0.95, 0.225, 0.026, 36.0, false);
     }
 
+    // In a light theme each layer lays its own color down. The hoops are brass, close to the light.
+    float3 paint = float3(0.0);
+    float3 brass = float3(0.80, 0.665, 0.44);
+    float3 pewter = float3(0.715, 0.720, 0.750);
+    if (dark < 0.5) paint = seen.y * brass * 0.86 + seen.x * float3(0.34, 0.32, 0.27);
+
     // The flat layers, from the top one down: the great ring, the train, the train's underside, the carrier.
     if (d.y < -0.02) {
         float3 Jy = UP - d * UP.y / d.y;
@@ -394,6 +412,7 @@ half4 main(float2 xy) {
             float c = 0.0;
             float l = 0.0;
             float k = 0.0;
+            float3 tone = pewter;
             if (i == 0) {
                 // The outermost works: one great ring, and hoops beyond it that end as hairs.
                 float b = atan(P.x, P.y) + turning(18.0);
@@ -407,9 +426,10 @@ half4 main(float2 xy) {
                 l = facing * (line(r - 3.01, 0.007, fr) + 0.66 * hair) * 0.9;
                 away = 0.75 * exp(-0.09 * r);
             } else if (i == 1) {
-                float2 g = train(P, jx, jy, big, little);
+                float3 g = train(P, jx, jy, big, little);
                 c = g.x;
                 k = g.y;
+                tone = mix(brass, pewter, g.z);
                 if (c > 0.02) {
                     // An edge that looks at the star catches its light.
                     float e = max(0.0060, 0.9 * fr);
@@ -418,7 +438,9 @@ half4 main(float2 xy) {
                 }
             } else if (i == 2) {
                 // The lower side of the same wheels, lit on the far half.
-                c = train(P, jx, jy, big, little).x;
+                float3 g = train(P, jx, jy, big, little);
+                c = g.x;
+                tone = mix(brass, pewter, g.z) * 0.84;
                 l = c * smoothstep(-0.15, 0.7, er.y) * 0.85;
             } else {
                 // The carrier that holds the six arbors.
@@ -427,6 +449,11 @@ half4 main(float2 xy) {
                 float b = (fract(a * 6.0 / TAU + 0.5) - 0.5) * TAU / 6.0;
                 if (r > 1.43 && r < 2.30) c = max(c, beam(sin(b) * r, r, 0.05, ft, fr));
                 l = facing * line(r - 1.277, 0.004, fr);
+            }
+            if (dark < 0.5) {
+                float lit = (0.25 + 0.75 * power) * exp(-0.35 * r) * 1.5 * smoothstep(-0.9, 0.9, er.y);
+                float air = 1.0 - exp(-max(t * ZOOM - 2.0, 0.0) * 0.19);
+                paint += seen.w * c * (1.0 - 0.55 * haze) * painted(tone, clamp(lit, 0.0, 1.0), l * away * power * 1.8, air);
             }
             seen = behind(seen, c, l * away * power * 1.25, k, haze);
         }
@@ -469,22 +496,27 @@ half4 main(float2 xy) {
         float3 bright = mix(float3(accent.rgb), float3(1.0, 0.98, 0.94), 0.70);
         color = mix(color, bright, hand) + float3(accent.rgb) * 0.34 * halo;
     } else {
-        // An engraving: ink for the metal, paper for the light, and rings of fine lines for the glow.
-        float cut = comb(dist * 46.0, 0.10 + 0.10 * exp(-dist * 3.0), 46.0 * px) * exp(-dist * 4.2) * (0.25 + 0.75 * v)
-            * smoothstep(R, R + 0.02, dist);
-        float ink = seen.y * (1.0 - 0.15 * smoothstep(0.35, 1.1, dist)) + open * max(0.60 * sky, 0.38 * cut);
-        ink += 0.95 * ballSeen - 0.6 * limb;
-        ink = max(ink, line(dist - R, 0.0013, px) * (1.0 - ballSeen));
-        color = mix(back, float3(fg.rgb) * 0.80, clamp(ink, 0.0, 1.0));
-        color = mix(color, float3(accent.rgb), clamp(seen.z * 0.9, 0.0, 1.0));
+        // Day: the page's own color, a little blue in the distance, and a warm glow around the star.
+        float warmth = power * (0.80 * exp(-dist * 5.0) + 0.42 * exp(-dist * dist * 3.4));
+        float3 air = back * mix(float3(1.0), float3(0.925, 0.955, 1.0), 0.75 * smoothstep(-0.25, 0.75, -q.y));
+        air = mix(air, float3(0.98, 0.835, 0.56), clamp(warmth, 0.0, 0.85));
+        float core = v * exp(-max(dist - R, 0.0) * 26.0);
+        air = mix(air, float3(1.0, 0.975, 0.90), 0.9 * core);
+        air = mix(air, float3(0.52, 0.53, 0.62), 0.45 * sky);
+        color = paint + air * open;
+        // The star's light also hangs in the air in front of the metal.
+        color = mix(color, float3(1.0, 0.90, 0.68), 0.55 * power * exp(-dist * 5.5) * (1.0 - open) * (1.0 - ballSeen));
+        color += ballSeen * float3(0.47, 0.48, 0.57) + limb * float3(0.45, 0.37, 0.22);
+        color += mix(float3(0.94, 0.76, 0.50), float3(1.0, 0.99, 0.95), v) * disc;
+        color = mix(color, float3(0.80, 0.47, 0.25), clamp(seen.z * 0.8, 0.0, 1.0));
         color = mix(color, back, bed * (1.0 - hand));
-        color = mix(color, float3(accent.rgb) * 0.88, hand);
+        color = mix(color, float3(accent.rgb) * 0.80, hand);
     }
 
     if (wallpaper < 0.5) {
         // Behind text the machine keeps its shapes but not its contrast, and the arm a little more of it. It
         // is never bright under light text or dark under dark text, and it sinks into the page lower down.
-        float3 part = (color - back) * mix(mix(0.36, 0.64, dark), 0.80, hand);
+        float3 part = (color - back) * mix(mix(0.52, 0.64, dark), mix(0.90, 0.80, dark), hand);
         float l = max(dot(part, float3(0.30, 0.59, 0.11)), 0.0);
         color = max(back + part / (1.0 + 1.9 * l * dark), 0.0);
         amount *= 1.0 - ground(y);

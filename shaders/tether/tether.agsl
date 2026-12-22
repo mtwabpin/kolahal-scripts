@@ -343,6 +343,9 @@ half4 main(float2 xy) {
     float star = 0.0;
     float land = 0.0;
     float towns = 0.0;
+    float soil = 0.0;
+    float shore = 0.0;
+    float green = 0.0;
     if (solid < 0.999 && planet < 1.0) {
         // The air: thin shells, brightest over the sun.
         if (out1 < 0.4) {
@@ -370,8 +373,8 @@ half4 main(float2 xy) {
         float2 g = float2(n.x, 0.6 * n.y + 0.8 * z) * sqrt(2.0 / max(1.0 - 0.8 * n.y + 0.6 * z, 0.2)) * (Rp * one / 1.72);
         float px = one / (1.72 * mix(z, 1.0, 0.25));
         float coast = 0.53 * noise(g * 6.0 + 43.7) + 0.27 * noise(g * 13.0 + 71.0) + 0.13 * noise(g * 29.0 + 17.0) + 0.07 * noise(g * 67.0 + 5.0);
-        float shore = coast - 0.45;
-        float soil = smoothstep(-0.006, 0.006, shore);
+        shore = coast - 0.45;
+        soil = smoothstep(-0.006, 0.006, shore);
         land = 0.05 * soil + 0.05 * bar(shore, 0.004, px * 5.0);
         if (soil > 0.0) {
             // The ground is bent twice, so roads swing in wide curves and wind a little too.
@@ -380,6 +383,7 @@ half4 main(float2 xy) {
             float crowd = smoothstep(0.35, 0.80, 0.65 * noise(g * 9.0 + 120.0) + 0.35 * noise(g * 23.0 + 60.0));
             float beach = 1.0 - smoothstep(0.004, 0.050, shore);
             crowd = clamp(crowd + 0.45 * beach * noise(g * 17.0 + 260.0), 0.0, 1.0);
+            green = crowd;
             float2 major = roads(bent * 11.0 + 40.0, px * 11.0, 0.007);
             float2 minor = roads(bent * 37.0 + 80.0, px * 37.0, 0.016);
             // A town is a round of streets, large where many people live, with a bright middle.
@@ -429,31 +433,45 @@ half4 main(float2 xy) {
         color += warm * (1.2 * rim * power + 0.95 * lamp) + ac * (0.85 * rail + 0.55 * halo);
         color = mix(color, mix(ac * 0.30, mix(ac, float3(1.0), 0.6), pane), cabin);
     } else {
-        // Ink on paper: shade is cut as lines that follow the planet's edge, and light is bare paper.
-        float3 ink = float3(fg.rgb) * 0.62;
+        // The same picture by daylight, in pale paint: a band of blue air that thins out into the page.
+        float dusk = 1.0 - risen;
+        float o = max(out1, 0.0);
+        float3 airy = mix(float3(0.67, 0.80, 0.91), float3(0.74, 0.75, 0.86), dusk);
+        float3 sunny = float3(1.0, 0.87, 0.66);
+        color = mix(color, airy, 0.62 * exp(-o * 4.2) + 0.25 * exp(-o * 40.0));
+        color = mix(color, sunny, clamp(risen * (0.50 * exp(-ds * 6.0) + 0.45 * exp(-ds * 22.0)), 0.0, 1.0));
+        color = mix(color, float3(fg.rgb), 0.45 * star);
+        color = mix(color, float3(1.0, 0.985, 0.92), disc);
         if (planet > 0.0) {
-            float deep = clamp(0.62 * exp(out1 * 9.0) + 0.10 - 0.5 * risen * exp(-along * along * 8.0) * exp(out1 * 30.0), 0.04, 0.8);
-            float pl = 150.0 * one;
-            float hatch = mix(bar(fract(-out1 * 150.0) - 0.5, 0.5 * deep, pl), deep, smoothstep(0.4, 0.9, pl));
-            color = mix(color, ink, planet * max(0.55 * hatch, clamp(0.95 * towns, 0.0, 0.9)));
+            // Shallow water is paler. Low land is green where people live, and high land is sand and ocher.
+            float3 sea = mix(float3(0.58, 0.72, 0.81), float3(0.70, 0.83, 0.87), smoothstep(-0.13, 0.0, shore));
+            float3 plain = mix(float3(0.89, 0.83, 0.70), float3(0.73, 0.77, 0.63), 0.75 * green);
+            float3 globe = mix(sea, mix(plain, float3(0.84, 0.73, 0.59), smoothstep(0.03, 0.24, shore)), soil);
+            globe = mix(globe, float3(0.74, 0.43, 0.27), 0.72 * (1.0 - exp(-towns * 1.1)));
+            // Farther from the sun it is in a soft shade, and at the edge the air lies over it.
+            float shade = 1.0 - exp(-along * along * 0.8 + 1.6 * min(out1, 0.0));
+            globe *= mix(float3(1.0), float3(0.80, 0.84, 0.92), 0.75 * max(shade, dusk));
+            globe = mix(globe, mix(airy, float3(1.0), 0.45), 0.80 * exp(out1 * 30.0) + 0.22 * exp(out1 * 6.0));
+            globe = mix(globe, sunny, 0.45 * risen * exp(-ds * 9.0));
+            color = mix(color, globe, planet);
         }
-        float lines = bar(out1 - 0.0005, 0.0012, one) + 0.6 * bar(out1 - 0.010, 0.0006, one) + 0.4 * bar(out1 - 0.022, 0.0005, one) + 0.25 * bar(out1 - 0.038, 0.0005, one);
-        color = mix(color, ink, min(lines, 1.0) * (0.35 + 0.65 * min(glow, 1.0)));
-        float rings = ds > 0.03 && ds < 0.8 ? bar(fract(ds * 42.0) - 0.5, 0.05, 42.0 * one) * exp(-ds * 9.0) * risen : 0.0;
-        color = mix(color, ink, clamp(rings + 0.8 * star + bar(ds - 0.017, 0.0011, one), 0.0, 1.0) * (1.0 - planet));
-        color = mix(color, back, 0.6 * solid);
-        color = mix(color, ink, clamp(0.86 * solid - 0.55 * rim * power, 0.0, 1.0));
-        color = mix(color, back, 0.9 * clamp(lamp, 0.0, 1.0));
-        color = mix(color, ac, 0.9 * clamp(rail, 0.0, 1.0));
-        color = mix(color, back, 0.5 * halo * (1.0 - cabin));
-        color = mix(color, mix(ac * 0.75, back, 0.85 * pane), cabin);
+        // Painted steel with a lit and a shaded side. The air takes its contrast far above and far below.
+        float across = clamp((p.x - ax) / (2.6 * half1 * co), -1.0, 1.0) * side;
+        float tone = clamp(0.10 + 1.05 * rim * power + 0.20 * across, 0.0, 1.0);
+        float3 steel = mix(float3(0.44, 0.49, 0.58), float3(0.87, 0.83, 0.76), tone);
+        steel = mix(steel, float3(1.0, 0.90, 0.66), 0.85 * clamp(lamp, 0.0, 1.0));
+        steel = mix(steel, mix(airy, back, smoothstep(-0.2, 0.6, t)), 0.50 * smoothstep(0.35, 1.45, t) + 0.28 * smoothstep(0.4, 1.4, -t));
+        color = mix(color, steel, solid);
+        color = mix(color, ac, 0.85 * clamp(rail, 0.0, 1.0));
+        color = mix(color, mix(ac, float3(1.0), 0.75), 0.6 * halo * (1.0 - cabin));
+        color = mix(color, mix(ac * 0.85, float3(1.0, 0.97, 0.90), 0.9 * pane), cabin);
     }
 
     if (!full) {
         // Behind text the picture keeps its shapes but not its contrast, and the car and its rail a little
         // more of it. It is never bright under light text or dark under dark text.
         float mark = clamp(max(cabin, max(rail, 0.5 * halo)), 0.0, 1.0);
-        float3 over = (color - empty) * mix(mix(0.36, 0.46, dark), 0.80, mark);
+        float3 over = (color - empty) * mix(mix(0.44, 0.46, dark), 0.80, mark);
         float l = max(dot(over, float3(0.30, 0.59, 0.11)), 0.0);
         color = max(back + over / (1.0 + 1.4 * l * dark), 0.0);
         // It sinks into the page lower down, the car less than the rest, so that a low one can be seen.
