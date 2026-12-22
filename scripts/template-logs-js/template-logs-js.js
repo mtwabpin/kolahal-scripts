@@ -2,7 +2,7 @@
 // @icon terminal
 // @desc Every kind of line a plugin can log, each with the code that makes it, in JavaScript: copy what you need
 // @author Kolahal
-// @version 1.2
+// @version 1.3
 // @command
 // @tags template, javascript
 // @requires 0.5.0
@@ -12,7 +12,7 @@
 //
 // A reference for logging. Run `template-logs-js` and read its lines next to this code: each part
 // below makes one kind of line. template-logs does the same in Lua.
-// The scripting guide's API page explains each call: mtwabpin.github.io/kolahal/scripting/api/
+// The plugins guide's API page explains each call: mtwabpin.github.io/kolahal/scripting/api/
 // Talks to: imgs.xkcd.com (the picture only).
 
 // A tap on a button below runs this plugin again with the button's words: event.name is "action".
