@@ -44,7 +44,8 @@ off, then or later.
 - `webdav-backup` sends your full backup, the file of Settings → Backup → Export everything, to a
   WebDAV folder once a day, such as Nextcloud's, ownCloud's or one on a NAS box; `webdav-backup`
   sends it now (Kolahal 1.12.0). The backup has your notes, to-dos, reminders, the log (without
-  notifications and calls), settings and other plugins' data. It is kept here only, like the widgets above.
+  notifications and calls), settings and other plugins' data. It doesn't replace a file that this phone
+  didn't send, unless you run `webdav-backup replace`. It is kept here only, like the widgets above.
 - `github-backup` keeps the same backup in a private GitHub repository once a day, each one a commit;
   `github-backup` sends it now (Kolahal 1.12.0). It refuses a repository that isn't private, and needs a
   fine-grained token with Contents read and write on that repository only. Kept here only too.
