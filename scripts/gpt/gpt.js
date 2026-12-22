@@ -1,7 +1,7 @@
 // @title GPT
 // @desc Ask OpenAI's GPT a question with your own OpenAI API key: gpt <question>
 // @author Kolahal
-// @version 1.1
+// @version 1.2
 // @command
 // @usage <question>
 // @secret OPENAI_API_KEY api.openai.com An OpenAI API key: platform.openai.com → API keys
@@ -19,9 +19,9 @@
 //
 //   gpt why is the sky blue     one question, one answer; nothing of it is kept
 //
-// Set the key once: `script secret gpt OPENAI_API_KEY`, or Scripts → gpt → Secrets. It is kept
-// encrypted, and Kolahal puts it in the request to api.openai.com only: the script never sees it.
-// A model: `script set gpt model gpt-6.1-terra`.
+// Set the key once: `plugin secret gpt OPENAI_API_KEY`, or Plugins → gpt → Secrets. It is kept
+// encrypted, and Kolahal puts it in the request to api.openai.com only: the plugin never sees it.
+// A model: `plugin set gpt model gpt-6.1-terra`.
 //
 // claude, gemini, openrouter and ollama ask other models the same way.
 
