@@ -41,6 +41,10 @@ off, then or later.
 - `lend` notes the money you lend to people and what they pay back, each with its day and a remark,
   and shows who owes you what on a page and a widget: `lend 500 Sam train tickets`, `lend back 200
   Sam` (Kolahal 0.5.38). It is kept here only, like the widgets above.
+- `webdav-backup` sends your full backup, the file of Settings → Backup → Export everything, to a
+  WebDAV folder once a day, such as Nextcloud's, ownCloud's or one on a NAS box; `webdav-backup`
+  sends it now (Kolahal 1.12.0). The backup has your notes, to-dos, reminders, the log (without
+  notifications and calls), settings and other plugins' data. It is kept here only, like the widgets above.
 - `reddit-broken` doesn't work: Reddit refuses its requests. It was the library's `reddit` until
   Kolahal 0.5.32, and is kept for anyone who wants to make it work (Kolahal 0.5.33).
 - `shaders/<name>/<name>.agsl`: one folder per shader, an effect that Kolahal draws over home. See
