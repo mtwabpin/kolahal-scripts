@@ -1,7 +1,7 @@
 -- @title Template: widget
 -- @desc A starting point for a widget: a number from the web, large, on a card on the widgets page
 -- @author Kolahal
--- @version 1.2
+-- @version 1.3
 -- @widget stat 2x1
 -- @tags template, widget, github
 -- @requires 0.5.9
@@ -21,7 +21,7 @@
 --
 -- The @widget line gives the kind of card and its size when placed. stat is one big value with up
 -- to 3 smaller ones. 2x1 is half the page wide and one row high; you can resize it later. The
--- scripting guide lists every kind and its fields.
+-- plugins guide lists every kind and its fields.
 --
 -- When it runs: the widgets page runs it when you place the widget, and when it shows the card
 -- with content over an hour old. That is enough for most widgets. To fill the card in the
@@ -54,7 +54,7 @@ local repo = json.decode(r.body)
 
 -- The card. Only value is needed. A typo in a field's name is an error that lists the fields.
 -- - title: the card's name. Without it: the @title line.
--- - icon: a name from the scripting guide's icon list, drawn in the card's colour, or an emoji.
+-- - icon: a name from the plugins guide's icon list, drawn in the card's colour, or an emoji.
 -- - color: a role (accent, good, warn, bad…), never a colour value: the theme picks it.
 -- - tap: what a tap on the card does. { url = … } opens a link; { args = … } runs this plugin
 --   again with those words. Without it, a tap runs the plugin again for the card.
