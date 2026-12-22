@@ -5,7 +5,7 @@
 -- @title Weight trend
 -- @icon monitor_weight
 -- @author Kolahal
--- @version 1.6
+-- @version 1.7
 -- @widget chart 2x2
 -- @page weeks
 -- @option unit kg|lb The unit you weigh in
@@ -262,7 +262,8 @@ local function showPage(view)
     rows[#rows + 1] = { title = fmt.day(noonOf(e.day)), trailing = weightText(inUnit(e)), detail = detail }
   end
   if rows[1] then rows[1].menu = { {
-    label = "Remove", args = "undo " .. view, danger = true,
+    -- Its day, so that a page opened before another change removes the entry its sheet names.
+    label = "Remove", args = "undo " .. view .. " " .. newest.day, danger = true,
     form = {
       title = newest.day == today and ("Remove today's " .. weightText(inUnit(newest)) .. "?")
         or ("Remove " .. weightText(inUnit(newest)) .. " from " .. dayMonth(newest.day) .. "?"),
@@ -300,7 +301,7 @@ local function showPage(view)
 end
 
 local word = trim(argline)
-local first, view = word:match("^(%S*)%s*(%S*)$")
+local first, view, which = word:match("^(%S*)%s*(%S*)%s*(%S*)$")
 view = (view == "year") and "year" or "weeks"
 -- A page's button or form: the page shows again, in the view it was in.
 local fromPage = started == "page"
@@ -311,7 +312,14 @@ local function openPage(v)
 end
 
 if first == "undo" then
-  local gone = table.remove(entries)
+  -- The newest entry, or on the page the one of the row's day. One removed since the page was opened
+  -- is left out, and the page shows the entries as they are.
+  local at = #entries
+  if which ~= "" then
+    at = nil
+    for i, e in ipairs(entries) do if e.day == which then at = i end end
+  end
+  local gone = at and table.remove(entries, at)
   if gone then save() end
   fillWidget()
   if fromPage then return openPage(view) end
