@@ -67,6 +67,59 @@ log("Backup", #text .. " bytes")
     library: [],
   },
   {
+    about: "schedule.at with its @uses line, on the Kolahal that has it",
+    name: "stretch",
+    lang: "js",
+    code: `// @title Stretch
+// @desc Says to stretch, 45 minutes after each time
+// @author Kolahal
+// @version 1.0
+// @command
+// @uses schedule
+// @requires 1.12.0
+schedule.at(Date.now() / 1000 + 45 * 60, { id: "stretch" });
+log("Stretch", schedule.list().length + " waiting");
+`,
+    kolahal: [],
+    library: [],
+  },
+  {
+    about: "schedule.at and schedule.cancel without a `-- @uses schedule` line",
+    name: "stretch-2",
+    lang: "lua",
+    code: `-- @title Stretch
+-- @desc Says to stretch, 45 minutes after each time
+-- @author Kolahal
+-- @version 1.0
+-- @command
+-- @requires 1.12.0
+schedule.at(os.time() + 45 * 60)
+if argline == "stop" then schedule.cancel() end
+`,
+    kolahal: [
+      "7: schedule.at needs a `-- @uses schedule` line",
+    ],
+    library: [],
+  },
+  {
+    about: "@uses schedule needs Kolahal 1.12.0",
+    name: "stretch-3",
+    lang: "lua",
+    code: `-- @title Stretch
+-- @desc Says to stretch, 45 minutes after each time
+-- @author Kolahal
+-- @version 1.0
+-- @command
+-- @requires 1.11.0
+-- @uses schedule
+schedule.at(os.time() + 45 * 60)
+`,
+    kolahal: [],
+    library: [
+      "6: It uses schedule, so it needs `-- @requires 1.12.0` or newer",
+    ],
+  },
+  {
     about: "termux.run needs a `// @uses termux` line, and @uses termux needs Kolahal 1.9.0",
     name: "disk-free",
     lang: "js",
