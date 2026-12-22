@@ -1,10 +1,11 @@
 -- webdav-backup.lua — your full backup, sent to a WebDAV folder once a day.
 -- @command
 -- @desc Sends your full backup to a WebDAV folder (Nextcloud, ownCloud, many NAS boxes) once a day, or now with webdav-backup. It has your notes, to-dos, reminders, the log, settings and other plugins' data
+-- @usage [replace]
 -- @title WebDAV backup
 -- @icon cloud_upload
 -- @author Kolahal
--- @version 1.0
+-- @version 1.1
 -- @requires 1.12.0
 -- @every 1d
 -- @notify
@@ -23,6 +24,11 @@
 -- It writes one file, replaced each time. Nextcloud and ownCloud keep the older versions of a file
 -- themselves (the file's Versions tab).
 --
+-- It replaces only the file it sent from this phone. When the server has another one under that
+-- name, such as the backup of the phone you had before, it sends nothing and says so. On a new
+-- phone, download that file and import it first (Settings → Backup), then run webdav-backup
+-- replace. Or keep both: set another name in the file option. Two phones need a name each.
+--
 -- To set it up:
 --   1. Make the folder on the server: the upload doesn't make one.
 --   2. plugin set webdav-backup url https://cloud.example.com/remote.php/dav/files/you/Backups/
@@ -33,12 +39,14 @@
 --   5. Switch the plugin on, with Your full backup. It runs once a day.
 --
 --   webdav-backup           send the backup now
+--   webdav-backup replace   the same, over a file this phone didn't send
 --
--- A run by its timer says in a notification when the backup couldn't be sent; a run you start
+-- A run by its timer says in a notification when the backup couldn't be made or sent; a run you start
 -- says it in the log.
 
 local PASSWORD = "WEBDAV_PASSWORD"
 local SET_URL = "plugin set webdav-backup url https://cloud.example.com/remote.php/dav/files/you/Backups/"
+local SET_FILE = "plugin set webdav-backup file my-phone.json"
 
 -- Started by its timer (event.name "every"), or by you (nil).
 local byTimer = event ~= nil and event.name == "every"
@@ -62,8 +70,10 @@ local function encoded(name)
   return (name:gsub("[^%w%-%._~]", function(c) return string.format("%%%02X", c:byte()) end))
 end
 
-if argline and argline:match("%S") then
-  return log(fmt.color("muted", "Usage: webdav-backup"), "Sends your full backup now")
+local word = (argline or ""):match("^%s*(.-)%s*$")
+if word ~= "" and word ~= "replace" then
+  return log(fmt.color("muted", "Usage: webdav-backup [replace]"),
+    "Sends your full backup now\nreplace: over a file this phone didn't send")
 end
 
 -- ---------------------------------------------------------------- settings
@@ -102,38 +112,92 @@ if not password then
   }, "plugin secret webdav-backup " .. PASSWORD)
 end
 
--- ---------------------------------------------------------------- upload
+-- ---------------------------------------------------------------- the server
 
 -- The folder and the name, with exactly one slash between them.
 local target = folder:gsub("/+$", "") .. "/" .. encoded(file)
 
--- Made fresh now. Without the Your full backup switch, the run stops here with an error.
-local text = backup.text()
-
--- A large backup takes a while on a slow line: wait up to a minute for the server.
-local sent, r = pcall(http.request, {
-  url = target,
-  method = "PUT",
-  body = text,
-  contentType = "application/json",
+-- One request for the file, signed in: the answer, or nil after saying that the server can't be reached.
+local function request(o)
+  o.url = target
   -- Kolahal fills in the password and makes the Basic sign-in itself: the plugin never sees it.
-  auth = { user = user, password = password },
-  timeout = 60,
-})
-if not sent then
-  return fail("Couldn't reach " .. host, { tostring(r) })
+  o.auth = { user = user, password = password }
+  local sent, r = pcall(http.request, o)
+  if sent then return r end
+  fail("Couldn't reach " .. host, { tostring(r) })
 end
 
-if r.ok then
-  return log(fmt.color("good", "Backup sent") .. ", " .. size(#text) .. " at " .. os.date("%H:%M"), host .. ": " .. file)
+-- Says why the server didn't do as asked, from the status it answered with.
+local function refused(status)
+  local hint
+  if status == 401 or status == 403 then
+    hint = "Check the user option and the app password in WEBDAV_PASSWORD"
+  elseif status == 404 or status == 409 then
+    hint = "The folder must exist: make it on the server first"
+  elseif status < 400 or status == 405 or status == 501 then
+    -- A web page, a redirect to one, or a server that doesn't know WebDAV's requests.
+    hint = "Check the url option: it must be the folder's WebDAV address"
+  else
+    hint = "Try again later, or check the server"
+  end
+  fail("HTTP " .. status .. " from " .. host, { hint })
 end
 
-local hint
-if r.status == 401 or r.status == 403 then
-  hint = "Check the user option and the app password in WEBDAV_PASSWORD"
-elseif r.status == 404 or r.status == 409 then
-  hint = "The folder must exist: make it on the server first"
-else
-  hint = "Try again later, or check the server"
+-- Asks WebDAV for the file itself (PROPFIND, Depth 0). Returns "none" when the server has no such
+-- file, its size in bytes as text, or "?" when the server doesn't say one. Nil after saying what
+-- went wrong. Only WebDAV answers 207, so a sign-in page that a redirect led to isn't taken for one.
+local function sizeThere()
+  local r = request{ method = "PROPFIND", headers = { Depth = "0" }, timeout = 20 }
+  if not r then return nil end
+  if r.status == 404 then return "none" end
+  if r.status ~= 207 then return refused(r.status) end
+  return (r.body or ""):match("getcontentlength[^>]*>%s*(%d+)%s*<") or "?"
 end
-fail("HTTP " .. r.status .. " from " .. host, { hint })
+
+-- ---------------------------------------------------------------- upload
+
+local there = sizeThere()
+if not there then return end
+
+-- Kept before each upload: the address, the size of the file then on the server, and the size sent.
+-- The file there now is this phone's when it has one of the two sizes: the first when that upload
+-- failed, the second when it worked, even if its answer never came.
+local keptUrl, keptBefore, keptSent = (store.get("sent") or ""):match("^(%S+) (%S+) (%S+)$")
+local ours = keptUrl == target and (there == keptBefore or there == keptSent or there == "?")
+if there ~= "none" and not ours and word ~= "replace" then
+  return fail("The server already has " .. file, {
+    "This phone didn't send it, so it isn't replaced",
+    "On a new phone, download it and import it first",
+    "To replace it: webdav-backup replace",
+    "To keep it: " .. SET_FILE,
+  }, "webdav-backup replace")
+end
+
+-- Made fresh now. It fails when the backup is too big, or without the Your full backup switch.
+-- The error ends the run, so that a run you start offers to allow the switch.
+local made, text = pcall(backup.text)
+if not made then
+  -- Without the place in this file that an error may start with.
+  if byTimer then notify("Backup not made", (tostring(text):gsub("^[%w_-]+:%d+: ", ""))) end
+  error(text, 0)
+end
+
+store.set("sent", target .. " " .. there .. " " .. #text)
+-- A large backup takes a while on a slow line: wait up to a minute for the server.
+local r = request{ method = "PUT", body = text, contentType = "application/json", timeout = 60 }
+if not r then return end
+if not r.ok then return refused(r.status) end
+
+-- A WebDAV server says 201 or 204 once it has stored a file. After any other answer, such as a web
+-- page, ask it for the file.
+if r.status ~= 201 and r.status ~= 204 then
+  local now = sizeThere()
+  if not now then return end
+  if now ~= tostring(#text) then
+    return fail("The server didn't store the backup", {
+      "Check the url option: it must be the folder's WebDAV address",
+    })
+  end
+end
+
+log(fmt.color("good", "Backup sent") .. ", " .. size(#text) .. " at " .. os.date("%H:%M"), host .. ": " .. file)
