@@ -46,3 +46,26 @@ test('a plugin that runs Termux commands asks for the internet, as one that runs
   // The word in prose is no call.
   deepStrictEqual(internet('-- Runs in Termux, or in termux when it is installed\nlog("hi")'), false);
 });
+
+test('a string or a comment that names the API is no call, as Kolahal 1.12.0 reads it', () => {
+  const api = { names: ['backup.text', 'notes.list', 'log'], namespaces: ['backup', 'notes'] };
+  const issues = (code, lang) => said(checkScript({ code, lang, api }).kolahal).filter((t) => /API|@uses/.test(t));
+  const lua = [
+    '-- @uses backup',
+    'local f = "kolahal-backup.json" -- see backup.json',
+    "local g = 'notes.txt'",
+    'local h = [[ backup.later ]]',
+    '--[==[ notes.missing ]==]',
+    'log(f .. g .. h)',
+    'local t = backup.txt()',
+  ].join('\n');
+  deepStrictEqual(issues(lua, 'lua'), ['7: backup.txt isn\'t in the API: backup.text?']);
+  const js = [
+    '// @uses backup',
+    'const f = "kolahal-backup.json"; // backup.json',
+    "const g = 'notes.txt'; /* notes.later */",
+    'const h = `${f} backup.json ${notes.lst()} notes.txt`;',
+    'log(f + g + h);',
+  ].join('\n');
+  deepStrictEqual(issues(js, 'js'), ['4: notes.lst isn\'t in the API: notes.list?']);
+});

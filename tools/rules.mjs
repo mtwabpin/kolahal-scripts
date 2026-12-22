@@ -487,10 +487,87 @@ function widgetIssue(rest) {
   return null;
 }
 
-/** The code with its comment lines emptied, as ScriptCheck reads it: a note about `http.get` is not a call. */
+/** The code with its comment lines emptied: a note about `http.get` is not a call. */
 const bodyOf = (code, lang) => {
   const comment = lang === 'lua' ? '--' : '//';
   return linesOf(code).map((line) => (line.trimStart().startsWith(comment) ? '' : line)).join('\n');
+};
+
+/**
+ * [code] with its comments and the text of its strings turned into spaces, as ScriptCheck.codeOnly reads it from
+ * Kolahal 1.12.0: a note about `http.get` is not a call, and neither is "kolahal-backup.json" or "notes.txt". Line
+ * breaks stay, so every offset keeps its line.
+ * - Lua: `-- …` to the line's end, `--[[ … ]]` and `--[==[ … ]==]`; '…' and "…", where a backslash escapes the
+ *   next character; long strings `[[ … ]]` and `[==[ … ]==]`.
+ * - JavaScript: `// …` to the line's end and `/* … *\/`; '…' and "…" as in Lua; templates `…`, whose `${ … }`
+ *   parts are code again.
+ * - A quoted string that no quote closes ends at its line's end. A long string, long comment, block comment or
+ *   template that never closes runs to the end.
+ */
+const codeOf = (code, lang) => {
+  const out = code.split('');
+  const n = code.length;
+  const blank = (from, to) => { for (let k = from; k < Math.min(to, n); k++) if (out[k] !== '\n') out[k] = ' '; };
+  const quotedEnd = (start) => {
+    const quote = code[start];
+    let k = start + 1;
+    while (k < n) {
+      if (code[k] === '\\') k += 2;
+      else if (code[k] === quote) return k + 1;
+      else if (code[k] === '\n') return k;
+      else k++;
+    }
+    return n;
+  };
+  const lineEnd = (start) => { const k = code.indexOf('\n', start); return k < 0 ? n : k; };
+  if (lang === 'lua') {
+    // The level of a long bracket at [start] (`[[` is 0, `[==[` is 2), or -1 when there is none.
+    const level = (start) => {
+      if (start >= n || code[start] !== '[') return -1;
+      let k = start + 1;
+      while (k < n && code[k] === '=') k++;
+      return k < n && code[k] === '[' ? k - start - 1 : -1;
+    };
+    const longEnd = (start, lvl) => {
+      const close = `]${'='.repeat(lvl)}]`;
+      const k = code.indexOf(close, start + lvl + 2);
+      return k < 0 ? n : k + close.length;
+    };
+    for (let i = 0; i < n;) {
+      const c = code[i];
+      let end = -1;
+      if (c === '-' && code[i + 1] === '-') { const l = level(i + 2); end = l >= 0 ? longEnd(i + 2, l) : lineEnd(i); }
+      else if (c === '[') { const l = level(i); end = l >= 0 ? longEnd(i, l) : -1; }
+      else if (c === '"' || c === "'") end = quotedEnd(i);
+      if (end < 0) i++; else { blank(i, end); i = end; }
+    }
+    return out.join('');
+  }
+  // For each `${ … }` open around this point: the braces opened inside it and not closed yet.
+  const subs = [];
+  let inTemplate = false;
+  for (let i = 0; i < n;) {
+    const c = code[i];
+    const next = i + 1 < n ? code[i + 1] : ' ';
+    if (inTemplate) {
+      if (c === '\\') { blank(i, i + 2); i += 2; }
+      else if (c === '`') { blank(i, i + 1); i++; inTemplate = false; }
+      else if (c === '$' && next === '{') { blank(i, i + 2); i += 2; subs.push(0); inTemplate = false; }
+      else { blank(i, i + 1); i++; }
+      continue;
+    }
+    if (c === '/' && next === '/') { const e = lineEnd(i); blank(i, e); i = e; }
+    else if (c === '/' && next === '*') { const k = code.indexOf('*/', i + 2); const e = k < 0 ? n : k + 2; blank(i, e); i = e; }
+    else if (c === '"' || c === "'") { const e = quotedEnd(i); blank(i, e); i = e; }
+    else if (c === '`') { blank(i, i + 1); i++; inTemplate = true; }
+    else if (c === '{') { if (subs.length) subs[subs.length - 1]++; i++; }
+    else if (c === '}' && subs.length) {
+      // The `}` that closes a `${`: what follows is the template's text again.
+      if (subs[subs.length - 1] === 0) { subs.pop(); blank(i, i + 1); inTemplate = true; } else subs[subs.length - 1]--;
+      i++;
+    } else i++;
+  }
+  return out.join('');
 };
 
 /**
@@ -566,7 +643,7 @@ function editorIssues(code, lang, api) {
     });
   }
 
-  const body = bodyOf(code, lang);
+  const body = codeOf(code, lang);
   const uses = usesOf(code);
   for (const [use, call] of NEEDS) {
     if (uses.includes(use)) continue;
