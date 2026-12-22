@@ -111,13 +111,14 @@ whole site, a folder for each version branch, as GitHub publishes it.
 - An `@uses` line for everything that needs one: `apps` for `apps.list()`, `clipboard` for
   `clipboard.get()` and `.set()`, `notifications` for `notifications.recent()` and
   `@on notification`, `commands` for `launcher.run()`, `dnd` for `device.dnd()` and `.setDnd()`,
-  `work` for `device.work()` and `.setWork()`, `usage` for `usage.*`, `tty` for `tty.screen()`
-  and `effects` for `shader.play()`, as
+  `work` for `device.work()` and `.setWork()`, `usage` for `usage.*`, `tty` for `tty.screen()`,
+  `effects` for `shader.play()`, `termux` for `termux.run()` and `backup` for `backup.text()`, as
   [What a plugin may use](https://mtwabpin.github.io/kolahal/scripting/overview/#what-a-plugin-may-use) lists them.
 - Known `@on` events, and `@every` / `@at` values Kolahal understands. `@on notification` may name
   apps by package, as in `@on notification com.example.chat`, and then needs `@requires 0.5.18` or newer.
-- For an API key: `@secret NAME site description` naming the site it is sent to (not `*`), an
-  `@secret` line for each name `secrets.get` reads, and `@requires 0.4.0` or newer.
+- For an API key: `@secret NAME site description` naming the site it is sent to (or `*` alone, for a
+  password to a server that each person names in an option, such as a WebDAV folder's), an `@secret`
+  line for each name `secrets.get` reads, and `@requires 0.4.0` or newer.
 - `@requires 0.4.1` or newer for a plugin that calls `fmt`, `md` or `logs`, and `@requires 0.4.4`
   or newer for one with `@uses dnd` or `@uses work`.
 - `@requires 0.5.20` or newer for a plugin that calls `web.open()`.
@@ -143,6 +144,9 @@ whole site, a folder for each version branch, as GitHub publishes it.
   stat's.
 - `@requires 0.5.23` or newer for an `http.request` with a `timeout`: an older Kolahal stops a request
   after 30 seconds all the same. Kolahal's editor says this one too.
+- `@requires 1.12.0` or newer for an `http.request` with `auth`: an older Kolahal sends the request
+  without it.
+- `@requires 1.9.0` or newer for `@uses termux`, and `@requires 1.12.0` for `@uses backup`.
 - `@requires 0.5.23` or newer for a `versus` side's `clock` or `lines`. The check looks for each in a
   plugin whose `@widget` line names `versus`. A side's own `score` needs it too, though the check
   can't tell it from the card's.

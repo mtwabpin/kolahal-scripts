@@ -255,6 +255,44 @@ log(r.body);
     library: [],
   },
   {
+    about: 'A request that signs in with auth, in a script for an older Kolahal, which sends it without: said for the phone too',
+    name: 'folder-list',
+    lang: 'lua',
+    code: `-- @title Folder list
+-- @desc What is in a WebDAV folder
+-- @author Kolahal
+-- @version 1.0
+-- @requires 1.9.0
+-- @secret PASSWORD * The password for your user on the server
+-- @option url "" The folder's address
+-- @option user "" Your user name on the server
+local r = http.request{
+  url = options.url, method = "PROPFIND",
+  auth = { user = options.user, password = secrets.get("PASSWORD") },
+}
+log(r.body)
+`,
+    kolahal: [
+      '9: http.request\'s auth needs \`-- @requires 1.12.0\` or newer\nAn older Kolahal sends the request without it',
+    ],
+    library: [],
+  },
+  {
+    about: 'A field called auth inside a request\'s body is the server\'s own: any Kolahal sends it',
+    name: 'sign-in',
+    lang: 'js',
+    code: `// @title Sign in
+// @desc Asks a server for a session
+// @author Kolahal
+// @version 1.0
+// @connects example.com
+const r = await http.request({ url: "https://example.com/session", method: "POST", body: { auth: { user: "sam" } }, headers: { auth: "x" } });
+log(r.body);
+`,
+    kolahal: [],
+    library: [],
+  },
+  {
     about: 'A chart\'s marks and goal in a script for an older Kolahal, which refuses them',
     name: 'spending',
     lang: 'lua',
@@ -544,7 +582,7 @@ widget.show{ kind = "list", items = { { title = "Run", trailing = t.goal } } }
     library: [],
   },
   {
-    about: 'A call that isn\'t in the API, when the API\'s names are given (the website has them; check.mjs doesn\'t)',
+    about: 'A call that isn\'t in the API, when the API\'s names are given (the website and check.mjs have them)',
     name: 'typo',
     lang: 'lua',
     api: { names: ['http', 'http.get', 'http.request', 'log'], namespaces: ['http'] },
