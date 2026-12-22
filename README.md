@@ -41,6 +41,9 @@ off, then or later.
 - `lend` notes the money you lend to people and what they pay back, each with its day and a remark,
   and shows who owes you what on a page and a widget: `lend 500 Sam train tickets`, `lend back 200
   Sam` (Kolahal 0.5.38). It is kept here only, like the widgets above.
+- `your-day` shows your next events, the next reminder, your to-dos and unread headlines one at a time on a
+  widget: a tap turns to the next, and a to-do's button marks it as done (Kolahal 1.12.0). It is kept here
+  only, like the widgets above.
 - `webdav-backup` sends your full backup, the file of Settings → Backup → Export everything, to a
   WebDAV folder once a day, such as Nextcloud's, ownCloud's or one on a NAS box; `webdav-backup`
   sends it now (Kolahal 1.12.0). The backup has your notes, to-dos, reminders, the log (without
