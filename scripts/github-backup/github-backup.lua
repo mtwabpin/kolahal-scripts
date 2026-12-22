@@ -4,7 +4,7 @@
 -- @title GitHub backup
 -- @icon cloud_upload
 -- @author Kolahal
--- @version 1.0
+-- @version 1.1
 -- @requires 1.12.0
 -- @every 1d
 -- @notify
@@ -20,7 +20,8 @@
 -- Sends the same file as Settings → Backup → Export everything to a private repository on GitHub.
 -- Each backup is a commit, so the repository's history keeps the older ones. The backup has your
 -- notes, to-dos, reminders, the log (without notifications and calls), settings and what other
--- plugins keep: it refuses a repository that isn't private. Talks to: api.github.com only.
+-- plugins keep: it refuses a repository that isn't private, and a company's internal one, which
+-- every member can read. Talks to: api.github.com only.
 --
 -- To set it up:
 --   1. On GitHub, make a new private repository, such as kolahal-backup, with a README
@@ -33,7 +34,7 @@
 --
 --   github-backup           send the backup now
 --
--- A run by its timer says in a notification when the backup couldn't be sent; a run you start
+-- A run by its timer says in a notification when the backup couldn't be made or sent; a run you start
 -- says it in the log. A token has an expiry date: when it runs out, make a new one.
 --
 -- It uses GitHub's Git data API (a blob, a tree, a commit, then the branch), which takes the file
@@ -140,8 +141,9 @@ end
 
 local info, line, message, status = call("GET", "")
 if not info then return failed("the repository", line, message, status) end
--- A backup holds your notes and the rest: never in a repository anyone can read.
-if info.private ~= true then
+-- A backup holds your notes and the rest: never in a repository anyone can read. An internal one,
+-- which a company's members can read, counts as private too: only its visibility tells them apart.
+if info.private ~= true or (info.visibility or "private") ~= "private" then
   return fail(repo .. " isn't private", { "Make it private on GitHub (Settings → Danger Zone), or pick another" })
 end
 local branch = info.default_branch or "main"
@@ -159,8 +161,14 @@ local commit
 commit, line, message, status = call("GET", "/git/commits/" .. tostring(parent))
 if not commit then return failed("its last commit", line, message, status) end
 
--- Made fresh now. Without the Your full backup switch, the run stops here with an error.
-local text = backup.text()
+-- Made fresh now. It fails when the backup is too big, or without the Your full backup switch.
+-- The error ends the run, so that a run you start offers to allow the switch.
+local ready, text = pcall(backup.text)
+if not ready then
+  -- Without the place in this file that an error may start with.
+  if byTimer then notify("Backup not made", (tostring(text):gsub("^[%w_-]+:%d+: ", ""))) end
+  error(text, 0)
+end
 
 -- The file as text (UTF-8), then a tree with it in place of the old one, a commit, and the branch.
 -- A large backup takes a while on a slow line: its upload waits up to a minute.
