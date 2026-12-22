@@ -1,7 +1,7 @@
 -- @title Template: command
 -- @desc A starting point for a command you type: reads its words, logs lines that do something when tapped
 -- @author Kolahal
--- @version 1.4
+-- @version 1.5
 -- @command
 -- @usage [name]
 -- @tags template
@@ -29,7 +29,7 @@ md.log("**Try**", "- `template-command Ada`\n- `template-command` on its own")
 
 -- fmt styles parts of any line, and text from the web needs no escaping in it. Colours come from
 -- the theme by role (good, warn, bad, muted, accent, …), so they read in every theme.
-log("The scripting guide", fmt.color("muted", "mtwabpin.github.io/kolahal"), {
+log("The plugins guide", fmt.color("muted", "mtwabpin.github.io/kolahal"), {
   url = "https://mtwabpin.github.io/kolahal/scripting/overview/",
 })
 
