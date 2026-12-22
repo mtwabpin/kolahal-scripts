@@ -135,6 +135,9 @@ local function failed(what, line, message, status)
     hints[#hints + 1] = "The token is wrong or has run out: set GITHUB_TOKEN again"
   elseif status == 403 or status == 404 then
     hints[#hints + 1] = "Check the repo option, and that the token has Contents read and write on " .. repo
+  elseif status and status >= 300 and status < 400 then
+    -- Kolahal doesn't follow a redirect with a change to the branch.
+    hints[#hints + 1] = "The repository may have a new name: set the repo option to it"
   end
   fail(line .. " (" .. what .. ")", hints)
 end
