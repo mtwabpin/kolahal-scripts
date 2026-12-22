@@ -1,7 +1,7 @@
 // @title Ollama
 // @desc Ask a model on your own Ollama server a question: ollama <question>
 // @author Kolahal
-// @version 1.1
+// @version 1.2
 // @command
 // @usage <question>
 // @option url http://localhost:11434 Your Ollama server's address
@@ -19,9 +19,9 @@
 //
 // A server on this phone (in Termux, say) answers at the default address. One on another computer:
 // start it with OLLAMA_HOST=0.0.0.0 so it listens beyond itself, then
-// `script set ollama url http://192.168.1.20:11434`. On Android 17 and newer, Android itself blocks
+// `plugin set ollama url http://192.168.1.20:11434`. On Android 17 and newer, Android itself blocks
 // the local network, and a request to a computer on it fails after a timeout.
-// A model: `script set ollama model llama3.2`.
+// A model: `plugin set ollama model llama3.2`.
 //
 // claude, gpt, gemini and openrouter ask other models the same way, each with its company's key.
 
