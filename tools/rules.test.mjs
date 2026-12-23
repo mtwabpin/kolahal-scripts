@@ -125,6 +125,22 @@ test('fmt.mono needs Kolahal 1.15.0', () => {
   deepStrictEqual(issues('1.14.0').length, 1);
 });
 
+test('a page\'s pager is arrows or names, and needs Kolahal 1.15.0', () => {
+  const issues = (field, requires = '1.15.0', lang = 'lua') => said(checkScript({
+    name: 'gate', lang, code: lang === 'lua'
+      ? `-- @command\n-- @page x\n-- @requires ${requires}\nlocal p = { title = "a", ${field} }\nif args[1] == "x" and not page.show(p) then page.log(p) end\n`
+      : `// @command\n// @page x\n// @requires ${requires}\nconst p = { title: "a", ${field} };\nif (args[0] === "x" && !page.show(p)) page.log(p);\n`,
+  }).library).filter((x) => x.includes('pager'));
+  deepStrictEqual(issues('pager = "names"'), []);
+  deepStrictEqual(issues('pager: "arrows"', '1.15.0', 'js'), []);
+  deepStrictEqual(issues('pager = "names"', '1.14.0').length, 1);
+  deepStrictEqual(issues('pager = "dots"').length, 1);
+  deepStrictEqual(issues('pager: "dots"', '1.15.0', 'js').length, 1);
+  deepStrictEqual(issues('} p.pager = "names" p.x = {', '1.14.0').length, 1);
+  // Words in a string.
+  deepStrictEqual(issues('text = "pager = dots"', '1.14.0'), []);
+});
+
 test('a shader widget needs Kolahal 1.15.0, by its @widget line alone too', () => {
   const said = (requires) => checkScript({ name: 'waves', fileName: 'waves.lua', code: [
     '-- @desc Waves that move', '-- @author Kolahal', '-- @version 1.0', '-- @widget shader 4x4', `-- @requires ${requires}`,
