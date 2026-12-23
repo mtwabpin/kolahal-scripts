@@ -10,7 +10,7 @@
 // scripts are only checked for syntax on GitHub. Shaders are not compiled: Android has the compiler.
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 // The rules themselves are in rules.mjs, which Kolahal's website runs too: this file reads the files, checks
@@ -164,6 +164,15 @@ function checkShaderDir(dir) {
     },
   };
 }
+
+// A link would publish a file from outside this repository: what is read and copied below follows one.
+const links = ['scripts', 'shaders'].flatMap((root) => {
+  if (!lstatSync(root, { throwIfNoEntry: false })) return [];
+  if (lstatSync(root).isSymbolicLink()) return [root];
+  return readdirSync(root, { recursive: true }).map((f) => join(root, f)).filter((f) => lstatSync(f).isSymbolicLink());
+});
+for (const f of links) console.log(`::error file=${f}::${f} is a link: only files and folders go there`);
+if (links.length) process.exit(1);
 
 const folders = (root) => (existsSync(root) ? readdirSync(root).filter((d) => statSync(join(root, d)).isDirectory()).sort() : []);
 const dirs = folders('scripts');
