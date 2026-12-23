@@ -570,7 +570,7 @@ widget.show{ title = "Tokyo" }
     kolahal: [
       '6: @widget clock 3x2 isn\'t a size: 1x1, 2x1, 2x2, 4x1, 4x2, 4x4',
       '7: Unknown directive @evrey: @every?',
-      '8: @on unlok isn\'t an event: unlock, charger, unplug, wifi, offline, notification, boot, headset',
+      '8: @on unlok isn\'t an event: unlock, charger, unplug, wifi, offline, vpn, notification, boot, headset',
     ],
     library: [],
   },

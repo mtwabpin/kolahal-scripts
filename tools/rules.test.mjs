@@ -157,6 +157,15 @@ test('device.vpn needs Kolahal 1.15.0', () => {
   deepStrictEqual(issues('1.14.0').length, 1);
 });
 
+test('@on vpn is an event, and needs Kolahal 1.15.0', () => {
+  const issues = (on, requires) => said(checkScript({
+    name: 'gate', lang: 'lua', code: `-- @on ${on}\n-- @requires ${requires}\nlog(event.on and "on" or "off")\n`,
+  }).library).filter((x) => x.includes('vpn'));
+  deepStrictEqual(issues('vpn', '1.15.0'), []);
+  deepStrictEqual(issues('wifi, vpn', '1.14.0').length, 1);
+  deepStrictEqual(issues('wifi', '1.14.0'), []);
+});
+
 // What Kolahal's own tests check too, case by case, is in its site/scripts/plugin-cases.json.
 test('the names of a plugin are its code\'s, not its comments\' and strings\'', () => {
   const names = (code) => namesIn(code).trim().replace(/ +/g, ' ');
