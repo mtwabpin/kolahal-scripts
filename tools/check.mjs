@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Checks every script in scripts/ and every shader in shaders/, the way a pull request is checked. With
 // `--out <dir>` it also writes what Kolahal reads from GitHub Pages: <dir>/index.json,
-// <dir>/scripts/<name>/<file> with the shaders it brings, and <dir>/shaders/<name>/<name>.agsl.
+// <dir>/scripts/<name>/<file> with the files it brings, and <dir>/shaders/<name>/<name>.agsl.
 //
 //   node tools/check.mjs            check only
 //   node tools/check.mjs --out _site
@@ -11,7 +11,7 @@
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 // The rules themselves are in rules.mjs, which Kolahal's website runs too: this file reads the files, checks
 // their syntax, and writes what is published.
@@ -42,7 +42,7 @@ const said = (x) => `line ${x.line}: ${oneLine(x)}`;
 
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
-/** The shaders the plugin [dir] brings, in its shaders folder: what is wrong with them and [code]'s @shaders line, and their entries in the list. */
+/** The files the plugin [dir] brings, in its shaders and web folders: what is wrong with them and [code]'s @shaders and @web lines, and their entries in the list. */
 function checkPack(dir, code) {
   const folder = `scripts/${dir}/shaders`;
   const names = existsSync(folder) ? readdirSync(folder).sort() : [];
@@ -57,8 +57,15 @@ function checkPack(dir, code) {
     for (const x of [...kolahal, ...library].sort((a, b) => a.line - b.line)) (x.level === 'error' ? problems : warnings).push(`shaders/${f} ${said(x)}`);
     return { name, path: `${folder}/${f}`, size: bytes.length, sha256: sha256(bytes) };
   });
-  problems.push(...packIssues(code, entries.map((e) => ({ name: e.name, bytes: e.size }))).map(said));
-  return { problems, warnings, entries };
+  const site = `scripts/${dir}/web`;
+  const web = (existsSync(site) ? readdirSync(site).sort() : []).map((name) => {
+    const bytes = readFileSync(join(site, name));
+    if (!Buffer.from(bytes.toString('utf8'), 'utf8').equals(bytes)) problems.push(`web/${name}: not UTF-8 text`);
+    return { name, path: `${site}/${name}`, size: bytes.length, sha256: sha256(bytes) };
+  });
+  const sizes = (list) => list.map((e) => ({ name: e.name, bytes: e.size }));
+  problems.push(...packIssues(code, sizes(entries), sizes(web)).map(said));
+  return { problems, warnings, entries, web };
 }
 
 function check(dir) {
@@ -110,8 +117,9 @@ function check(dir) {
       requires: header.requires,
       size: bytes.length,
       sha256: sha256(bytes),
-      // The shaders it brings. A Kolahal before 1.15.0 doesn't read them, and doesn't install the plugin (@requires).
+      // The files it brings. A Kolahal before 1.15.0 doesn't read them, and doesn't install the plugin (@requires).
       ...(pack.entries.length ? { shaders: pack.entries } : {}),
+      ...(pack.web.length ? { web: pack.web } : {}),
     },
   };
 }
@@ -192,8 +200,10 @@ if (out > 0) {
   for (const e of entries) {
     mkdirSync(join(site, 'scripts', e.name), { recursive: true });
     copyFileSync(e.path, join(site, e.path));
-    if (e.shaders) mkdirSync(join(site, 'scripts', e.name, 'shaders'), { recursive: true });
-    for (const s of e.shaders ?? []) copyFileSync(s.path, join(site, s.path));
+    for (const s of [...(e.shaders ?? []), ...(e.web ?? [])]) {
+      mkdirSync(dirname(join(site, s.path)), { recursive: true });
+      copyFileSync(s.path, join(site, s.path));
+    }
   }
   for (const s of shaders) {
     mkdirSync(join(site, 'shaders', s.name), { recursive: true });

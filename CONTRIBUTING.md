@@ -13,7 +13,7 @@
    ```
 
    Then, as it needs them: `@command` and `@usage`, `@every` or `@at` and `@notify`, `@on`, `@uses`,
-   `@secret`, `@option`, `@widget`, `@page`, `@shaders`, `@gives`, `@icon`, `@tags`, `@connects` and the service's lines
+   `@secret`, `@option`, `@widget`, `@page`, `@shaders`, `@web`, `@gives`, `@icon`, `@tags`, `@connects` and the service's lines
    ([below](#a-plugin-that-uses-the-internet)), and `@requires` with the oldest Kolahal it works with.
    [Describing a plugin](https://mtwabpin.github.io/kolahal/scripting/overview/#describing-a-plugin)
    explains each one. [scripts/moon](scripts/moon/moon.lua) is a small example.
@@ -79,6 +79,26 @@ the Shaders tab doesn't list them.
    each with 1 to 64 numbers.
 
 Raise the plugin's `@version` when only a shader changes, too: Kolahal then offers the update with its new number.
+
+## A plugin that brings web files
+
+A plugin's page can have [web cards](https://mtwabpin.github.io/kolahal/scripting/api/#a-web-card-on-a-page): HTML, CSS and
+JavaScript of its own, for a lesson, a diagram or a quiz. Its files are installed, updated and deleted with it.
+
+1. Put them beside the plugin, as `scripts/<name>/web/<file>`: small letters, digits and `-`, up to 40, then `.html`, `.css`,
+   `.js` or `.svg`. At most 12 files, 64 KB each and 256 KB together, all UTF-8 text.
+2. Name them all in the plugin's header, with the Kolahal they need:
+
+   ```lua
+   -- @web lesson.html, lesson.css, quiz.js
+   -- @requires 1.15.0
+   ```
+
+3. Show one with a card: `{ kind = "web", file = "lesson.html", data = { … }, alt = "What it shows" }`.
+4. Nothing in them loads from the web: no library or font from another site. Write the code to be read, not minified.
+5. Use the theme's colors (`var(--text)`, `var(--accent)`), so the page looks right in every theme.
+
+Raise the plugin's `@version` when only a web file changes, too.
 
 ## Sharing a shader
 
@@ -179,8 +199,10 @@ whole site, a folder for each version branch, as GitHub publishes it.
 - `@requires 1.13.0` or newer for an `http.request` with `save` or `file`: an older Kolahal leaves them out.
 - `@requires 1.13.0` or newer for a plugin that calls `db.*`, `backup.zip()`, `backup.files()`, `files.zip()` or
   `http.base64()`. `db` needs no `@uses` line: the database is the plugin's own, as its `store` is.
-- `@requires 1.15.0` or newer for an `@shaders` line, `shader.redraw()`, `shader.picture()` and a card of kind `shader`.
-- An `@shaders` line that names each file in the plugin's `shaders` folder, and no other.
+- `@requires 1.15.0` or newer for an `@shaders` or `@web` line, `shader.redraw()`, `shader.picture()` and a card of kind
+  `shader` or `web`.
+- An `@shaders` line that names each file in the plugin's `shaders` folder, and an `@web` line that names each in its `web`
+  folder, and no other.
 - `@requires 1.9.0` or newer for `@uses termux`, `@requires 1.12.0` for `@uses backup` and `@uses schedule`,
   and `@requires 1.13.0` for `@uses files` and `@uses wallpaper`.
 - `@requires 0.5.23` or newer for a `versus` side's `clock` or `lines`. The check looks for each in a

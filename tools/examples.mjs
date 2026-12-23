@@ -55,6 +55,40 @@ log("hi");
     library: ["5: @shaders names shells twice"],
   },
   {
+    about: "@web and a web card need Kolahal 1.15.0. @web takes files' names, with their endings",
+    name: "angles",
+    lang: "lua",
+    code: `-- @title Angles
+-- @desc A question a day
+-- @author Kolahal
+-- @version 1.0
+-- @page
+-- @web lesson.html, quiz.js, quiz.js
+-- @web photo.png
+-- @requires 1.14.0
+local open = page.show{ title = "Angles", cards = { { kind = "web", file = "lesson.html", alt = "A question" } } }
+`,
+    kolahal: ["7: @web photo.png isn't a web file's name: small letters, digits and -, at most 40, then .html, .css, .js or .svg"],
+    library: [
+      "6: @web names quiz.js twice",
+      "8: It has an @web line, so it needs `-- @requires 1.15.0` or newer",
+      "8: It has a web card, so it needs `-- @requires 1.15.0` or newer",
+    ],
+  },
+  {
+    about: "a web card is a page's: no widget is of its kind",
+    name: "angles",
+    lang: "lua",
+    code: `-- @title Angles
+-- @desc A question a day
+-- @author Kolahal
+-- @version 1.0
+-- @widget web
+`,
+    kolahal: ["5: @widget web isn't a kind: stat, text, list, progress, chart, countdown, buttons, toggles, clock, agenda, image, versus, sky, tiles, columns, table, code, terminal, choice, counter, share, trip, deck, shader"],
+    library: [],
+  },
+  {
     about: "@data lines: numbers a plugin gives a shader, with their array",
     name: "shells",
     lang: "agsl",

@@ -83,6 +83,18 @@ test('a plugin\'s @shaders line and its shaders are the same', () => {
   deepStrictEqual(packIssues('-- @title Atoms\n', []), []);
 });
 
+test('a plugin\'s @web line and its web files are the same', () => {
+  const code = '-- @title Angles\n-- @web lesson.html, quiz.js\n';
+  const issues = (...files) => said(packIssues(code, [], files.map(([name, bytes = 100]) => ({ name, bytes }))));
+  deepStrictEqual(scriptHeader(code).web, ['lesson.html', 'quiz.js']);
+  deepStrictEqual(issues(['lesson.html'], ['quiz.js']), []);
+  deepStrictEqual(issues(['lesson.html'], ['photo.png']), [
+    '2: @web names quiz.js, and there is no web/quiz.js',
+    '2: web/photo.png isn\'t on the plugin\'s @web line',
+  ]);
+  deepStrictEqual(issues(['lesson.html', 70000], ['quiz.js']), ['2: web/lesson.html is 70000 bytes\nA file has 1 to 65536']);
+});
+
 test('a shader that a plugin brings needs a name of its own, and the rest is the plugin\'s', () => {
   const code = (header) => `${header}uniform shader content;\nhalf4 main(float2 xy) { return content.eval(xy); }\n`;
   const library = (name, header) => said(checkShader({ name, code: code(header), pack: true }).library);
