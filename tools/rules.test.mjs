@@ -138,6 +138,27 @@ test('fmt.mono needs Kolahal 1.15.0', () => {
   deepStrictEqual(issues('1.14.0').length, 1);
 });
 
+test('wallpaper.set\'s home needs Kolahal 1.15.0', () => {
+  const issues = (call, requires = '1.13.0', lang = 'lua') => said(checkScript({
+    name: 'gate', lang, code: `${lang === 'lua' ? '--' : '//'} @requires ${requires}\n${lang === 'lua' ? '--' : '//'} @uses wallpaper\n${call}\n`,
+  }).library).filter((x) => x.includes('wallpaper.set'));
+  const lua = 'wallpaper.set(lock.file, { home = home.file })';
+  const comment = (mark) => `1: It calls wallpaper.set with home, so it needs \`${mark} @requires 1.15.0\` or newer`;
+  deepStrictEqual(issues(lua), [comment('--')]);
+  deepStrictEqual(issues(lua, '1.14.0'), [comment('--')]);
+  deepStrictEqual(issues(lua, '1.15.0'), []);
+  deepStrictEqual(issues('wallpaper.set(pick(a, b), { where = "both", home = b })').length, 1);
+  for (const call of ['wallpaper.set(a.file, { where: "both", home: b.file });', 'wallpaper.set(a.file, { home });', 'wallpaper.set(a.file, { "home": b.file });']) {
+    deepStrictEqual(issues(call, '1.13.0', 'js'), [comment('//')], call);
+  }
+  // Where the picture goes, a field of another table, and what only looks like the option.
+  for (const call of ['wallpaper.set(home.file)', 'wallpaper.set(a.file, { where = "home" })', 'wallpaper.set(pick{ home = 1 }, { where = "lock" })',
+    'log("wallpaper.set(a, { home = b })") -- wallpaper.set(a, { home = b })', 'wallpaper.set(a.file)\nlocal p = { home = 1 }']) {
+    deepStrictEqual(issues(call), [], call);
+  }
+  deepStrictEqual(issues('wallpaper.set(a.file, { where: night ? "home" : "lock" });', '1.13.0', 'js'), []);
+});
+
 test('a page\'s pager is arrows or names, and needs Kolahal 1.15.0', () => {
   const issues = (field, requires = '1.15.0', lang = 'lua') => said(checkScript({
     name: 'gate', lang, code: lang === 'lua'
@@ -206,7 +227,7 @@ test('a feature that a comment or a text names isn\'t used', () => {
 
 test('odd text is checked in a moment', () => {
   for (const unit of ['(/[', '\n', ' ', 'http.request(', 'http.request{save="', 'cards={', 'page.show ', 'kind="table" ', '{kind="table",', 'local ', '[=', "'\\\n", '`${',
-    '{"a" ', '--[[', '/*', '"a":', '}/', 'options.a ', 'http.zz ', 'status :', 'shader.give("', 'files.zip({"', 'secrets.get("a")\n', '-- @uses\n', '1e', '{,']) {
+    '{"a" ', '--[[', '/*', '"a":', '}/', 'options.a ', 'http.zz ', 'status :', 'shader.give("', 'files.zip({"', 'wallpaper.set(a, {', 'secrets.get("a")\n', '-- @uses\n', '1e', '{,']) {
     for (const lang of ['lua', 'js']) {
       const start = Date.now();
       for (const head of ['', lang === 'lua' ? '-- @widget chart\n' : '// @widget chart\n']) checkScript({ name: 'odd', lang, code: head + unit.repeat(64 * 1024 / unit.length), api: { names: ['http.get', 'http.post'], namespaces: ['http'] } });
