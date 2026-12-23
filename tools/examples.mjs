@@ -1559,7 +1559,7 @@ half4 main(float2 xy) {
   },
   {
     about: 'A shader Kolahal can\'t use, and lines it leaves out',
-    name: 'crt',
+    name: 'template-crt',
     lang: 'agsl',
     code: `// @name My CRT
 // @fps 90
@@ -1576,7 +1576,7 @@ half4 main(float2 xy) { return half4(1); }
       '5: \'resolution\' must be a float2, not float3',
     ],
     library: [
-      '1: crt comes with Kolahal\nShare it under another name',
+      '1: template-crt: template-… names are for the templates that come with Kolahal',
       '1: No @description, @author, @version, @license, @requires lines\nThe library needs @name, @description, @author, @version, @license and @requires',
       '4: It reads time, which only moves in a shader with // @animated (or @once)',
       '6: uniform glow: Kolahal doesn\'t set it, so it stays 0\nMake it a const, or a @param',

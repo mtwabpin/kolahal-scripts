@@ -355,17 +355,9 @@ const LIST_FIELDS_EMPTY_DETAIL = [
 // ---- shaders (AGSL, Kolahal 0.5.17 and newer) -----------------------------------------------------------
 
 // As Kolahal's ShaderCatalog: a shader's name is one word at the prompt, and none of the `shader` command's
-// own words (WORDS). Those that come with Kolahal (BUNDLED) can't be shared under their names, and
-// `template-…` is for the templates it has (TEMPLATES).
+// own words (WORDS). `template-…` is for the templates that come with Kolahal (TEMPLATES).
 const SHADER_NAME = /^[a-z0-9][a-z0-9_-]{0,39}$/;
 export const SHADER_WORDS = ['ls', 'use', 'on', 'off', 'set', 'reset', 'follow', 'values', 'play', 'words', 'get', 'check', 'reload', 'save', 'edit', 'rm', 'delete'];
-export const SHADER_BUNDLED = [
-  'crt', 'lcd', 'eink', 'paper', 'riso', 'graph', 'foil', 'lamp', 'dusk', 'frost',
-  'mountains', 'pond', 'dunes', 'blossom', 'rain', 'snowfall', 'flurries', 'leaf-fall', 'cherry-fall', 'aurora', 'night', 'fireflies', 'meadow', 'woods', 'trails', 'starry', 'plant-shadow', 'stained-glass', 'paper-boats', 'lighthouse', 'clockwork', 'koi', 'rain-window', 'rain-valley', 'rain-eaves', 'mandala',
-  'contour', 'ink', 'aura', 'day-ring', 'lanterns', 'kintsugi', 'record', 'candle', 'hourglass', 'windows',
-  'seismograph', 'hearts', 'hearts-fountain', 'hearts-falling', 'hearts-stream', 'hearts-poppers', 'hearts-fireworks',
-  'hearts-bounce', 'pulse', 'comet', 'breath', 'scan-line', 'spill', 'trace', 'northern-lights', 'photo-frame',
-];
 const SHADERS_SINCE = '0.5.17';
 // As Kolahal's ShaderMeta: how many numbers each type holds, and the uniforms Kolahal sets (KNOWN), with theirs.
 const FLOATS = {
@@ -1853,7 +1845,6 @@ function shaderLibraryIssues(name, code, pack) {
   } else if (name !== undefined && name !== null) {
     if (!SHADER_NAME.test(name)) add(1, `${name} isn't a name the library takes\nSmall letters, digits, - and _, at most 40, starting with a letter or digit`);
     if (SHADER_WORDS.includes(name)) add(1, `${name} is a word of the shader command`);
-    if (SHADER_BUNDLED.includes(name)) add(1, `${name} comes with Kolahal\nShare it under another name`);
     if (name.startsWith('template-')) add(1, `${name}: template-… names are for the templates that come with Kolahal`);
   }
   out.push(...oddBreaks(code, 'library'));
