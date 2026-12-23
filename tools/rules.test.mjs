@@ -112,6 +112,14 @@ test('a shader says what it works well over, as Kolahal reads it', () => {
   deepStrictEqual(suits('// @name None'), {});
 });
 
+test('fmt.mono needs Kolahal 1.15.0', () => {
+  const issues = (requires) => said(checkScript({
+    name: 'gate', lang: 'lua', code: `-- @command\n-- @requires ${requires}\nlog(fmt.bold(fmt.mono("B24")))\n`,
+  }).library).filter((x) => x.includes('fmt.mono'));
+  deepStrictEqual(issues('1.15.0'), []);
+  deepStrictEqual(issues('1.14.0').length, 1);
+});
+
 test('a shader widget needs Kolahal 1.15.0, by its @widget line alone too', () => {
   const said = (requires) => checkScript({ name: 'waves', fileName: 'waves.lua', code: [
     '-- @desc Waves that move', '-- @author Kolahal', '-- @version 1.0', '-- @widget shader 4x4', `-- @requires ${requires}`,

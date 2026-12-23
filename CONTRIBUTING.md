@@ -199,7 +199,7 @@ whole site, a folder for each version branch, as GitHub publishes it.
 - `@requires 1.13.0` or newer for an `http.request` with `save` or `file`: an older Kolahal leaves them out.
 - `@requires 1.13.0` or newer for a plugin that calls `db.*`, `backup.zip()`, `backup.files()`, `files.zip()` or
   `http.base64()`. `db` needs no `@uses` line: the database is the plugin's own, as its `store` is.
-- `@requires 1.15.0` or newer for an `@shaders` or `@web` line, `shader.redraw()`, `shader.picture()` and a card of kind
+- `@requires 1.15.0` or newer for an `@shaders` or `@web` line, `shader.redraw()`, `shader.picture()`, `fmt.mono()` and a card of kind
   `shader` or `web`.
 - An `@shaders` line that names each file in the plugin's `shaders` folder, and an `@web` line that names each in its `web`
   folder, and no other.

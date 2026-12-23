@@ -5,7 +5,7 @@
 -- @title Elements
 -- @icon science
 -- @author Kolahal
--- @version 2.3
+-- @version 2.4
 -- @widget stat 2x2
 -- @page
 -- @shaders shells, lattice
@@ -629,7 +629,7 @@ end
 local function scene(x, view)
   local p = {
     shader = view, params = { hue = x.hue, vivid = x.vivid },
-    value = fmt.color(x.role, x.symbol), label = x.name,
+    value = fmt.bold(fmt.mono(fmt.color(x.role, x.symbol))), label = x.name,
     caption = "Number " .. x.z .. ", mass " .. x.mass,
   }
   if view == "shells" then
