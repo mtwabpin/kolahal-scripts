@@ -204,7 +204,7 @@ whole site, a folder for each version branch, as GitHub publishes it.
 - An `@shaders` line that names each file in the plugin's `shaders` folder, and an `@web` line that names each in its `web`
   folder, and no other.
 - `@requires 1.9.0` or newer for `@uses termux`, `@requires 1.12.0` for `@uses backup` and `@uses schedule`,
-  and `@requires 1.13.0` for `@uses files` and `@uses wallpaper`.
+  and `@requires 1.13.0` for `@uses files` and `@uses wallpaper` (`1.15.0` for the `home` of `wallpaper.set()`).
 - `@requires 0.5.23` or newer for a `versus` side's `clock` or `lines`. The check looks for each in a
   plugin whose `@widget` line names `versus`. A side's own `score` needs it too, though the check
   can't tell it from the card's.

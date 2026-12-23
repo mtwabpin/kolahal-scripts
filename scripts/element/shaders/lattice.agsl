@@ -7,6 +7,7 @@
 // @param hue 0..360 = 75 Color of the element's category
 // @param vivid 0.0..1.0 = 1.0 How strong the color is
 // @param table 0..118 = 0 Atomic number to mark in a small periodic table, for a wallpaper; 0 draws no table
+// @param wall 0..1 = 0 1 draws it smaller, with room for the lock screen's clock over it and words under it, for a wallpaper
 // @animated
 // @fps 15
 // @still 12
@@ -57,6 +58,7 @@ uniform float structure;
 uniform float hue;
 uniform float vivid;
 uniform float table;
+uniform float wall;
 uniform float axes[6];
 layout(color) uniform half4 bg;
 layout(color) uniform half4 fg;
@@ -454,18 +456,20 @@ float3 gas(float2 p, float3 color, float3 page, float3 tone, float3 gray, bool p
 }
 
 // The small periodic table of a wallpaper, with one cell in the category's color. Kolahal draws the words of
-// shader.picture for a screen of 360 by 800: 28 at the sides, a symbol of 92, and all of it over a foot at 0.86 of the
-// height. By the same measure this stands beside the symbol: 158 wide, its foot 118 over that one, which is higher
-// than a name on two lines comes. Cells and gaps are whole pixels. The same in both shaders of the element plugin.
+// shader.picture for a screen of 360 by 800, with room for Android to show it 1.1 times as large about its center: a
+// side seen as 24 then, and the words' foot at 0.77 of the height. By the same measure this stands at the other side
+// of the words, on the same foot, 107 wide and 56 high. Cells and gaps are whole pixels. The same in both shaders of
+// the element plugin.
 float3 chart(float3 color, float2 xy, float3 tone) {
     float marked = floor(table + 0.5);
     if (marked < 0.5) return color;
     float scale = min(resolution.x / 360.0, resolution.y / 800.0);
-    float gap = max(floor(1.98 * scale + 0.5), 1.0);
-    float pitch = max(floor(8.91 * scale + 0.5), gap + 1.0);
+    float gap = max(floor(1.33 * scale + 0.5), 1.0);
+    float pitch = max(floor(5.93 * scale + 0.5), gap + 1.0);
     // The two rows of lanthanides and actinides stand a little lower.
-    float drop = floor(4.86 * scale + 0.5);
-    float2 corner = floor(float2(resolution.x - 28.0 * scale, 0.86 * resolution.y - 118.0 * scale) + 0.5);
+    float drop = floor(3.20 * scale + 0.5);
+    float side = 0.5 * resolution.x - (0.5 * resolution.x - 24.0 * scale) / 1.1;
+    float2 corner = floor(float2(resolution.x - side, 0.77 * resolution.y - 3.0 * scale) + 0.5);
     float2 p = xy - corner + float2(18.0 * pitch - gap, 9.0 * pitch - gap + drop);
     float seam = 7.0 * pitch - 0.5 * gap;
     if (p.y > seam) {
@@ -504,9 +508,12 @@ half4 scene(float2 xy) {
     // The picture stands in the part over the words. One unit is about the width of a phone.
     bool tall = wallpaper > 0.5 || resolution.y > 1.6 * resolution.x;
     float2 box = tall ? float2(0.200, 0.600) : float2(0.030, 0.660);
-    // A little higher over the small table, so that no atom reaches into it.
-    if (table > 0.5) box -= 0.020;
     float unit = min(resolution.x, (box.y - box.x) * resolution.y / 0.90);
+    if (wall > 0.5) {
+        // Under the clock and over the words, also where Android enlarges the picture.
+        box = float2(0.260, 0.570);
+        unit = min(0.75 * resolution.x, 0.3375 * resolution.y);
+    }
     float2 q = float2(xy.x - 0.5 * resolution.x, 0.5 * (box.x + box.y) * resolution.y - xy.y) / unit;
     float px = 1.0 / unit;
     float away = dot(q, q);

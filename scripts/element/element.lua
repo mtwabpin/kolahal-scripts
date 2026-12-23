@@ -5,7 +5,7 @@
 -- @title Elements
 -- @icon science
 -- @author Kolahal
--- @version 2.2
+-- @version 2.3
 -- @widget stat 2x2
 -- @page
 -- @shaders shells, lattice
@@ -59,7 +59,7 @@ local ELEMENTS = {
     "hcp", 12, "The most common element in the universe",
     "Hydrogen is the most common element in the universe.",
     axes = { 120, 74.1 },
-    note = "Hydrogen is a gas here. It freezes only at -259 °C, into a solid of whole H2 molecules." },
+    note = "Hydrogen is a gas here. It freezes only at -259 °C, into a solid of whole H₂ molecules." },
   { "He", "Helium", "4.0026", "noble gas", "1s2", "2", "gas",
     "hcp", 13, "Lighter than air; fills party balloons",
     "Helium is lighter than air, so it lifts balloons and airships.",
@@ -84,21 +84,21 @@ local ELEMENTS = {
     "hcp", 12, "Makes up about 78% of the air",
     "Nitrogen makes up about 78% of the air.",
     axes = { 155, 109.8 },
-    note = "Nitrogen is a gas here. It freezes at -210 °C, into a solid of whole N2 molecules." },
+    note = "Nitrogen is a gas here. It freezes at -210 °C, into a solid of whole N₂ molecules." },
   { "O", "Oxygen", "15.999", "reactive nonmetal", "[He] 2s2 2p4", "2, 6", "gas",
     "cubic", 12, "About 21% of the air; needed for breathing",
     "Oxygen makes up about 21% of the air.",
     axes = { 152, 121 },
-    note = "Oxygen is a gas here. It freezes at -219 °C, into a solid of whole O2 molecules." },
+    note = "Oxygen is a gas here. It freezes at -219 °C, into a solid of whole O₂ molecules." },
   { "F", "Fluorine", "18.998", "halogen", "[He] 2s2 2p5", "2, 7", "gas",
     "cubic", 12, "Added to toothpaste as fluoride",
     "Fluorine is added to toothpaste as fluoride, which helps prevent tooth decay.",
     axes = { 147, 141.8 },
-    note = "Fluorine is a gas here. It freezes at -220 °C, into a solid of whole F2 molecules." },
+    note = "Fluorine is a gas here. It freezes at -220 °C, into a solid of whole F₂ molecules." },
   { "Ne", "Neon", "20.180", "noble gas", "[He] 2s2 2p6", "2, 8", "gas",
     "fcc", 2, "Glows red-orange in neon signs",
     "Neon glows red-orange in neon signs.",
-    note = "Neon is a gas here. This is how its atoms sit once frozen, below -249 °C." },
+    note = "Neon is a gas here. This is how its atoms sit once frozen, below -249 °C." },
   { "Na", "Sodium", "22.990", "alkali metal", "[Ne] 3s1", "2, 8, 1", "solid",
     "bcc", 1, "Part of table salt, sodium chloride",
     "Sodium is part of table salt, which is sodium chloride." },
@@ -118,16 +118,16 @@ local ELEMENTS = {
   { "S", "Sulfur", "32.06", "reactive nonmetal", "[Ne] 3s2 3p4", "2, 8, 6", "solid",
     "orthorhombic", 24, "A yellow solid found near volcanoes",
     "Sulfur is a yellow solid that is often found near volcanoes.",
-    note = "One ring of eight atoms. The solid holds 128 atoms in each cell." },
+    note = "One S₈ molecule, a ring of eight atoms. The solid holds 128 atoms in each cell." },
   { "Cl", "Chlorine", "35.45", "halogen", "[Ne] 3s2 3p5", "2, 8, 7", "gas",
     "orthorhombic", 9, "Used to disinfect drinking and pool water",
     "Chlorine is used to disinfect drinking water and swimming pools.",
     axes = { 1, 0.716, 1.3141, 90, 90, 90 },
-    note = "Chlorine is a gas here. This is how its molecules sit once frozen, below -101 °C." },
+    note = "Chlorine is a gas here. This is how its Cl₂ molecules sit once frozen, below -101 °C." },
   { "Ar", "Argon", "39.95", "noble gas", "[Ne] 3s2 3p6", "2, 8, 8", "gas",
     "fcc", 2, "Almost 1% of the air; fills light bulbs",
     "Argon makes up almost 1% of the air.",
-    note = "Argon is a gas here. This is how its atoms sit once frozen, below -189 °C." },
+    note = "Argon is a gas here. This is how its atoms sit once frozen, below -189 °C." },
   { "K", "Potassium", "39.098", "alkali metal", "[Ar] 4s1", "2, 8, 8, 1", "solid",
     "bcc", 1, "Plants need it, so it is added to fertilizers",
     "Plants need potassium, so it is added to fertilizers." },
@@ -186,11 +186,11 @@ local ELEMENTS = {
     "orthorhombic", 9, "A red-brown liquid at room temperature",
     "Bromine is a red-brown liquid at room temperature.",
     axes = { 1, 0.6906, 1.2937, 90, 90, 90 },
-    note = "Bromine is a liquid here. This is how its molecules sit once frozen, below -7 °C." },
+    note = "Bromine is a liquid here. This is how its Br₂ molecules sit once frozen, below -7 °C." },
   { "Kr", "Krypton", "83.798", "noble gas", "[Ar] 3d10 4s2 4p6", "2, 8, 18, 8", "gas",
     "fcc", 2, "A noble gas used in photo flash lamps",
     "Krypton is used in some flash lamps for high-speed photography.",
-    note = "Krypton is a gas here. This is how its atoms sit once frozen, below -157 °C." },
+    note = "Krypton is a gas here. This is how its atoms sit once frozen, below -157 °C." },
   { "Rb", "Rubidium", "85.468", "alkali metal", "[Kr] 5s1", "2, 8, 18, 8, 1", "solid",
     "bcc", 1, "Used in atomic clocks",
     "Rubidium is used in atomic clocks." },
@@ -239,7 +239,7 @@ local ELEMENTS = {
   { "Sn", "Tin", "118.71", "post-transition metal", "[Kr] 4d10 5s2 5p2", "2, 8, 18, 18, 4", "solid",
     "tetragonal", 15, "Coats steel food cans; used in solder",
     "Steel food cans are coated with tin to protect them.",
-    note = "This is white tin. Below 13 °C it can slowly turn into gray tin, which is built like diamond." },
+    note = "This is white tin. Below 13 °C it can slowly turn into gray tin, which is built like diamond." },
   { "Sb", "Antimony", "121.76", "metalloid", "[Kr] 4d10 5s2 5p3", "2, 8, 18, 18, 5", "solid",
     "rhombohedral", 7, "Used in flame retardants and lead batteries",
     "Antimony is used in flame retardants and in lead-acid batteries.",
@@ -251,11 +251,11 @@ local ELEMENTS = {
   { "I", "Iodine", "126.90", "halogen", "[Kr] 4d10 5s2 5p5", "2, 8, 18, 18, 7", "solid",
     "orthorhombic", 9, "Added to table salt for a healthy thyroid",
     "The thyroid gland needs iodine, so iodine is added to some table salt.",
-    note = "The pairs are I2 molecules." },
+    note = "The pairs are I₂ molecules." },
   { "Xe", "Xenon", "131.29", "noble gas", "[Kr] 4d10 5s2 5p6", "2, 8, 18, 18, 8", "gas",
     "fcc", 2, "A noble gas used in bright car headlights",
     "Xenon is used in some bright car headlights.",
-    note = "Xenon is a gas here. This is how its atoms sit once frozen, below -112 °C." },
+    note = "Xenon is a gas here. This is how its atoms sit once frozen, below -112 °C." },
   { "Cs", "Cesium", "132.91", "alkali metal", "[Xe] 6s1", "2, 8, 18, 18, 8, 1", "solid",
     "bcc", 1, "Atomic clocks use it to define the second",
     "The second, the unit of time, is defined by cesium atoms." },
@@ -345,7 +345,7 @@ local ELEMENTS = {
   { "Hg", "Mercury", "200.59", "transition metal", "[Xe] 4f14 5d10 6s2", "2, 8, 18, 32, 18, 2", "liquid",
     "rhombohedral", 14, "The only metal liquid at room temperature",
     "Mercury is the only metal known to be liquid at ordinary room temperature.",
-    note = "Mercury is a liquid here. This is how its atoms sit once frozen, below -39 °C." },
+    note = "Mercury is a liquid here. This is how its atoms sit once frozen, below -39 °C." },
   { "Tl", "Thallium", "204.38", "post-transition metal", "[Xe] 4f14 5d10 6s2 6p1", "2, 8, 18, 32, 18, 3", "solid",
     "hcp", 3, "Highly toxic; once used in rat poison",
     "Thallium is highly toxic and was once used in rat poison.",
@@ -650,20 +650,28 @@ local function draws()
   return not ok or picture ~= nil
 end
 
--- Sets the picture as the wallpaper of both screens. False where the phone can't draw it. When its
--- switch is off, wallpaper.set ends the run with Kolahal's own words, which say what to do.
+-- Sets the picture as the wallpaper: with the words and the small periodic table on the lock screen, and the same
+-- scene without them on the home screen. False where the phone can't draw it. When its switch is off, wallpaper.set
+-- ends the run with Kolahal's own words, which say what to do.
 local function setWallpaper(x, view)
   -- With no structure to show, the shells.
   if x.number == 0 then view = "shells" end
   local p = scene(x, view)
-  p.params.table = x.z -- the small periodic table beside the symbol, which the page's picture has not
-  p.lines = { x.category == "Not known" and "Category not known" or x.category, shows(x, view) }
-  local picture = shader.picture(p)
-  if not picture then
+  p.params.wall = 1 -- smaller than on the page, with room for the clock and the words
+  local home = shader.picture{ shader = p.shader, params = p.params, data = p.data }
+  if not home then
     log("The wallpaper needs Android 13")
     return false
   end
-  wallpaper.set(picture.file, { where = "both" })
+  p.params.table = x.z
+  -- The table is beside the lines: "(predicted)" and "when solid" go on a line of their own.
+  local last, more = shows(x, view), nil
+  if last:find(" (predicted)", 1, true) then last, more = last:gsub(" %(predicted%)", ""), "Predicted" end
+  if last:find(", when solid", 1, true) then last, more = last:gsub(", when solid", ""), "When solid" end
+  p.lines = { x.category == "Not known" and "Category not known" or x.category, last, more }
+  local lock = shader.picture(p)
+  if not lock then return false end
+  wallpaper.set(lock.file, { home = home.file })
   return true
 end
 
@@ -812,6 +820,12 @@ if can then
     { label = "Change wallpaper daily", icon = "wallpaper", on = daily,
       tap = { args = "daily " .. (daily and "off " or "on ") .. here } },
   } }
+  -- The daily wallpaper is today's element, also when it is turned on from another one's page.
+  if x.z ~= today.z and switch == "on" then
+    cards[#cards + 1] = { kind = "text", text = "The wallpaper is now today's element, " .. today.name .. "." }
+  elseif x.z ~= today.z and not daily then
+    cards[#cards + 1] = { kind = "text", text = "The daily wallpaper starts with today's element, " .. today.name .. "." }
+  end
 end
 
 -- Today's page is old at midnight. Another element's stays right, so it says no age for a week.
