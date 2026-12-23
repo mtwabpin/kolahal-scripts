@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import { deepStrictEqual } from 'node:assert';
 import { examples } from './examples.mjs';
-import { PACK_BYTES, checkScript, checkShader, languageOf, packIssues, scriptHeader, shaderHeader } from './rules.mjs';
+import { PACK_BYTES, checkScript, checkShader, codeOnly, commentLang, languageOf, namesIn, packIssues, scriptHeader, shaderHeader } from './rules.mjs';
 
 const said = (issues) => issues.map((x) => `${x.line}: ${x.text}`);
 
@@ -43,7 +43,12 @@ test('a plugin that runs Termux commands asks for the internet, as one that runs
   deepStrictEqual(internet('const r = await termux?.run("ls");'), true);
   deepStrictEqual(internet('local t = termux\nt.run("ls")'), true);
   deepStrictEqual(internet('launcher.run("weather")'), true);
-  // The word in prose is no call.
+  // A name in a string, and a string that the code runs.
+  deepStrictEqual(internet('local t = _G["termux"]'), true);
+  deepStrictEqual(internet('load("return http")()'), true);
+  // The word in prose is no call, in a comment or a string.
+  deepStrictEqual(internet('-- does not use http.get'), false);
+  deepStrictEqual(internet('print("phone off, launcher not running")'), false);
   deepStrictEqual(internet('-- Runs in Termux, or in termux when it is installed\nlog("hi")'), false);
 });
 
@@ -126,4 +131,49 @@ test('a shader widget needs Kolahal 1.15.0, by its @widget line alone too', () =
     'widget.show(card)',
   ].join('\n') }).library.filter((i) => JSON.stringify(i).includes('shader card')).length;
   deepStrictEqual([said('1.14.0'), said('1.15.0')], [1, 0]);
+});
+
+test('device.vpn needs Kolahal 1.15.0', () => {
+  const issues = (requires) => said(checkScript({
+    name: 'gate', lang: 'lua', code: `-- @command\n-- @requires ${requires}\n-- device.vpn()\nif device.vpn() then log("on") end\n`,
+  }).library).filter((x) => x.includes('device.vpn'));
+  deepStrictEqual(issues('1.15.0'), []);
+  deepStrictEqual(issues('1.14.0').length, 1);
+});
+
+// What Kolahal's own tests check too, case by case, is in its site/scripts/plugin-cases.json.
+test('the names of a plugin are its code\'s, not its comments\' and strings\'', () => {
+  const names = (code) => namesIn(code).trim().replace(/ +/g, ' ');
+  deepStrictEqual(names('--\nlog("see http.get") -- http'), 'log( )');
+  deepStrictEqual(names('--\nlog("http")'), 'log( "http" )');
+  deepStrictEqual(names("//\nf('{\"url\": \"to the web\", \"at\": 1}')"), 'f( {url:{at: )');
+  deepStrictEqual(names('//\nf(`one ${a.b} two`)'), 'f( a.b )');
+  // Where it isn't sure, the rest is code.
+  deepStrictEqual(names('//\n{ }\n/a/; // web'), '{ }\n/a/; // web');
+  deepStrictEqual([commentLang('\n -- a'), commentLang('/* a */'), commentLang('log(1)')], ['lua', 'js', null]);
+  const code = 'a = "x.y" -- c\nb = [[\nz]]\n';
+  deepStrictEqual(codeOnly(code, 'lua'), 'a =' + ' '.repeat(11) + '\nb =' + ' '.repeat(3) + '\n' + ' '.repeat(3) + '\n');
+});
+
+test('a feature that a comment or a text names isn\'t used', () => {
+  const issues = (code, lang) => said(checkScript({ name: 'gate', lang, code }).library).filter((x) => /@requires|needs a/.test(x));
+  const lua = ['-- @requires 0.3.0', '-- @widget stat', 'log("footer = 1, kind = \'versus\', page.show") -- footer = 1, page.show()',
+    '--[[ web.open(a) secrets.get("KEY") fmt.bold(a) options.city ]]', 'log("web.open(a), secrets.get(\'KEY\') and fmt.bold(a): options.city")'].join('\n');
+  deepStrictEqual(issues(lua, 'lua'), []);
+  deepStrictEqual(issues(lua.replaceAll('--[[', '/*').replaceAll(']]', '*/').replaceAll('-- ', '// '), 'js'), []);
+  // The same in the code is one.
+  deepStrictEqual(issues('-- @requires 0.3.0\n-- @widget stat\nwidget.show{ kind = "stat", ["footer"] = 1, footer = 2 }', 'lua').length, 1);
+  deepStrictEqual(issues('-- @requires 0.4.0\nlocal k = secrets.get("MY KEY")', 'lua'), ['2: secrets.get("MY KEY") needs a `@secret MY KEY <site> <description>` line']);
+});
+
+test('odd text is checked in a moment', () => {
+  for (const unit of ['(/[', '\n', ' ', 'http.request(', 'http.request{save="', 'cards={', 'page.show ', 'kind="table" ', '{kind="table",', 'local ', '[=', "'\\\n", '`${',
+    '{"a" ', '--[[', '/*', '"a":', '}/', 'options.a ', 'http.zz ', 'status :', 'shader.give("', 'files.zip({"', 'secrets.get("a")\n', '-- @uses\n', '1e', '{,']) {
+    for (const lang of ['lua', 'js']) {
+      const start = Date.now();
+      for (const head of ['', lang === 'lua' ? '-- @widget chart\n' : '// @widget chart\n']) checkScript({ name: 'odd', lang, code: head + unit.repeat(64 * 1024 / unit.length), api: { names: ['http.get', 'http.post'], namespaces: ['http'] } });
+      const took = Date.now() - start;
+      if (took > 2500) throw new Error(`${JSON.stringify(unit)} in ${lang} took ${took} ms`);
+    }
+  }
 });
