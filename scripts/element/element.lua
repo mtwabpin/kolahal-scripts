@@ -58,10 +58,12 @@ local ELEMENTS = {
   { "H", "Hydrogen", "1.0080", "reactive nonmetal", "1s1", "1", "gas",
     "hcp", 12, "The most common element in the universe",
     "Hydrogen is the most common element in the universe.",
+    axes = { 120, 74.1 },
     note = "Hydrogen is a gas here. It freezes only at -259 °C, into a solid of whole H2 molecules." },
   { "He", "Helium", "4.0026", "noble gas", "1s2", "2", "gas",
     "hcp", 13, "Lighter than air; fills party balloons",
     "Helium is lighter than air, so it lifts balloons and airships.",
+    axes = { 140 },
     note = "Helium is a gas here. At normal pressure it never freezes, however cold it gets." },
   { "Li", "Lithium", "6.94", "alkali metal", "[He] 2s1", "2, 1", "solid",
     "bcc", 1, "Used in rechargeable phone batteries",
@@ -81,19 +83,22 @@ local ELEMENTS = {
   { "N", "Nitrogen", "14.007", "reactive nonmetal", "[He] 2s2 2p3", "2, 5", "gas",
     "hcp", 12, "Makes up about 78% of the air",
     "Nitrogen makes up about 78% of the air.",
+    axes = { 155, 109.8 },
     note = "Nitrogen is a gas here. It freezes at -210 °C, into a solid of whole N2 molecules." },
   { "O", "Oxygen", "15.999", "reactive nonmetal", "[He] 2s2 2p4", "2, 6", "gas",
     "cubic", 12, "About 21% of the air; needed for breathing",
     "Oxygen makes up about 21% of the air.",
+    axes = { 152, 121 },
     note = "Oxygen is a gas here. It freezes at -219 °C, into a solid of whole O2 molecules." },
   { "F", "Fluorine", "18.998", "halogen", "[He] 2s2 2p5", "2, 7", "gas",
     "cubic", 12, "Added to toothpaste as fluoride",
     "Fluorine is added to toothpaste as fluoride, which helps prevent tooth decay.",
+    axes = { 147, 141.8 },
     note = "Fluorine is a gas here. It freezes at -220 °C, into a solid of whole F2 molecules." },
   { "Ne", "Neon", "20.180", "noble gas", "[He] 2s2 2p6", "2, 8", "gas",
-    "fcc", 13, "Glows red-orange in neon signs",
+    "fcc", 2, "Glows red-orange in neon signs",
     "Neon glows red-orange in neon signs.",
-    note = "Neon is a gas here. It freezes at -249 °C, into a face-centered cubic solid." },
+    note = "Neon is a gas here. This is how its atoms sit once frozen, below -249 °C." },
   { "Na", "Sodium", "22.990", "alkali metal", "[Ne] 3s1", "2, 8, 1", "solid",
     "bcc", 1, "Part of table salt, sodium chloride",
     "Sodium is part of table salt, which is sodium chloride." },
@@ -120,9 +125,9 @@ local ELEMENTS = {
     axes = { 1, 0.716, 1.3141, 90, 90, 90 },
     note = "Chlorine is a gas here. This is how its molecules sit once frozen, below -101 °C." },
   { "Ar", "Argon", "39.95", "noble gas", "[Ne] 3s2 3p6", "2, 8, 8", "gas",
-    "fcc", 13, "Almost 1% of the air; fills light bulbs",
+    "fcc", 2, "Almost 1% of the air; fills light bulbs",
     "Argon makes up almost 1% of the air.",
-    note = "Argon is a gas here. It freezes at -189 °C, into a face-centered cubic solid." },
+    note = "Argon is a gas here. This is how its atoms sit once frozen, below -189 °C." },
   { "K", "Potassium", "39.098", "alkali metal", "[Ar] 4s1", "2, 8, 8, 1", "solid",
     "bcc", 1, "Plants need it, so it is added to fertilizers",
     "Plants need potassium, so it is added to fertilizers." },
@@ -183,9 +188,9 @@ local ELEMENTS = {
     axes = { 1, 0.6906, 1.2937, 90, 90, 90 },
     note = "Bromine is a liquid here. This is how its molecules sit once frozen, below -7 °C." },
   { "Kr", "Krypton", "83.798", "noble gas", "[Ar] 3d10 4s2 4p6", "2, 8, 18, 8", "gas",
-    "fcc", 13, "A noble gas used in photo flash lamps",
+    "fcc", 2, "A noble gas used in photo flash lamps",
     "Krypton is used in some flash lamps for high-speed photography.",
-    note = "Krypton is a gas here. It freezes at -157 °C, into a face-centered cubic solid." },
+    note = "Krypton is a gas here. This is how its atoms sit once frozen, below -157 °C." },
   { "Rb", "Rubidium", "85.468", "alkali metal", "[Kr] 5s1", "2, 8, 18, 8, 1", "solid",
     "bcc", 1, "Used in atomic clocks",
     "Rubidium is used in atomic clocks." },
@@ -248,9 +253,9 @@ local ELEMENTS = {
     "The thyroid gland needs iodine, so iodine is added to some table salt.",
     note = "The pairs are I2 molecules." },
   { "Xe", "Xenon", "131.29", "noble gas", "[Kr] 4d10 5s2 5p6", "2, 8, 18, 18, 8", "gas",
-    "fcc", 13, "A noble gas used in bright car headlights",
+    "fcc", 2, "A noble gas used in bright car headlights",
     "Xenon is used in some bright car headlights.",
-    note = "Xenon is a gas here. It freezes at -112 °C, into a face-centered cubic solid." },
+    note = "Xenon is a gas here. This is how its atoms sit once frozen, below -112 °C." },
   { "Cs", "Cesium", "132.91", "alkali metal", "[Xe] 6s1", "2, 8, 18, 18, 8, 1", "solid",
     "bcc", 1, "Atomic clocks use it to define the second",
     "The second, the unit of time, is defined by cesium atoms." },
@@ -360,17 +365,18 @@ local ELEMENTS = {
     "fcc", 0, "The rarest natural element in the Earth's crust",
     "Astatine is the rarest naturally occurring element in the Earth's crust.",
     guess = "s",
-    note = "Too little has ever been made to see its structure. There are only predictions." },
+    note = "Too little has ever been made to see its structure. There are only predictions, so no lattice is drawn." },
   { "Rn", "Radon", "[222]", "noble gas", "[Xe] 4f14 5d10 6s2 6p6", "2, 8, 18, 32, 18, 8", "gas",
     "fcc", 13, "A radioactive gas that seeps from the ground",
     "Radon is a radioactive gas that seeps out of the ground.",
+    axes = { 220 },
     guess = "s",
     note = "Radon is a gas here. The structure of solid radon is only predicted." },
   { "Fr", "Francium", "[223]", "alkali metal", "[Rn] 7s1", "2, 8, 18, 32, 18, 8, 1", "unknown",
     "bcc", 0, "Radioactive and extremely rare in nature",
     "Francium is the second-rarest natural element, after astatine.",
     guess = "s",
-    note = "Too little has ever been made to see its structure. There are only predictions." },
+    note = "Too little has ever been made to see its structure. There are only predictions, so no lattice is drawn." },
   { "Ra", "Radium", "[226]", "alkaline earth metal", "[Rn] 7s2", "2, 8, 18, 32, 18, 8, 2", "solid",
     "bcc", 1, "Once used in glowing watch dials",
     "Radium was once used in the glowing paint of watch dials." },
@@ -415,97 +421,97 @@ local ELEMENTS = {
     "fcc", 0, "Named after physicist Enrico Fermi",
     "Fermium was discovered in the debris of the first hydrogen bomb test.",
     guess = "cs",
-    note = "Too little has ever been made to see its structure. There are only predictions." },
+    note = "Too little has ever been made to see its structure. There are only predictions, so no lattice is drawn." },
   { "Md", "Mendelevium", "[258]", "actinide", "[Rn] 5f13 7s2", "2, 8, 18, 32, 31, 8, 2", "unknown",
     "fcc", 0, "Named after Dmitri Mendeleev",
     "Mendelevium is named after Dmitri Mendeleev, who developed the periodic table.",
     guess = "cs",
-    note = "Too little has ever been made to see its structure. There are only predictions." },
+    note = "Too little has ever been made to see its structure. There are only predictions, so no lattice is drawn." },
   { "No", "Nobelium", "[259]", "actinide", "[Rn] 5f14 7s2", "2, 8, 18, 32, 32, 8, 2", "unknown",
     "fcc", 0, "Named after Alfred Nobel",
     "Nobelium is named after Alfred Nobel, the inventor of dynamite.",
     guess = "s",
-    note = "Too little has ever been made to see its structure. There are only predictions." },
+    note = "Too little has ever been made to see its structure. There are only predictions, so no lattice is drawn." },
   { "Lr", "Lawrencium", "[266]", "actinide", "[Rn] 5f14 7s2 7p1", "2, 8, 18, 32, 32, 8, 3", "unknown",
     "hcp", 0, "Named after Ernest Lawrence",
     "Lawrencium is named after Ernest Lawrence, who invented the cyclotron.",
     guess = "cs",
-    note = "Too little has ever been made to see its structure. There are only predictions." },
+    note = "Too little has ever been made to see its structure. There are only predictions, so no lattice is drawn." },
   { "Rf", "Rutherfordium", "[267]", "transition metal", "[Rn] 5f14 6d2 7s2", "2, 8, 18, 32, 32, 10, 2", "unknown",
     "hcp", 0, "Named after Ernest Rutherford",
     "Rutherfordium is named after the physicist Ernest Rutherford.",
     guess = "cs",
-    note = "Too little has ever been made to see its structure. There are only predictions." },
+    note = "Too little has ever been made to see its structure. There are only predictions, so no lattice is drawn." },
   { "Db", "Dubnium", "[268]", "transition metal", "[Rn] 5f14 6d3 7s2", "2, 8, 18, 32, 32, 11, 2", "unknown",
     "bcc", 0, "Named after Dubna, a Russian research town",
     "Dubnium is named after Dubna, a Russian research town.",
     guess = "cs",
-    note = "Too little has ever been made to see its structure. There are only predictions." },
+    note = "Too little has ever been made to see its structure. There are only predictions, so no lattice is drawn." },
   { "Sg", "Seaborgium", "[269]", "transition metal", "[Rn] 5f14 6d4 7s2", "2, 8, 18, 32, 32, 12, 2", "unknown",
     "bcc", 0, "Named after chemist Glenn Seaborg",
     "Seaborgium is named after the chemist Glenn Seaborg.",
     guess = "cs",
-    note = "Too little has ever been made to see its structure. There are only predictions." },
+    note = "Too little has ever been made to see its structure. There are only predictions, so no lattice is drawn." },
   { "Bh", "Bohrium", "[270]", "transition metal", "[Rn] 5f14 6d5 7s2", "2, 8, 18, 32, 32, 13, 2", "unknown",
     "hcp", 0, "Named after physicist Niels Bohr",
     "Bohrium is named after the physicist Niels Bohr.",
     guess = "cs",
-    note = "Too little has ever been made to see its structure. There are only predictions." },
+    note = "Too little has ever been made to see its structure. There are only predictions, so no lattice is drawn." },
   { "Hs", "Hassium", "[271]", "transition metal", "[Rn] 5f14 6d6 7s2", "2, 8, 18, 32, 32, 14, 2", "unknown",
     "hcp", 0, "Named after the German state of Hesse",
     "Hassium is named after the German state of Hesse.",
     guess = "cs",
-    note = "Too little has ever been made to see its structure. There are only predictions." },
+    note = "Too little has ever been made to see its structure. There are only predictions, so no lattice is drawn." },
   { "Mt", "Meitnerium", "[278]", "unknown", "[Rn] 5f14 6d7 7s2", "2, 8, 18, 32, 32, 15, 2", "unknown",
     "fcc", 0, "Named after physicist Lise Meitner",
     "Meitnerium is named after the physicist Lise Meitner.",
     guess = "cs",
-    note = "Too little has ever been made to see its structure. There are only predictions." },
+    note = "Too little has ever been made to see its structure. There are only predictions, so no lattice is drawn." },
   { "Ds", "Darmstadtium", "[281]", "unknown", "[Rn] 5f14 6d8 7s2", "2, 8, 18, 32, 32, 16, 2", "unknown",
     "bcc", 0, "Named after Darmstadt in Germany",
     "Darmstadtium is named after Darmstadt, Germany, home of the lab that first made it.",
     guess = "cs",
-    note = "Too little has ever been made to see its structure. There are only predictions." },
+    note = "Too little has ever been made to see its structure. There are only predictions, so no lattice is drawn." },
   { "Rg", "Roentgenium", "[282]", "unknown", "[Rn] 5f14 6d9 7s2", "2, 8, 18, 32, 32, 17, 2", "unknown",
     "bcc", 0, "Named after X-ray pioneer Wilhelm Röntgen",
     "Roentgenium is named after Wilhelm Röntgen, who discovered X-rays.",
     guess = "cs",
-    note = "Too little has ever been made to see its structure. There are only predictions." },
+    note = "Too little has ever been made to see its structure. There are only predictions, so no lattice is drawn." },
   { "Cn", "Copernicium", "[285]", "transition metal", "[Rn] 5f14 6d10 7s2", "2, 8, 18, 32, 32, 18, 2", "unknown",
     "hcp", 0, "Named after astronomer Copernicus",
     "Copernicium is named after the astronomer Nicolaus Copernicus.",
     guess = "cs",
-    note = "Too little has ever been made to see its structure. There are only predictions." },
+    note = "Too little has ever been made to see its structure. There are only predictions, so no lattice is drawn." },
   { "Nh", "Nihonium", "[286]", "unknown", "[Rn] 5f14 6d10 7s2 7p1", "2, 8, 18, 32, 32, 18, 3", "unknown",
     "hcp", 0, "The first element found in Japan",
     "Nihonium is named after Nihon, a Japanese name for Japan.",
     guess = "cs",
-    note = "Too little has ever been made to see its structure. There are only predictions." },
+    note = "Too little has ever been made to see its structure. There are only predictions, so no lattice is drawn." },
   { "Fl", "Flerovium", "[289]", "unknown", "[Rn] 5f14 6d10 7s2 7p2", "2, 8, 18, 32, 32, 18, 4", "unknown",
     "unknown", 0, "Named after a Russian nuclear research lab",
     "Flerovium is named after the Flerov Laboratory in Dubna, Russia.",
     guess = "c",
-    note = "Too little has ever been made to see its structure." },
+    note = "Too little has ever been made to see its structure, so no lattice is drawn." },
   { "Mc", "Moscovium", "[290]", "unknown", "[Rn] 5f14 6d10 7s2 7p3", "2, 8, 18, 32, 32, 18, 5", "unknown",
     "unknown", 0, "Named after the Moscow region",
     "Moscovium is named after the Moscow region of Russia.",
     guess = "c",
-    note = "Too little has ever been made to see its structure." },
+    note = "Too little has ever been made to see its structure, so no lattice is drawn." },
   { "Lv", "Livermorium", "[293]", "unknown", "[Rn] 5f14 6d10 7s2 7p4", "2, 8, 18, 32, 32, 18, 6", "unknown",
     "unknown", 0, "Named after Livermore lab in California",
     "Livermorium is named after the Lawrence Livermore National Laboratory in California.",
     guess = "c",
-    note = "Too little has ever been made to see its structure." },
+    note = "Too little has ever been made to see its structure, so no lattice is drawn." },
   { "Ts", "Tennessine", "[294]", "unknown", "[Rn] 5f14 6d10 7s2 7p5", "2, 8, 18, 32, 32, 18, 7", "unknown",
     "unknown", 0, "Named after the US state of Tennessee",
     "Tennessine is named after the US state of Tennessee.",
     guess = "c",
-    note = "Too little has ever been made to see its structure." },
+    note = "Too little has ever been made to see its structure, so no lattice is drawn." },
   { "Og", "Oganesson", "[294]", "unknown", "[Rn] 5f14 6d10 7s2 7p6", "2, 8, 18, 32, 32, 18, 8", "unknown",
     "fcc", 0, "The heaviest element known",
     "Oganesson has the highest atomic number of all known elements.",
     guess = "cs",
-    note = "Too little has ever been made to see its structure. There are only predictions." },
+    note = "Too little has ever been made to see its structure. There are only predictions, so no lattice is drawn." },
 }
 -- to here
 
@@ -615,7 +621,7 @@ local function shows(x, view)
   if x.number == 13 then return "Gas of single atoms" end
   if x.number == 24 then return "One ring of eight atoms" end
   if x.number == 25 then return "One cluster of twelve atoms" end
-  if x.structure == "Not known" then return "Structure not known" end
+  if x.number == 0 then return "Structure not known" end
   return x.structure
 end
 
@@ -647,6 +653,8 @@ end
 -- Sets the picture as the wallpaper of both screens. False where the phone can't draw it. When its
 -- switch is off, wallpaper.set ends the run with Kolahal's own words, which say what to do.
 local function setWallpaper(x, view)
+  -- With no structure to show, the shells.
+  if x.number == 0 then view = "shells" end
   local p = scene(x, view)
   p.lines = { x.category == "Not known" and "Category not known" or x.category, shows(x, view) }
   local picture = shader.picture(p)
@@ -705,7 +713,8 @@ if act == "daily" and switch ~= "on" and switch ~= "off" then
   return log(fmt.color("muted", "Usage: element daily on|off"), "The daily wallpaper is " .. (daily and "on" or "off"))
 end
 local last = words[#words]
-if last == "shells" or last == "lattice" then
+local chosen = last == "shells" or last == "lattice"
+if chosen then
   view = table.remove(words)
   store.set("view", view)
 end
@@ -752,6 +761,9 @@ if #words > 0 then
   x = element(z)
 end
 
+-- An element whose structure nobody has seen opens on its shells. Its lattice shows when asked for.
+if x.number == 0 and not chosen then view = "shells" end
+
 if act == "wallpaper" then
   if setWallpaper(x, view) then log(x.name .. " is the wallpaper now") end
   return
@@ -779,7 +791,8 @@ local facts = {
   { "At room temperature", x.state },
 }
 local can = draws()
-local here = x.z .. " " .. view
+-- The view goes along only if it was asked for, so that opening on the shells doesn't change the one remembered.
+local here = x.z .. (chosen and " " .. view or "")
 
 -- What the picture shows, for a screen reader.
 local alt = x.name .. " as an atom, with its electrons on their shells: " .. x.shells
@@ -801,7 +814,7 @@ if can then
 end
 
 -- Today's page is old at midnight. Another element's stays right, so it says no age for a week.
-local function turn(z) return ELEMENTS[z] and { label = ELEMENTS[z][2], args = z .. " " .. view } or nil end
+local function turn(z) return ELEMENTS[z] and { label = ELEMENTS[z][2], args = tostring(z) } or nil end
 local shown = page.show{
   title = "Elements",
   subtitle = x.name .. ", " .. x.z .. " of " .. #ELEMENTS,

@@ -17,9 +17,9 @@
 //    5  diamond: C, Si, Ge                      6  simple cubic: Po
 //    7  rhombohedral, two atoms: As, Sb, Bi     8  body-centered tetragonal: In, Pa
 //    9  orthorhombic, pairs: I, Br, Cl         10  monoclinic, 16 atoms: Pu
-//   11  hexagonal, chains: Se, Te
+//   11  hexagonal, chains: Se, Te. Drawn by body(): two turns of one spiral, and those around it in gray
 // and some whose cell has one of those shapes with the atoms in other places:
-//   12  no solid: loose molecules of two atoms, H, N, O    13  no solid: loose single atoms, He, Ne
+//   12  no solid: loose molecules of two atoms, H, N, O, F  13  no solid: loose single atoms, He, Rn
 //   14  rhombohedral, one atom: Hg             15  tetragonal: Sn (white tin)
 //   16  orthorhombic: Ga                       17  orthorhombic: U
 //   18  orthorhombic: P (black phosphorus)     19  hexagonal: C as graphite
@@ -29,6 +29,7 @@
 //   24  S: one ring of eight atoms, which the solid is packed with
 //   25  B: one cluster of twelve atoms, an icosahedron, which the solid is built of
 // 22 is not used, and draws as 0. Nor do 23, 24 and 25 look at axes.
+// In 12 and 13 axes is something else: the atom's radius and the length of the molecule's bond, both in picometers.
 //
 // axes gives an element its own shape: a, b and c, as many times a (so the first is 1), then the angles alpha,
 // beta and gamma in degrees. All 0 is the shape of the first element named above, and any one left at 0 is
@@ -127,7 +128,7 @@ float2 atoms(int k) {
     if (k == 8) return float2(2.0, 0.185);
     if (k == 9) return float2(8.0, 0.110);
     if (k == 10) return float2(16.0, 0.090);
-    if (k == 11) return float2(3.0, 0.125);
+    if (k == 11) return float2(0.0, 0.185);
     if (k == 14) return float2(1.0, 0.210);
     if (k == 15) return float2(4.0, 0.115);
     if (k == 16) return float2(8.0, 0.125);
@@ -196,12 +197,6 @@ float3 place(int k, int i) {
         float2 p = inner(k);
         return mirrored(i, p.x, p.y);
     }
-    if (k == 11) {
-        // One chain, winding round the middle of the cell.
-        float u = inner(k).x;
-        if (i == 0) return float3(0.5 - u, 0.5 - u, 0.0);
-        return i == 1 ? float3(0.5 + u, 0.5, 0.33333) : float3(0.5, 0.5 + u, 0.66667);
-    }
     if (k == 15) return float3(i > 1 ? 0.5 : 0.0, (i == 1 || i == 2) ? 0.5 : 0.0, 0.25 * n);
     if (k == 17) {
         float side = (i == 1 || i == 3) ? -0.1025 : 0.1025;
@@ -235,11 +230,11 @@ float3 place(int k, int i) {
 int bonds(int k) {
     if (k == 5 || k == 15) return 4;
     if (k == 7 || k == 18 || k == 19) return 3;
-    if (k == 9 || k == 11 || k == 16) return 1;
+    if (k == 9 || k == 16) return 1;
     return 0;
 }
 int starter(int k, int n) {
-    if (k == 5 || k == 11) return n;
+    if (k == 5) return n;
     return (k == 7 || k == 19) ? 2 * n + 1 : 2 * n;
 }
 
@@ -247,7 +242,6 @@ int starter(int k, int n) {
 float3 bond(int k, int i, int j) {
     if (k == 5) return 0.25 * (j == 0 ? float3(1.0) : (j == 1 ? float3(1.0, -1.0, -1.0) : (j == 2 ? float3(-1.0, 1.0, -1.0) : float3(-1.0, -1.0, 1.0))));
     if (k == 7) return float3(j == 0 ? 1.0 : 0.0, j == 1 ? 1.0 : 0.0, j == 2 ? 1.0 : 0.0) - inner(k).x;
-    if (k == 11) return inner(k).x * (i == 0 ? float3(2.0, 1.0, 0.0) : (i == 1 ? float3(-1.0, 1.0, 0.0) : float3(-1.0, -2.0, 0.0))) + float3(0.0, 0.0, 0.33333);
     if (k == 15) return j < 2 ? float3(0.0, j == 0 ? 0.5 : -0.5, 0.25) : float3(j == 2 ? 0.5 : -0.5, 0.0, -0.25);
     if (k == 19) {
         float s = i == 1 ? 1.0 : -1.0;
@@ -286,7 +280,7 @@ void put(float cover, float t, float3 n, float2 kind, inout float4 solid, inout 
 
 // A ball at o and a stick from o along l, for body(). Everything is as seen along the axes of the thing itself, and
 // for a ball also mirrored by way, which its surface is turned back from.
-void bead(float3 o, float r, float3 ray, float3 way, float px, inout float4 solid, inout float2 solidKind, inout float4 rim, inout float3 rimKind) {
+void bead(float3 o, float r, float3 ray, float3 way, float2 kind, float px, inout float4 solid, inout float2 solidKind, inout float4 rim, inout float3 rimKind) {
     float t = dot(o, ray);
     // Most balls are ruled out here.
     if (dot(o, o) - t * t > r * r * 1.3) return;
@@ -295,9 +289,9 @@ void bead(float3 o, float r, float3 ray, float3 way, float px, inout float4 soli
     float w = px * t / EYE;
     float d = sqrt(near2);
     float h = sqrt(max(r * r - near2, 0.0));
-    put(clamp((r - d) / w + 0.5, 0.0, 1.0), t - h, way * (aside - ray * h) / max(r, d), float2(1.0), solid, solidKind, rim, rimKind);
+    put(clamp((r - d) / w + 0.5, 0.0, 1.0), t - h, way * (aside - ray * h) / max(r, d), kind, solid, solidKind, rim, rimKind);
 }
-void rod(float3 o, float3 l, float r, float3 ray, float px, inout float4 solid, inout float2 solidKind, inout float4 rim, inout float3 rimKind) {
+void rod(float3 o, float3 l, float r, float3 ray, float2 kind, float px, inout float4 solid, inout float2 solidKind, inout float4 rim, inout float3 rimKind) {
     float along = dot(l, ray);
     float s = clamp((along * dot(o, ray) - dot(l, o)) / max(dot(l, l) - along * along, 0.000001), 0.0, 1.0);
     float3 v = o + l * s;
@@ -307,7 +301,7 @@ void rod(float3 o, float3 l, float r, float3 ray, float px, inout float4 solid, 
     float w = px * t / EYE;
     if (d > r + w) return;
     float h = sqrt(max(r * r - d * d, 0.0));
-    put(clamp((r - d) / w + 0.5, 0.0, 1.0), t - h, (aside - ray * h) / max(r, d), float2(0.42, 1.0), solid, solidKind, rim, rimKind);
+    put(clamp((r - d) / w + 0.5, 0.0, 1.0), t - h, (aside - ray * h) / max(r, d), kind, solid, solidKind, rim, rimKind);
 }
 
 // Point number i of 4 on a tetrahedron: which signs x, y and z have. Two of them are minus, or none.
@@ -318,11 +312,41 @@ float3 cycle(float3 p, int turn) {
     return turn == 0 ? p : (turn == 1 ? p.zxy : p.yzx);
 }
 
-// Structures 23 to 25: middle is where the thing's middle is from the eye, size how long an a of 1 is.
-void body(int k, float3 middle, float size, float r, float3 ray, float px, inout float4 solid, inout float2 solidKind,
+// Structures 11 and 23 to 25: middle is where the thing's middle is from the eye, size how long an a of 1 is, tall
+// how high a cell of 11 is, and sight the way the eye looks, for an a of 1.
+void body(int k, float3 middle, float size, float r, float tall, float3 sight, float3 ray, float px, inout float4 solid, inout float2 solidKind,
           inout float4 rim, inout float3 rimKind) {
     float stick = 0.26 * r;
-    if (k == 23) {
+    if (k == 11) {
+        // Selenium and tellurium: a chain of three atoms to a turn, two turns high, and the six chains round it.
+        float u = inner(k).x * size;
+        float3 rise = float3(0.0, 0.0, size * tall / 3.0);
+        for (int i = 0; i < 7; i++) {
+            float turn = float(i) * TAU / 6.0;
+            float3 foot = middle - 3.0 * rise;
+            float2 kind = float2(1.0);
+            if (i > 0) {
+                float3 beside = float3(cos(turn), sin(turn), 0.0);
+                // Gray, and gone when it comes round to the front.
+                float clear = 0.50 * smoothstep(-0.25, 0.55, dot(beside, sight));
+                if (clear < 0.02) continue;
+                kind = float2(0.0, clear);
+                foot += size * beside;
+            }
+            // How far the ray passes from the middle of the chain.
+            float pass = foot.x * ray.y - foot.y * ray.x;
+            float limit = u + 1.2 * r;
+            if (pass * pass > limit * limit * dot(ray.xy, ray.xy)) continue;
+            for (int j = 0; j < 7; j++) {
+                float a = float(j) * TAU / 3.0;
+                float3 p = foot + float3(u * cos(a), -u * sin(a), 0.0) + float(j) * rise;
+                bead(p, r, ray, float3(1.0), kind, px, solid, solidKind, rim, rimKind);
+                if (j == 6) break;
+                float3 e = foot + float3(u * cos(a + TAU / 3.0), -u * sin(a + TAU / 3.0), 0.0) + float(j + 1) * rise;
+                rod(p, e - p, 1.2 * stick, ray, float2(0.42 * kind.x, kind.y), px, solid, solidKind, rim, rimKind);
+            }
+        }
+    } else if (k == 23) {
         // Manganese, space group I-43m: 2a, 8c, and 24g twice, measured from the cell's middle. The eye and the ray
         // are mirrored instead of the atoms. The second half of the atoms is the first moved by half a cell.
         for (int i = 0; i < 4; i++) {
@@ -330,20 +354,20 @@ void body(int k, float3 middle, float size, float r, float3 ray, float px, inout
             float3 m = way * middle;
             float3 v = way * ray;
             // Two of the eight corners.
-            bead(m - 0.5 * size, r, v, way, px, solid, solidKind, rim, rimKind);
-            bead(m + 0.5 * size, r, v, way, px, solid, solidKind, rim, rimKind);
-            bead(m - 0.182 * size, r, v, way, px, solid, solidKind, rim, rimKind);
-            bead(m + 0.318 * size, r, v, way, px, solid, solidKind, rim, rimKind);
+            bead(m - 0.5 * size, r, v, way, float2(1.0), px, solid, solidKind, rim, rimKind);
+            bead(m + 0.5 * size, r, v, way, float2(1.0), px, solid, solidKind, rim, rimKind);
+            bead(m - 0.182 * size, r, v, way, float2(1.0), px, solid, solidKind, rim, rimKind);
+            bead(m + 0.318 * size, r, v, way, float2(1.0), px, solid, solidKind, rim, rimKind);
             for (int j = 0; j < 3; j++) {
                 float3 p = m + size * cycle(float3(0.357, 0.357, 0.034), j);
                 float3 q = m + size * cycle(float3(0.089, 0.089, 0.282), j);
-                bead(p, r, v, way, px, solid, solidKind, rim, rimKind);
-                bead(p - 0.5 * size, r, v, way, px, solid, solidKind, rim, rimKind);
-                bead(q, r, v, way, px, solid, solidKind, rim, rimKind);
-                bead(q - 0.5 * size, r, v, way, px, solid, solidKind, rim, rimKind);
+                bead(p, r, v, way, float2(1.0), px, solid, solidKind, rim, rimKind);
+                bead(p - 0.5 * size, r, v, way, float2(1.0), px, solid, solidKind, rim, rimKind);
+                bead(q, r, v, way, float2(1.0), px, solid, solidKind, rim, rimKind);
+                bead(q - 0.5 * size, r, v, way, float2(1.0), px, solid, solidKind, rim, rimKind);
             }
         }
-        bead(middle, r, ray, float3(1.0), px, solid, solidKind, rim, rimKind);
+        bead(middle, r, ray, float3(1.0), float2(1.0), px, solid, solidKind, rim, rimKind);
     } else if (k == 24) {
         // Sulfur: a crown, by turns up and down, with bonds of 1 at angles of 108 degrees.
         for (int i = 0; i < 8; i++) {
@@ -351,8 +375,8 @@ void body(int k, float3 middle, float size, float r, float3 ray, float px, inout
             float up = (i == 0 || i == 2 || i == 4 || i == 6) ? 0.2415 : -0.2415;
             float3 p = float3(1.1441 * cos(a), 1.1441 * sin(a), up);
             float3 e = float3(1.1441 * cos(a + TAU / 8.0), 1.1441 * sin(a + TAU / 8.0), -up);
-            bead(middle + size * p, r, ray, float3(1.0), px, solid, solidKind, rim, rimKind);
-            rod(middle + size * p, size * (e - p), stick, ray, px, solid, solidKind, rim, rimKind);
+            bead(middle + size * p, r, ray, float3(1.0), float2(1.0), px, solid, solidKind, rim, rimKind);
+            rod(middle + size * p, size * (e - p), stick, ray, float2(0.42, 1.0), px, solid, solidKind, rim, rimKind);
         }
     } else {
         // Boron: the 12 corners of an icosahedron and its 30 edges, each from one of its ends.
@@ -364,10 +388,10 @@ void body(int k, float3 middle, float size, float r, float3 ray, float px, inout
             float z = (m == 1 || m == 3) ? 1.0 : -1.0;
             float3 p = cycle(float3(0.0, 0.5 * y, GOLD * z), turn);
             float3 o = middle + size * p;
-            bead(o, r, ray, float3(1.0), px, solid, solidKind, rim, rimKind);
-            rod(o, size * (cycle(float3(GOLD, 0.0, 0.5 * z), turn) - p), stick, ray, px, solid, solidKind, rim, rimKind);
-            rod(o, size * (cycle(float3(-GOLD, 0.0, 0.5 * z), turn) - p), stick, ray, px, solid, solidKind, rim, rimKind);
-            if (y > 0.0) rod(o, size * cycle(float3(0.0, -1.0, 0.0), turn), stick, ray, px, solid, solidKind, rim, rimKind);
+            bead(o, r, ray, float3(1.0), float2(1.0), px, solid, solidKind, rim, rimKind);
+            rod(o, size * (cycle(float3(GOLD, 0.0, 0.5 * z), turn) - p), stick, ray, float2(0.42, 1.0), px, solid, solidKind, rim, rimKind);
+            rod(o, size * (cycle(float3(-GOLD, 0.0, 0.5 * z), turn) - p), stick, ray, float2(0.42, 1.0), px, solid, solidKind, rim, rimKind);
+            if (y > 0.0) rod(o, size * cycle(float3(0.0, -1.0, 0.0), turn), stick, ray, float2(0.42, 1.0), px, solid, solidKind, rim, rimKind);
         }
     }
 }
@@ -375,10 +399,14 @@ void body(int k, float3 middle, float size, float r, float3 ray, float px, inout
 // Loose molecules of two atoms, or single atoms, from far to near.
 float3 gas(float2 p, float3 color, float3 page, float3 tone, float3 gray, bool pairs, float px) {
     float3 down = float3(0.0, 0.0, -1.0);
+    // The radius sets a ball's size. In molecules it is drawn at 0.6 of what it is, so the bond's length shows.
+    float radius = axes[0] > 0.0 ? axes[0] : (pairs ? 155.0 : 140.0);
+    float half1 = 0.5 * (axes[1] > 0.0 ? axes[1] : 109.8) / (0.6 * radius);
+    float large = radius / 150.0;
     for (int i = 0; i < 15; i++) {
         float f = float(i);
         float z = f / 14.0;
-        float size = mix(0.022, pairs ? 0.074 : 0.080, z * z);
+        float size = large * mix(0.022, pairs ? 0.074 : 0.068, z * z);
         // The golden angle spreads them, the far ones closer together.
         float a = f * 2.39996 + 0.9;
         float spread = sqrt((mod(f * 4.0, 15.0) + 0.7) / 15.0);
@@ -390,7 +418,7 @@ float3 gas(float2 p, float3 color, float3 page, float3 tone, float3 gray, bool p
         if (pairs) {
             float turn = time * 0.24 * (hash2(float2(f, 3.0)) - 0.5) + f * 2.1;
             float lean = 0.75 * sin(time * 0.09 + f * 1.9);
-            axis = 0.48 * float3(cos(turn) * cos(lean), sin(turn) * cos(lean), sin(lean));
+            axis = half1 * float3(cos(turn) * cos(lean), sin(turn) * cos(lean), sin(lean));
         }
         float2 e1 = e - axis.xy;
         float2 e2 = e + axis.xy;
@@ -444,7 +472,7 @@ half4 scene(float2 xy) {
         color = gas(q, color, page, tone, gray, kind == 12, px);
     } else if (away < 0.30) {
         // The cell: a to the right, b out of the picture, c up. That mirrors the published places, which shows in
-        // 11 alone: its chains wind the other way. Crystals of both kinds exist.
+        // none of these: only 11 has a left and a right form, and body() draws its right one.
         float2 ratio = ratios(kind);
         float3 corner = angles(kind);
         if (axes[1] > 0.0) ratio.x = axes[1] / max(axes[0], 0.001);
@@ -467,7 +495,7 @@ half4 scene(float2 xy) {
             b = float3(-0.5 * run, rise, 0.86603 * run);
             c = float3(-0.5 * run, rise, -0.86603 * run);
         }
-        bool own = kind > 22;
+        bool own = kind > 22 || kind == 11;
         if (own) {
             a = float3(1.0, 0.0, 0.0);
             b = float3(0.0, 0.0, 1.0);
@@ -485,7 +513,11 @@ half4 scene(float2 xy) {
             float3 d4 = b + c - a;
             width = sqrt(max(max(dot(d1.xz, d1.xz), dot(d2.xz, d2.xz)), max(dot(d3.xz, d3.xz), dot(d4.xz, d4.xz))));
         }
-        // The ring and the cluster are not in a cell.
+        // The chain, the ring and the cluster are not in a cell.
+        if (kind == 11) {
+            width = 2.30;
+            height = 2.0 * ratio.y;
+        }
         if (kind == 24) {
             width = 2.29;
             height = 1.75;
@@ -587,7 +619,7 @@ half4 scene(float2 xy) {
             float3 e3 = c / size;
             float3 seen = float3(dot(ray, e1), dot(ray, e2), dot(ray, e3));
             float3 middle = float3(-EYE * e1.z, -EYE * e2.z, -EYE * e3.z);
-            body(kind, middle, size, ball, seen, px, solid, solidKind, rim, rimKind);
+            body(kind, middle, size, ball, ratio.y, float3(-e1.z, -e2.z, -e3.z), seen, px, solid, solidKind, rim, rimKind);
             solid.xyz = solid.x * e1 + solid.y * e2 + solid.z * e3;
             rim.xyz = rim.x * e1 + rim.y * e2 + rim.z * e3;
         }
@@ -659,7 +691,7 @@ half4 scene(float2 xy) {
         // The edges of the block, as threads of light: those along c, a and b, and the third way round a prism.
         float line = 0.0;
         for (int k = 0; k < 4; k++) {
-            if ((k == 3 && !prism) || kind > 23) break;
+            if ((k == 3 && !prism) || kind > 23 || kind == 11) break;
             float3 l = k == 0 ? c : (k == 1 ? a : (k == 2 ? b : a + b));
             float3 off = cross(ray, l);
             float reach = 0.05 * 0.05 * dot(off, off);
