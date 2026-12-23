@@ -69,3 +69,10 @@ test('a string or a comment that names the API is no call, as Kolahal 1.12.0 rea
   ].join('\n');
   deepStrictEqual(issues(js, 'js'), ['4: notes.lst isn\'t in the API: notes.list?']);
 });
+
+test('a shader says what it works well over, as Kolahal reads it', () => {
+  const suits = (line) => shaderHeader(`${line}\nuniform shader content;\n`).suits;
+  deepStrictEqual(suits('// @suits dark good, Light FAIR, wallpaper poor'), { dark: 'good', light: 'fair', wallpaper: 'poor' });
+  deepStrictEqual(suits('// @suits dark great, desk good, light good too, apps good'), { apps: 'good' });
+  deepStrictEqual(suits('// @name None'), {});
+});
