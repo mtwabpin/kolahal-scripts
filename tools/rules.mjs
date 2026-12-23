@@ -163,6 +163,9 @@ const HOST = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/
 // As Kolahal's ScriptMeta.setsStatus, postsNotifications and hasPage, looked for in [namesIn]: they decide which switches
 // Kolahal shows, never what a script may do. That comes from its header lines alone.
 export const STATUS = /(?<![.:\w])(?:status\b(?!\s*(?::|=(?!=)))|(?<![{,]\s{0,60})status\s*:)/;
+export const STATUS_CALL = /(?<![.:\w])(?<!function\s{1,9})status\s*\(/;
+// A variable or a parameter of the script's own that has the name.
+export const OWN_STATUS = /(?<![.:\w])(?:(?:local|const|let|var)\s+(?:[\w$]+\s*,\s*)*status\b|(?:const|let|var)\s*\{[^{}]*\bstatus\b[^{}]*\}|function\b[^()]*\((?:[^()]*,)?\s*status\s*[,)]|status\s*=>)|\((?:[^()]*,)?\s*status\s*(?:,[^()]*)?\)\s*=>/;
 export const NOTIFY = /(?<![.:\w@])notify\b/;
 export const PAGE_CALL = /(?<![.:\w])page\.show\b/;
 const SHARE_LINE = new RegExp(`${LINE_START}(--|//)\\s*@share\\b(.*)$`, 'gm');
@@ -830,7 +833,7 @@ export function readsOf(code) {
   // Where the language isn't known, the word image on an @share line would count: it isn't a picture that it fetches.
   const names = namesIn(commentLang(code) ? code : code.replace(SHARE_LINE, ''));
   return {
-    status: STATUS.test(names),
+    status: STATUS.test(names) && (STATUS_CALL.test(names) || !OWN_STATUS.test(names)),
     notifies: NOTIFY.test(names),
     page: has(code, 'page') || PAGE_CALL.test(names),
   };
