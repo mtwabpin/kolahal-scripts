@@ -37,31 +37,32 @@ test('a photo is optional unless the @image line ends with required, which is no
   deepStrictEqual(image(''), null);
 });
 
-test('a plugin that runs Termux commands asks for the internet, as one that runs Kolahal commands does', () => {
-  const internet = (body) => scriptHeader(`-- @title T\n-- @uses termux\n${body}\n`).internet;
-  deepStrictEqual(internet('local r = termux.run("curl -s example.com")'), true);
-  deepStrictEqual(internet('const r = await termux?.run("ls");'), true);
-  deepStrictEqual(internet('local t = termux\nt.run("ls")'), true);
-  deepStrictEqual(internet('launcher.run("weather")'), true);
-  // A name in a string, and a string that the code runs.
-  deepStrictEqual(internet('local t = _G["termux"]'), true);
-  deepStrictEqual(internet('load("return http")()'), true);
-  // The word in prose is no call, in a comment or a string.
-  deepStrictEqual(internet('-- does not use http.get'), false);
-  deepStrictEqual(internet('print("phone off, launcher not running")'), false);
-  deepStrictEqual(internet('-- Runs in Termux, or in termux when it is installed\nlog("hi")'), false);
+test('the internet comes from the @uses line alone, never from the code', () => {
+  const read = (header, body = '') => scriptHeader(`-- @title T\n${header}\n${body}\n`);
+  deepStrictEqual(read('-- @uses internet').uses, ['internet']);
+  deepStrictEqual(read('-- @uses internet').internet, true);
+  // What the code does changes nothing: a run without the line is stopped at its request.
+  for (const body of ['http.get("https://example.com")', 'log(fmt.link("x", "http://example.com"))', 'load("return http")()', 'log("x", nil, { image = a })']) {
+    const { internet, access, reach } = read('', body);
+    deepStrictEqual([internet, access, reach], [false, [], []], body);
+  }
+  // A mention of the line in a comment or a string is no line.
+  deepStrictEqual(read('-- It needs `@uses internet`', 'log("-- @uses internet")').internet, false);
 });
 
-test('a link of fmt.link asks for the internet, and the word link alone does not', () => {
-  const read = (body) => scriptHeader(`-- @title T\n${body}\n`);
-  for (const body of ['log(fmt.link("x", "http://example.com"))', 'log(fmt["link"]("x", a))', 'local l = fmt.link']) {
-    deepStrictEqual([read(body).internet, read(body).requests], [true, false], body);
-  }
-  deepStrictEqual(scriptHeader('// @title T\nconst { bar, link: l } = fmt;').internet, true);
-  for (const body of ['-- fmt.link', 'log("the fmt.link call")', 'local link = event.url', 'log(fmt.tag("link"))', 'log("x", nil, { actions = { { label = "Go", style = "link" } } })']) {
-    deepStrictEqual(read(body).internet, false, body);
-  }
-  deepStrictEqual(scriptHeader('// @title T\nconst { bar } = fmt, { link } = item;').internet, false);
+test('commands and termux bring the internet along', () => {
+  const uses = (line) => scriptHeader(`// @title T\n// @uses ${line}\n`).uses;
+  deepStrictEqual(uses('commands'), ['internet', 'commands']);
+  deepStrictEqual(uses('termux'), ['internet', 'termux']);
+  deepStrictEqual(uses('Internet, TERMUX'), ['internet', 'termux']);
+  deepStrictEqual(uses('clipboard'), ['clipboard']);
+});
+
+test('without an @connects line, a plugin with the internet reaches any address', () => {
+  const reach = (header) => scriptHeader(`-- @title T\n${header}\n`).reach;
+  deepStrictEqual(reach('-- @uses internet'), ['*']);
+  deepStrictEqual(reach('-- @uses internet\n-- @connects api.example.com'), ['api.example.com']);
+  deepStrictEqual(reach('-- @uses notes'), []);
 });
 
 test('a string or a comment that names the API is no call, as Kolahal 1.12.0 reads it', () => {

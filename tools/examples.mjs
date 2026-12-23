@@ -281,7 +281,7 @@ schedule.at(os.time() + 45 * 60)
 -- @version 1.0
 -- @command
 -- @requires 1.13.0
--- @uses wallpaper
+-- @uses internet, wallpaper
 local r = http.request{ url = "https://example.com/today.jpg", save = true }
 if r.ok then wallpaper.set(r.file, { where = "lock" }) end
 http.request{ url = "https://example.com/copy", method = "PUT", file = r.file }
@@ -299,7 +299,7 @@ http.request{ url = "https://example.com/copy", method = "PUT", file = r.file }
 // @version 1.0
 // @command
 // @requires 1.13.0
-// @uses wallpaper
+// @uses internet, wallpaper
 // The names below are files in its folder.
 await http.request({ url: "https://example.com/today.jpg", save: "today.jpg" });
 await http.request({ url: "https://example.com/copy", method: "PUT", file: "today.jpg" });
@@ -340,7 +340,7 @@ for _, f in ipairs(files.list()) do wallpaper.set(f.name) end
 // @version 1.0
 // @command
 // @requires 1.12.0
-// @uses files, wallpaper
+// @uses internet, files, wallpaper
 const r = await http.request({ url: "https://example.com/today.jpg", save: "today.jpg" });
 if (r.ok) wallpaper.set(r.file);
 const { file } = r;
@@ -363,6 +363,7 @@ await http.request({ url: "https://example.com/copy", method: "PUT", file });
 -- @desc Tells a server which picture to keep
 -- @author Kolahal
 -- @version 1.0
+-- @uses internet
 -- @command
 local r = http.request{ url = "https://example.com/keep", method = "POST", body = { file = "today.jpg", save = "yes" } }
 log(r.body)
@@ -378,6 +379,7 @@ log(r.body)
 -- @desc Keeps your rides in a database
 -- @author Kolahal
 -- @version 1.0
+-- @uses internet
 -- @command
 -- @requires 1.13.0
 db.exec("CREATE TABLE IF NOT EXISTS rides (day TEXT, km REAL)")
@@ -398,6 +400,7 @@ http.request{ url = "https://example.com/up", method = "POST", body = { content 
 -- @desc Keeps your rides in a database
 -- @author Kolahal
 -- @version 1.0
+-- @uses internet
 -- @command
 -- @requires 1.13.0
 db.export("rides.db")
@@ -405,9 +408,9 @@ files.zip("rides.zip", { db.export(true) })
 http.request{ url = "https://example.com/up", method = "POST", body = { content = http.base64("rides.zip") } }
 `,
     kolahal: [
-      "7: db.export with a name needs a `-- @uses files` line",
-      "8: files.zip with a name needs a `-- @uses files` line",
-      "9: http.base64 with a name needs a `-- @uses files` line",
+      "8: db.export with a name needs a `-- @uses files` line",
+      "9: files.zip with a name needs a `-- @uses files` line",
+      "10: http.base64 with a name needs a `-- @uses files` line",
     ],
     library: [],
   },
@@ -455,6 +458,7 @@ files.zip("rides.zip", ["rides.txt", { name: "rides.db", file: db.export(true) }
 // @desc Keeps your rides in a database
 // @author Kolahal
 // @version 1.0
+// @uses internet
 // @command
 // @requires 1.12.0
 const rows = db.query("SELECT day FROM rides");
@@ -463,9 +467,9 @@ await http.request({ url: "https://example.com/up", method: "POST", body: { cont
 `,
     kolahal: [],
     library: [
-      "6: It calls db.query, so it needs `// @requires 1.13.0` or newer",
-      "6: It calls files.zip, so it needs `// @requires 1.13.0` or newer",
-      "6: It calls http.base64, so it needs `// @requires 1.13.0` or newer",
+      "7: It calls db.query, so it needs `// @requires 1.13.0` or newer",
+      "7: It calls files.zip, so it needs `// @requires 1.13.0` or newer",
+      "7: It calls http.base64, so it needs `// @requires 1.13.0` or newer",
     ],
   },
   {
@@ -476,13 +480,14 @@ await http.request({ url: "https://example.com/up", method: "POST", body: { cont
 -- @desc Keeps your rides in a database
 -- @author Kolahal
 -- @version 1.0
+-- @uses internet
 -- @command
 -- @requires 1.13.0
 local zip = backup.zip()
 http.request{ url = "https://example.com/up", method = "PUT", file = zip.file }
 `,
     kolahal: [
-      "7: backup.zip needs a `-- @uses backup` line",
+      "8: backup.zip needs a `-- @uses backup` line",
     ],
     library: [],
   },
@@ -796,12 +801,13 @@ log(fmt.bold(options.city), options.units)
 // @desc Asks a slow server
 // @author Kolahal
 // @version 1.0
+// @uses internet
 // @connects example.com
 const r = await http.request({ url: "https://example.com/slow", method: "POST", timeout: 60 });
 log(r.body);
 `,
     kolahal: [
-      '6: http.request\'s timeout needs `// @requires 0.5.23` or newer\nAn older Kolahal stops a request after 30 s',
+      '7: http.request\'s timeout needs `// @requires 0.5.23` or newer\nAn older Kolahal stops a request after 30 s',
     ],
     library: [],
   },
@@ -813,6 +819,7 @@ log(r.body);
 -- @desc What is in a WebDAV folder
 -- @author Kolahal
 -- @version 1.0
+-- @uses internet
 -- @requires 1.9.0
 -- @secret PASSWORD * The password for your user on the server
 -- @option url "" The folder's address
@@ -824,7 +831,7 @@ local r = http.request{
 log(r.body)
 `,
     kolahal: [
-      '9: http.request\'s auth needs \`-- @requires 1.12.0\` or newer\nAn older Kolahal sends the request without it',
+      '10: http.request\'s auth needs \`-- @requires 1.12.0\` or newer\nAn older Kolahal sends the request without it',
     ],
     library: [],
   },
@@ -836,6 +843,7 @@ log(r.body)
 // @desc Asks a server for a session
 // @author Kolahal
 // @version 1.0
+// @uses internet
 // @connects example.com
 const r = await http.request({ url: "https://example.com/session", method: "POST", body: { auth: { user: "sam" } }, headers: { auth: "x" } });
 log(r.body);
@@ -911,6 +919,7 @@ widget.show{
 -- @desc Today's headlines with their pictures
 -- @author Kolahal
 -- @version 1.0
+-- @uses internet
 -- @connects example.com
 -- @requires 0.5.23
 -- @widget list 4x2
@@ -923,7 +932,7 @@ widget.show{
 `,
     kolahal: [],
     library: [
-      '6: It uses a list row\'s image, a list\'s avatars, so it needs `-- @requires 0.5.28` or newer',
+      '7: It uses a list row\'s image, a list\'s avatars, so it needs `-- @requires 0.5.28` or newer',
     ],
   },
   {
@@ -934,6 +943,7 @@ widget.show{
 // @desc The next episodes, with their hosts
 // @author Kolahal
 // @version 1.0
+// @uses internet
 // @connects example.com
 // @requires 0.5.28
 // @widget list 2x2
@@ -950,6 +960,7 @@ widget.show({ kind: "list", avatars: true, items: [{ title: "Slow mornings", ima
 // @desc A picture a day
 // @author Kolahal
 // @version 1.0
+// @uses internet
 // @connects example.com
 // @requires 0.5.23
 // @widget image 2x2
@@ -1348,6 +1359,7 @@ if args[1] == "week" then log("Steps this week: 41,200") end
 // @desc Slang from Urban Dictionary
 // @author Kolahal
 // @version 1.0
+// @uses internet
 // @connects api.urbandictionary.com
 // @service Urban Dictionary
 // @terms https://urbandictionary.help/tos/
@@ -1366,7 +1378,50 @@ log(r.body);
 -- @desc Fetches without saying where
 -- @author Kolahal
 -- @version 1.0
+-- @uses internet
 log(http.get("https://example.com").body)
+`,
+    kolahal: [],
+    library: [],
+  },
+  {
+    about: 'A request without a `-- @uses internet` line: Kolahal stops it, so the editor says it',
+    name: 'no-line',
+    lang: 'lua',
+    code: `-- @title No line
+-- @desc Fetches without the line
+-- @author Kolahal
+-- @version 1.0
+log(http.get("https://example.com").body)
+`,
+    kolahal: ['5: http.get needs a `-- @uses internet` line'],
+    library: [],
+  },
+  {
+    about: 'A link in a line needs the internet too, in the comment style of its language',
+    name: 'a-link',
+    lang: 'js',
+    code: `// @title A link
+// @desc Logs a line that opens a page
+// @author Kolahal
+// @version 1.0
+log("Kolahal", "", { url: "https://mtwabpin.github.io/kolahal/" });
+`,
+    kolahal: ['5: url needs a `// @uses internet` line'],
+    library: [],
+  },
+  {
+    about: '@uses termux and @uses commands bring the internet along: no second word',
+    name: 'phone-tools',
+    lang: 'lua',
+    code: `-- @title Phone tools
+-- @desc Runs a command in Termux and one of Kolahal's
+-- @author Kolahal
+-- @version 1.0
+-- @requires 1.9.0
+-- @uses termux, commands
+log("Uptime", termux.run("uptime").stdout, { url: "https://termux.dev/" })
+launcher.run("wiki uptime")
 `,
     kolahal: [],
     library: [],
@@ -1379,11 +1434,12 @@ log(http.get("https://example.com").body)
 -- @desc A @connects line with nothing after it
 -- @author Kolahal
 -- @version 1.0
+-- @uses internet
 -- @connects
 log(http.get("https://example.com").body)
 `,
     kolahal: [
-      '5: @connects needs a host: api.example.com, *.example.com, or * for any address',
+      '6: @connects needs a host: api.example.com, *.example.com, or * for any address',
     ],
     library: [],
   },
@@ -1395,6 +1451,7 @@ log(http.get("https://example.com").body)
 -- @desc Lines that aren't written as Kolahal reads them
 -- @author Kolahal
 -- @version 1.0
+-- @uses internet
 -- @connects https://api.example.com/v1 example.com:8080 *.example.org
 -- @connects *
 -- @service Example
@@ -1406,13 +1463,13 @@ log(http.get("https://api.example.com/v1").body)
     // Kolahal's editor names the first word that isn't a host, and each later @service, @terms or
     // @content line.
     kolahal: [
-      '5: @connects https://api.example.com/v1 isn\'t a host: no scheme, path or port, such as api.example.com',
-      '8: Only the first @service line counts',
-      '9: @terms needs an https address of the service\'s terms',
-      '10: @content news isn\'t a kind: ai, people, data',
+      '6: @connects https://api.example.com/v1 isn\'t a host: no scheme, path or port, such as api.example.com',
+      '9: Only the first @service line counts',
+      '10: @terms needs an https address of the service\'s terms',
+      '11: @content news isn\'t a kind: ai, people, data',
     ],
     library: [
-      '5: @connects * stands alone\nIt covers every host',
+      '6: @connects * stands alone\nIt covers every host',
     ],
   },
   {
@@ -1423,6 +1480,7 @@ log(http.get("https://api.example.com/v1").body)
 -- @desc Service lines with nothing after them
 -- @author Kolahal
 -- @version 1.0
+-- @uses internet
 -- @connects localhost
 -- @service
 -- @terms https://example.com/terms
@@ -1431,13 +1489,13 @@ log(http.get("https://api.example.com/v1").body)
 log(http.get("http://localhost/").body)
 `,
     kolahal: [
-      '6: @service needs the service\'s name, such as Urban Dictionary',
-      '8: Only the first @terms line counts',
-      '9: @content needs a kind: ai, people, data',
+      '7: @service needs the service\'s name, such as Urban Dictionary',
+      '9: Only the first @terms line counts',
+      '10: @content needs a kind: ai, people, data',
     ],
     library: [
-      '5: @connects localhost isn\'t a host: such as api.example.com, *.example.com or *\nNo https://, path or port',
-      '5: No @service line\nKolahal\'s notice names the service and links its terms or privacy page',
+      '6: @connects localhost isn\'t a host: such as api.example.com, *.example.com or *\nNo https://, path or port',
+      '6: No @service line\nKolahal\'s notice names the service and links its terms or privacy page',
     ],
   },
   {
@@ -1448,14 +1506,15 @@ log(http.get("http://localhost/").body)
 // @desc Asks a model
 // @author Kolahal
 // @version 1.0
+// @uses internet
 // @connects api.openai.com
 const r = await http.request({ url: "https://api.openai.com/v1/responses", method: "POST", body: "{}" });
 log(r.body);
 `,
     kolahal: [],
     library: [
-      '5: It reaches api.openai.com, an AI service, so it needs a `// @content ai` line',
-      '5: No @service, @terms lines\nKolahal\'s notice names the service and links its terms or privacy page',
+      '6: It reaches api.openai.com, an AI service, so it needs a `// @content ai` line',
+      '6: No @service, @terms lines\nKolahal\'s notice names the service and links its terms or privacy page',
     ],
   },
   {
@@ -1466,6 +1525,7 @@ log(r.body);
 -- @desc The newest item of the feed you set
 -- @author Kolahal
 -- @version 1.0
+-- @uses internet
 -- @requires 0.4.7
 -- @option feed "" The feed's address
 -- @connects *

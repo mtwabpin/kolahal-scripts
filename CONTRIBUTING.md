@@ -31,10 +31,15 @@ has it and hasn't edited their copy.
 
 ## A plugin that uses the internet
 
-A plugin that fetches anything (with `http` or `rss`, or a picture from the web) lists every host it
-reaches, and names the service it talks to:
+A plugin that goes online says so with `@uses internet`: for a request (`http`, `rss`), a picture from the
+web, a link in what it shows and `web.open()`. Kolahal asks for it when the plugin is turned on, and stops a
+request of a plugin without the line. `@uses commands` and `@uses termux` bring the internet along. A Kolahal
+from before 1.16.0 ignores the word, so it needs no `@requires`.
+
+A plugin that fetches anything also lists every host it reaches, and names the service it talks to:
 
 ```js
+// @uses internet
 // @connects api.urbandictionary.com
 // @service Urban Dictionary
 // @terms https://urbandictionary.help/tos/
@@ -149,7 +154,8 @@ whole site, a folder for each version branch, as GitHub publishes it.
   `generativelanguage.googleapis.com`, `openrouter.ai` and others. A plugin that reaches a service with
   no `@service` or `@terms` line gets a warning.
 - `@title`, `@desc`, `@author` and `@version` lines.
-- An `@uses` line for everything that needs one: `apps` for `apps.list()`, `clipboard` for
+- An `@uses` line for everything that needs one: `internet` as [above](#a-plugin-that-uses-the-internet),
+  `apps` for `apps.list()`, `clipboard` for
   `clipboard.get()` and `.set()`, `notifications` for `notifications.recent()` and
   `@on notification`, `commands` for `launcher.run()`, `dnd` for `device.dnd()` and `.setDnd()`,
   `work` for `device.work()` and `.setWork()`, `usage` for `usage.*`, `tty` for `tty.screen()`,
