@@ -52,6 +52,18 @@ test('a plugin that runs Termux commands asks for the internet, as one that runs
   deepStrictEqual(internet('-- Runs in Termux, or in termux when it is installed\nlog("hi")'), false);
 });
 
+test('a link of fmt.link asks for the internet, and the word link alone does not', () => {
+  const read = (body) => scriptHeader(`-- @title T\n${body}\n`);
+  for (const body of ['log(fmt.link("x", "http://example.com"))', 'log(fmt["link"]("x", a))', 'local l = fmt.link']) {
+    deepStrictEqual([read(body).internet, read(body).requests], [true, false], body);
+  }
+  deepStrictEqual(scriptHeader('// @title T\nconst { bar, link: l } = fmt;').internet, true);
+  for (const body of ['-- fmt.link', 'log("the fmt.link call")', 'local link = event.url', 'log(fmt.tag("link"))', 'log("x", nil, { actions = { { label = "Go", style = "link" } } })']) {
+    deepStrictEqual(read(body).internet, false, body);
+  }
+  deepStrictEqual(scriptHeader('// @title T\nconst { bar } = fmt, { link } = item;').internet, false);
+});
+
 test('a string or a comment that names the API is no call, as Kolahal 1.12.0 reads it', () => {
   const api = { names: ['backup.text', 'notes.list', 'log'], namespaces: ['backup', 'notes'] };
   const issues = (code, lang) => said(checkScript({ code, lang, api }).kolahal).filter((t) => /API|@uses/.test(t));
