@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import { deepStrictEqual } from 'node:assert';
 import { examples } from './examples.mjs';
-import { checkScript, checkShader, languageOf, scriptHeader, shaderHeader } from './rules.mjs';
+import { PACK_BYTES, checkScript, checkShader, languageOf, packIssues, scriptHeader, shaderHeader } from './rules.mjs';
 
 const said = (issues) => issues.map((x) => `${x.line}: ${x.text}`);
 
@@ -70,9 +70,40 @@ test('a string or a comment that names the API is no call, as Kolahal 1.12.0 rea
   deepStrictEqual(issues(js, 'js'), ['4: notes.lst isn\'t in the API: notes.list?']);
 });
 
+test('a plugin\'s @shaders line and its shaders are the same', () => {
+  const code = '-- @title Atoms\n-- @shaders shells, lattice\n';
+  const issues = (...files) => said(packIssues(code, files.map(([name, bytes = 100]) => ({ name, bytes }))));
+  deepStrictEqual(issues(['shells'], ['lattice']), []);
+  deepStrictEqual(issues(['shells'], ['spectrum']), [
+    '2: @shaders names lattice, and there is no shaders/lattice.agsl',
+    '2: shaders/spectrum.agsl isn\'t on the plugin\'s @shaders line',
+  ]);
+  deepStrictEqual(issues(['shells', PACK_BYTES], ['lattice', 1]), [`2: The shaders are ${PACK_BYTES + 1} bytes together\nThe library takes at most ${PACK_BYTES}`]);
+  // A plugin with neither has nothing to say.
+  deepStrictEqual(packIssues('-- @title Atoms\n', []), []);
+});
+
+test('a shader that a plugin brings needs a name of its own, and the rest is the plugin\'s', () => {
+  const code = (header) => `${header}uniform shader content;\nhalf4 main(float2 xy) { return content.eval(xy); }\n`;
+  const library = (name, header) => said(checkShader({ name, code: code(header), pack: true }).library);
+  // A name that comes with Kolahal is free here: the Shaders tab doesn't list it.
+  deepStrictEqual(library('rain', '// @name Rain\n'), []);
+  deepStrictEqual(library('rain', ''), ['1: No @name line\nA shader that a plugin brings needs @name']);
+  deepStrictEqual(library('my_rain', '// @name Rain\n').length, 1);
+  deepStrictEqual(library('rain', '// @name Rain\n// @image photo Photo\n').length, 1);
+});
+
 test('a shader says what it works well over, as Kolahal reads it', () => {
   const suits = (line) => shaderHeader(`${line}\nuniform shader content;\n`).suits;
   deepStrictEqual(suits('// @suits dark good, Light FAIR, wallpaper poor'), { dark: 'good', light: 'fair', wallpaper: 'poor' });
   deepStrictEqual(suits('// @suits dark great, desk good, light good too, apps good'), { apps: 'good' });
   deepStrictEqual(suits('// @name None'), {});
+});
+
+test('a shader widget needs Kolahal 1.15.0, by its @widget line alone too', () => {
+  const said = (requires) => checkScript({ name: 'waves', fileName: 'waves.lua', code: [
+    '-- @desc Waves that move', '-- @author Kolahal', '-- @version 1.0', '-- @widget shader 4x4', `-- @requires ${requires}`,
+    'widget.show(card)',
+  ].join('\n') }).library.filter((i) => JSON.stringify(i).includes('shader card')).length;
+  deepStrictEqual([said('1.14.0'), said('1.15.0')], [1, 0]);
 });

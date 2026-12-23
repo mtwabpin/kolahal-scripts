@@ -15,6 +15,72 @@ ${Array.from({ length: count }, (_, i) => `uniform float p${i + 1};\n`).join('')
 
 export const examples = [
   {
+    about: "@shaders, a shader card and shader.redraw and .picture need Kolahal 1.15.0. Without files, the line alone is no error",
+    name: "atoms",
+    lang: "lua",
+    code: `-- @title Atoms
+-- @desc An atom a day
+-- @author Kolahal
+-- @version 1.0
+-- @page
+-- @shaders shells, lattice
+-- @requires 1.14.0
+shader.redraw()
+local open = page.show{ title = "Atoms", cards = { { kind = "shader", shader = "shells" } } }
+`,
+    kolahal: [],
+    library: [
+      "7: It has an @shaders line, so it needs `-- @requires 1.15.0` or newer",
+      "7: It has a shader card, so it needs `-- @requires 1.15.0` or newer",
+      "7: It calls shader.redraw, so it needs `-- @requires 1.15.0` or newer",
+    ],
+  },
+  {
+    about: "@shaders takes names, each once",
+    name: "atoms",
+    lang: "js",
+    code: `// @title Atoms
+// @desc An atom a day
+// @author Kolahal
+// @version 1.0
+// @shaders shells, ../shells, shells
+// @shaders
+// @requires 1.15.0
+log("hi");
+`,
+    kolahal: [
+      "5: @shaders ../shells isn't a name: small letters, digits and -, at most 40",
+      "6: @shaders needs the names of the shaders it brings, such as rings, waves",
+    ],
+    library: ["5: @shaders names shells twice"],
+  },
+  {
+    about: "@data lines: numbers a plugin gives a shader, with their array",
+    name: "shells",
+    lang: "agsl",
+    code: `// @name Shells
+// @description Rings of dots
+// @author Kolahal
+// @version 1.0
+// @license MIT
+// @requires 1.14.0
+// @data electrons 8
+// @data spin 4
+// @data time 4
+// @data lots 65
+uniform shader content;
+uniform float electrons[8];
+uniform float spin[3];
+half4 main(float2 xy) { return content.eval(xy) * half(electrons[0]); }
+`,
+    kolahal: [
+      "8: '@data spin' needs 'uniform float spin[4];'",
+      "9: '@data time 4' can't be read: write '@data electrons 8', a name that Kolahal doesn't set and 1 to 64 numbers",
+      "10: '@data lots 65' can't be read: write '@data electrons 8', a name that Kolahal doesn't set and 1 to 64 numbers",
+    ],
+    library: ["6: It has an @data line, so it needs `// @requires 1.15.0` or newer"],
+  },
+  {
     about: "The add calls need a `-- @uses add` line of their own: `@uses todos` only reads",
     name: "keep",
     lang: "lua",

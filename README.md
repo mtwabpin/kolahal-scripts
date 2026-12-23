@@ -62,6 +62,9 @@ off, then or later.
   Kolahal 0.5.32, and is kept for anyone who wants to make it work (Kolahal 0.5.33).
 - `shaders/<name>/<name>.agsl`: one folder per shader, an effect that Kolahal draws over home. See
   [Shaders](#shaders).
+- `scripts/<name>/shaders/<shader>.agsl`: the shaders a plugin brings for its own page and pictures (Kolahal
+  1.15.0). They are installed with it, and the Shaders tab doesn't list them.
+  [How to make one](CONTRIBUTING.md#a-plugin-that-brings-shaders).
 - `index.json`, published at https://mtwabpin.github.io/kolahal-scripts/index.json, lists every
   plugin and shader with its checksum. Kolahal reads it, and checks each file against it before
   installing.

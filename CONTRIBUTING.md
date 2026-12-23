@@ -13,7 +13,7 @@
    ```
 
    Then, as it needs them: `@command` and `@usage`, `@every` or `@at` and `@notify`, `@on`, `@uses`,
-   `@secret`, `@option`, `@widget`, `@page`, `@gives`, `@icon`, `@tags`, `@connects` and the service's lines
+   `@secret`, `@option`, `@widget`, `@page`, `@shaders`, `@gives`, `@icon`, `@tags`, `@connects` and the service's lines
    ([below](#a-plugin-that-uses-the-internet)), and `@requires` with the oldest Kolahal it works with.
    [Describing a plugin](https://mtwabpin.github.io/kolahal/scripting/overview/#describing-a-plugin)
    explains each one. [scripts/moon](scripts/moon/moon.lua) is a small example.
@@ -58,6 +58,27 @@ request to a host that `@connects` doesn't list. An older Kolahal ignores the li
 
 Declaring `@connects` adds the hosts on the plugin's page, About this service, and a block on every other host.
 A plugin that declares it is held to it.
+
+## A plugin that brings shaders
+
+A plugin can bring shaders for its own page and pictures. They are installed, updated and deleted with it, and
+the Shaders tab doesn't list them.
+
+1. Put each one beside the plugin, as `scripts/<name>/shaders/<shader>.agsl`: small letters, digits and `-`, up to 40.
+   At most 8 files, 64 KB each and 256 KB together.
+2. Name them all in the plugin's header, without `.agsl`, with the Kolahal they need:
+
+   ```lua
+   -- @shaders shells, lattice, spectrum
+   -- @requires 1.15.0
+   ```
+
+3. Start each shader with a `// @name` line. It needs no author, version, license or `@requires` of its own: it has the
+   plugin's. It can't have an `@image` line. The other rules are those of a [shared shader](#sharing-a-shader).
+4. For numbers the plugin gives it, add `// @data electrons 8` and `uniform float electrons[8];`: at most 4 such lines,
+   each with 1 to 64 numbers.
+
+Raise the plugin's `@version` when only a shader changes, too: Kolahal then offers the update with its new number.
 
 ## Sharing a shader
 
@@ -158,6 +179,8 @@ whole site, a folder for each version branch, as GitHub publishes it.
 - `@requires 1.13.0` or newer for an `http.request` with `save` or `file`: an older Kolahal leaves them out.
 - `@requires 1.13.0` or newer for a plugin that calls `db.*`, `backup.zip()`, `backup.files()`, `files.zip()` or
   `http.base64()`. `db` needs no `@uses` line: the database is the plugin's own, as its `store` is.
+- `@requires 1.15.0` or newer for an `@shaders` line, `shader.redraw()`, `shader.picture()` and a card of kind `shader`.
+- An `@shaders` line that names each file in the plugin's `shaders` folder, and no other.
 - `@requires 1.9.0` or newer for `@uses termux`, `@requires 1.12.0` for `@uses backup` and `@uses schedule`,
   and `@requires 1.13.0` for `@uses files` and `@uses wallpaper`.
 - `@requires 0.5.23` or newer for a `versus` side's `clock` or `lines`. The check looks for each in a

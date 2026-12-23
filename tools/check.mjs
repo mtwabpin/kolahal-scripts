@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Checks every script in scripts/ and every shader in shaders/, the way a pull request is checked. With
 // `--out <dir>` it also writes what Kolahal reads from GitHub Pages: <dir>/index.json,
-// <dir>/scripts/<name>/<file> and <dir>/shaders/<name>/<name>.agsl.
+// <dir>/scripts/<name>/<file> with the shaders it brings, and <dir>/shaders/<name>/<name>.agsl.
 //
 //   node tools/check.mjs            check only
 //   node tools/check.mjs --out _site
@@ -15,7 +15,7 @@ import { join } from 'node:path';
 
 // The rules themselves are in rules.mjs, which Kolahal's website runs too: this file reads the files, checks
 // their syntax, and writes what is published.
-import { NAME, RESERVED, checkScript, checkShader, normalizeTime, oneLine, parseInterval, value } from './rules.mjs';
+import { NAME, RESERVED, checkScript, checkShader, normalizeTime, oneLine, packIssues, parseInterval, value } from './rules.mjs';
 
 // The API's names in each language, as Kolahal's website keeps them (site/src/data/api-names.json in the app's
 // repository, copied here for this branch's Kolahal): a call that isn't in the API, such as http.gte, is an error.
@@ -40,6 +40,27 @@ function syntaxError(path, lang, code) {
 /** An issue as check.mjs prints it: its line, then its words in one line. */
 const said = (x) => `line ${x.line}: ${oneLine(x)}`;
 
+const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
+
+/** The shaders the plugin [dir] brings, in its shaders folder: what is wrong with them and [code]'s @shaders line, and their entries in the list. */
+function checkPack(dir, code) {
+  const folder = `scripts/${dir}/shaders`;
+  const names = existsSync(folder) ? readdirSync(folder).sort() : [];
+  const problems = names.filter((f) => !f.endsWith('.agsl')).map((f) => `shaders/${f}: only .agsl files go there`);
+  const warnings = [];
+  const entries = names.filter((f) => f.endsWith('.agsl')).map((f) => {
+    const bytes = readFileSync(join(folder, f));
+    const name = f.slice(0, -'.agsl'.length);
+    const text = bytes.toString('utf8');
+    if (!Buffer.from(text, 'utf8').equals(bytes)) problems.push(`shaders/${f}: not UTF-8 text`);
+    const { kolahal, library } = checkShader({ name, code: text, pack: true });
+    for (const x of [...kolahal, ...library].sort((a, b) => a.line - b.line)) (x.level === 'error' ? problems : warnings).push(`shaders/${f} ${said(x)}`);
+    return { name, path: `${folder}/${f}`, size: bytes.length, sha256: sha256(bytes) };
+  });
+  problems.push(...packIssues(code, entries.map((e) => ({ name: e.name, bytes: e.size }))).map(said));
+  return { problems, warnings, entries };
+}
+
 function check(dir) {
   const problems = [];
   const files = readdirSync(join('scripts', dir)).filter((f) => /\.(lua|js)$/.test(f));
@@ -62,6 +83,9 @@ function check(dir) {
   const warnings = all.filter((x) => x.level === 'warning').map(said);
   const syntax = syntaxError(path, lang, code);
   if (syntax) problems.push(`syntax: ${syntax}`);
+  const pack = checkPack(dir, code);
+  problems.push(...pack.problems);
+  warnings.push(...pack.warnings);
 
   const every = value(code, 'every');
   return {
@@ -85,7 +109,9 @@ function check(dir) {
       notify: header.notify,
       requires: header.requires,
       size: bytes.length,
-      sha256: createHash('sha256').update(bytes).digest('hex'),
+      sha256: sha256(bytes),
+      // The shaders it brings. A Kolahal before 1.15.0 doesn't read them, and doesn't install the plugin (@requires).
+      ...(pack.entries.length ? { shaders: pack.entries } : {}),
     },
   };
 }
@@ -126,7 +152,7 @@ function checkShaderDir(dir) {
       once: header.once ?? undefined,
       requires: header.requires,
       size: bytes.length,
-      sha256: createHash('sha256').update(bytes).digest('hex'),
+      sha256: sha256(bytes),
     },
   };
 }
@@ -166,6 +192,8 @@ if (out > 0) {
   for (const e of entries) {
     mkdirSync(join(site, 'scripts', e.name), { recursive: true });
     copyFileSync(e.path, join(site, e.path));
+    if (e.shaders) mkdirSync(join(site, 'scripts', e.name, 'shaders'), { recursive: true });
+    for (const s of e.shaders ?? []) copyFileSync(s.path, join(site, s.path));
   }
   for (const s of shaders) {
     mkdirSync(join(site, 'shaders', s.name), { recursive: true });
