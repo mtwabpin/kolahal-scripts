@@ -58,6 +58,9 @@ off, then or later.
   random, for the words you choose; `wallhaven` sets a new one now (Kolahal 1.13.0). It takes only
   pictures marked safe and needs no account. It can keep a copy of each picture in a folder you pick. Kept
   here only too.
+- `demo-add`, `demo-share`, `demo-wallpaper` and `demo-buttons` show what plugins can do since Kolahal 1.14.0, one
+  thing each: add a todo, a note and a reminder; take text, a link or a picture you share from another app; set a
+  shared picture as the wallpaper; and put buttons on a notification.
 - `reddit-broken` doesn't work: Reddit refuses its requests. It was the library's `reddit` until
   Kolahal 0.5.32, and is kept for anyone who wants to make it work (Kolahal 0.5.33).
 - `shaders/<name>/<name>.agsl`: one folder per shader, an effect that Kolahal draws over home. See
