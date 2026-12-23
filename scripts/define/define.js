@@ -2,11 +2,12 @@
 // @icon dictionary
 // @desc Define an English word: define <word>
 // @author Kolahal
-// @version 1.2
+// @version 1.3
 // @command
 // @usage <word>
 // @tags dictionary, words
 // @requires 0.4.1
+// @uses internet
 // @connects api.dictionaryapi.dev
 // @service Free Dictionary API
 // @content people

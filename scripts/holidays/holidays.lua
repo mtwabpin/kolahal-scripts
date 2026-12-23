@@ -2,7 +2,7 @@
 -- @icon calendar
 -- @desc The next public holidays of a country: holidays [code], without one its country option. Its page counts down to the next one and lists the year ahead
 -- @author Kolahal
--- @version 1.6
+-- @version 1.7
 -- @command
 -- @usage [<country code>]
 -- @page
@@ -10,6 +10,7 @@
 -- @tags holidays, calendar
 -- @requires 0.5.38
 -- @option country "" The two-letter country code when you type none: US, GB, DE, FR…
+-- @uses internet
 -- @connects date.nager.at
 -- @service Nager.Date
 -- @terms https://nagerholidays.com/legal/termsofservice

@@ -3,13 +3,14 @@
 // @desc The stars of a GitHub repository, set by its repo option: a widget, and a page of their course
 // @usage [repo [<owner/name>]]
 // @author Kolahal
-// @version 1.5
+// @version 1.6
 // @widget stat 2x1
 // @page repo
 // @every 1h
 // @tags github, stars, number
 // @requires 0.5.38
 // @option repo "" The repository, as owner/name, such as mtwabpin/kolahal
+// @uses internet
 // @connects api.github.com
 // @service GitHub
 // @terms https://docs.github.com/en/site-policy/github-terms/github-terms-of-service

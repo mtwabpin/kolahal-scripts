@@ -2,11 +2,12 @@
 // @icon dictionary
 // @desc Slang from Urban Dictionary, written by anyone and sometimes crude: urban <term>
 // @author Kolahal
-// @version 1.3
+// @version 1.4
 // @command
 // @usage <term>
 // @tags dictionary, slang, words
 // @requires 1.10.0
+// @uses internet
 // @connects api.urbandictionary.com
 // @service Urban Dictionary
 // @terms https://urbandictionary.help/tos/

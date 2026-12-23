@@ -1,7 +1,7 @@
 // @title Claude
 // @desc Ask Claude a question with your own Anthropic API key: claude <question>
 // @author Kolahal
-// @version 1.2
+// @version 1.3
 // @command
 // @usage <question>
 // @secret ANTHROPIC_API_KEY api.anthropic.com An Anthropic API key: platform.claude.com → API keys
@@ -9,6 +9,7 @@
 // @option system "" Instructions for every answer (empty: short answers in plain text)
 // @tags ai, assistant
 // @requires 0.5.23
+// @uses internet
 // @connects api.anthropic.com
 // @service Anthropic's Claude API
 // @terms https://www.anthropic.com/legal/commercial-terms

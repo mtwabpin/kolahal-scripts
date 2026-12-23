@@ -5,11 +5,11 @@
 -- @title WebDAV backup
 -- @icon cloud_upload
 -- @author Kolahal
--- @version 1.2
+-- @version 1.3
 -- @requires 1.13.0
 -- @every 1d
 -- @notify
--- @uses backup
+-- @uses internet, backup
 -- @option url "" The WebDAV folder's https address, such as https://cloud.example.com/remote.php/dav/files/you/Backups/
 -- @option user "" Your user name on the server
 -- @option file kolahal-backup.zip The backup's file name in that folder

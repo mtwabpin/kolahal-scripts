@@ -1,7 +1,7 @@
 // @title GPT
 // @desc Ask OpenAI's GPT a question with your own OpenAI API key: gpt <question>
 // @author Kolahal
-// @version 1.2
+// @version 1.3
 // @command
 // @usage <question>
 // @secret OPENAI_API_KEY api.openai.com An OpenAI API key: platform.openai.com → API keys
@@ -9,6 +9,7 @@
 // @option system "" Instructions for every answer (empty: short answers in plain text)
 // @tags ai, assistant
 // @requires 0.5.23
+// @uses internet
 // @connects api.openai.com
 // @service OpenAI's API
 // @terms https://openai.com/policies/services-agreement/

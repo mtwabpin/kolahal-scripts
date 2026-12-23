@@ -1,7 +1,7 @@
 // @title Ollama
 // @desc Ask a model on your own Ollama server a question: ollama <question>
 // @author Kolahal
-// @version 1.2
+// @version 1.3
 // @command
 // @usage <question>
 // @option url http://localhost:11434 Your Ollama server's address
@@ -9,6 +9,7 @@
 // @option system "" Instructions for every answer (empty: short answers in plain text)
 // @tags ai, assistant
 // @requires 0.5.23
+// @uses internet
 // @connects *
 // @content ai
 //

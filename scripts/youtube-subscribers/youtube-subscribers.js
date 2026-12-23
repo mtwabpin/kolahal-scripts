@@ -3,7 +3,7 @@
 // @desc The subscribers of a YouTube channel, set by its channel option: a widget, and a page of their course
 // @usage [channel [<@handle|UC…>]]
 // @author Kolahal
-// @version 1.4
+// @version 1.5
 // @widget stat 2x1
 // @page channel
 // @every 1h
@@ -11,6 +11,7 @@
 // @requires 0.5.38
 // @option channel "" The channel: its handle (@name) or its ID (UC…)
 // @secret YOUTUBE_API_KEY www.googleapis.com A YouTube Data API key: console.cloud.google.com → APIs & Services → enable "YouTube Data API v3" → Credentials → Create credentials → API key
+// @uses internet
 // @connects www.googleapis.com
 // @service YouTube Data API
 // @terms https://developers.google.com/youtube/terms/api-services-terms-of-service

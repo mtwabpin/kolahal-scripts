@@ -4,11 +4,11 @@
 -- @title Wallhaven
 -- @icon wallpaper
 -- @author Kolahal
--- @version 1.0
+-- @version 1.1
 -- @requires 1.13.0
 -- @every 1d
 -- @on wifi
--- @uses wallpaper, files
+-- @uses internet, wallpaper, files
 -- @option search "" What to look for, such as mountains or "night city"; empty: anything
 -- @option pick top|random From the top list, or any picture at random
 -- @option screen lock|home|both Which screen gets it: the lock screen, the home screen or both

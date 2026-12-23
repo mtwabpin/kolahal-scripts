@@ -1,7 +1,7 @@
 // @title Gemini
 // @desc Ask Google's Gemini a question with your own Gemini API key: gemini <question>
 // @author Kolahal
-// @version 1.2
+// @version 1.3
 // @command
 // @usage <question>
 // @secret GEMINI_API_KEY generativelanguage.googleapis.com A Gemini API key: aistudio.google.com → Get API key
@@ -9,6 +9,7 @@
 // @option system "" Instructions for every answer (empty: short answers in plain text)
 // @tags ai, assistant
 // @requires 0.5.23
+// @uses internet
 // @connects generativelanguage.googleapis.com
 // @service Google's Gemini API
 // @terms https://ai.google.dev/gemini-api/terms

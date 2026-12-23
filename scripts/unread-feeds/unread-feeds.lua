@@ -5,10 +5,10 @@
 -- @title Unread by feed
 -- @icon feed
 -- @author Kolahal
--- @version 1.8
+-- @version 1.9
 -- @widget list 4x2
 -- @page feeds
--- @uses feeds
+-- @uses internet, feeds
 -- @tags feeds, unread, news, list
 -- @requires 0.5.38
 --

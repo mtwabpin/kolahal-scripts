@@ -5,11 +5,11 @@
 -- @title GitHub backup
 -- @icon cloud_upload
 -- @author Kolahal
--- @version 1.2
+-- @version 1.3
 -- @requires 1.13.0
 -- @every 1d
 -- @notify
--- @uses backup
+-- @uses internet, backup
 -- @option repo "" Your private repository for the backup, as owner/name, such as you/kolahal-backup
 -- @option folder kolahal-backup The backup's folder in the repository
 -- @secret GITHUB_TOKEN api.github.com A fine-grained token with Contents read and write on that repository only

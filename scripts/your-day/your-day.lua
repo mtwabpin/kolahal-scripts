@@ -5,9 +5,9 @@
 -- @title Your day
 -- @icon today
 -- @author Kolahal
--- @version 1.0
+-- @version 1.1
 -- @widget deck 4x1
--- @uses calendar, reminders, todos, feeds
+-- @uses internet, calendar, reminders, todos, feeds
 -- @tags calendar, todo, reminder, feeds, day
 -- @requires 1.12.0
 --

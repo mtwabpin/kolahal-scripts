@@ -5,11 +5,12 @@
 // @title Reddit top posts (broken)
 // @icon forum
 // @author Kolahal
-// @version 1.2
+// @version 1.3
 // @requires 0.5.33
 // @option subreddit android Default subreddit
 // @option posts 5 How many posts it shows, up to 25
 // @option images on|off A picture under each post that has one; off saves data
+// @uses internet
 // @connects www.reddit.com *.redd.it i.imgur.com
 // @service Reddit
 // @terms https://redditinc.com/policies/user-agreement
