@@ -1,18 +1,26 @@
-# Kolahal plugins
+# Kolahal plugins and shaders
 
-Plugins for [Kolahal](https://github.com/mtwabpin/kolahal), the touch optimized terminal style launcher
-for Android, shared by the people who use it. Each one is a single Lua or JavaScript file that runs in
-Kolahal's plugin sandbox: on a timer, when something happens on the phone, or as a command you type.
+Plugins and shaders for [Kolahal](https://github.com/mtwabpin/kolahal), the touch optimized terminal style launcher
+for Android, by Kolahal and by the people who use it. Since Kolahal 1.16.0 none come with the app: this is where it gets
+them, and each is updated here without waiting for a new version of the app.
+
+- A plugin is a Lua or JavaScript file that runs in Kolahal's plugin sandbox: on a timer, when something happens on the
+  phone, or as a command you type.
+- A [shader](#shaders) is an effect that Kolahal draws over the home screen.
 
 ## Getting a plugin
 
-- **In Kolahal**: Plugins → Get more plugins lists everything here, with what each plugin uses, and
-  installs it.
+- **In Kolahal**: Plugins → Get plugins lists the plugins here, with what each one uses, and installs them.
 - **Or by hand**: download a plugin's file, then Plugins → Import (the ⬆ at the top).
 
 A plugin you add arrives switched off. Switching it on shows what it asks to use (your apps, your
 notifications, the clipboard, running commands), and you can switch any of it
 off, then or later.
+
+## Updates
+
+Kolahal looks for a newer version of the plugins and shaders you installed from here once a day, when the home screen
+shows, and installs it. It leaves one that you edited as it is.
 
 ## What's here
 
@@ -24,47 +32,42 @@ off, then or later.
 - Plugins named `template-…` are starting points: short, commented plugins that show one way of
   working each: a command you type, a timer, an event on the phone, an API key, a fetch, every kind
   of log line, three widgets, a page of its own (`template-page`, Kolahal 0.5.38), and a full
-  screen of its own (`template-screen`, Kolahal 0.5.17). Each comes in Lua and in JavaScript (`-js`).
+  screen of its own (`template-screen`, Kolahal 0.5.17). Each comes in Lua and in JavaScript (`-js`). They are here to read:
+  the app has its own copies, under **Start from a template**, and Get plugins leaves them out.
 - `claude`, `gpt`, `gemini` and `openrouter` ask an AI model a question, each with your own API key
   from that company (`openrouter`: one key for many companies' models), and `ollama` asks a model
   on your own Ollama server. Each is its own command: `claude why is the sky blue` (Kolahal 0.5.23).
-- Kolahal's own library is here too: the 60 ready-made plugins that come with the app, such as
-  `weather`, `hn`, `countdown` and `habit`, by Kolahal. They are the same files as in the app's
-  **Add plugin → From the library**, and are updated here when the app's are. Those named `tty-…`,
-  such as `tty-matrix`, draw a full screen as Kolahal's own screens do (Kolahal 0.5.17).
-- More widgets by Kolahal that don't come with the app: `days-since`, `app-time`, `unlock-times`,
-  `notifiers`, `unread-feeds`, `books`, `coin-dice`, `element`, `subscriptions`, `habits`, `mood`
-  and `weight` (Kolahal 0.5.32). They are kept here only, so they change without an update of the
-  app.
+- Those by Kolahal, such as `weather`, `hn`, `countdown` and `habit`, came with the app until 1.16.0. Those named
+  `tty-…`, such as `tty-matrix`, draw a full screen as Kolahal's own screens do (Kolahal 0.5.17).
+- More widgets by Kolahal: `days-since`, `app-time`, `unlock-times`, `notifiers`, `unread-feeds`, `books`,
+  `coin-dice`, `element`, `subscriptions`, `habits`, `mood` and `weight` (Kolahal 0.5.32).
 - `elements` shows the 118 chemical elements, one each day: the electron shells and the crystal lattice as moving
   pictures, the facts, and a still picture as the wallpaper, each day if you like (Kolahal 1.15.0; the pictures need
-  Android 13). It is kept here only, like the widgets above.
+  Android 13).
 - `math` has nine short lessons, each a drawing you move with a finger and three questions: the sine wave, the circle,
   Pythagoras, the straight line, the parabola, slope, area, growth and chance (Kolahal 1.15.0; the drawings need
-  Android 11). It is kept here only, like the widgets above.
+  Android 11).
 - `urban` looks up slang on Urban Dictionary: `urban no cap`. Its definitions are written by anyone,
-  and some are crude. It is kept here only, like the widgets above.
+  and some are crude.
 - `lend` notes the money you lend to people and what they pay back, each with its day and a remark,
   and shows who owes you what on a page and a widget: `lend 500 Sam train tickets`, `lend back 200
-  Sam` (Kolahal 0.5.38). It is kept here only, like the widgets above.
+  Sam` (Kolahal 0.5.38).
 - `your-day` shows your next events, the next reminder, your to-dos and unread headlines one at a time on a
-  widget: a tap turns to the next, and a to-do's button marks it as done (Kolahal 1.12.0). It is kept here
-  only, like the widgets above.
+  widget: a tap turns to the next, and a to-do's button marks it as done (Kolahal 1.12.0).
 - `webdav-backup` sends your full backup, the zip of Settings → Backup → Export everything, to a
   WebDAV folder once a day, such as Nextcloud's, ownCloud's or one on a NAS box; `webdav-backup`
   sends it now (Kolahal 1.13.0). The backup has your notes, to-dos, reminders, the log (without
   notifications and calls), settings, and other plugins' data and databases. It doesn't replace a file that this phone
-  didn't send, unless you run `webdav-backup replace`. It is kept here only, like the widgets above.
+  didn't send, unless you run `webdav-backup replace`.
 - `github-backup` keeps the same backup in a private GitHub repository once a day, each one a commit
   with the backup's files in one folder; `github-backup` sends it now (Kolahal 1.13.0). To restore it, Settings →
   Backup → Import a backup takes the file that GitHub's Code → Download ZIP gives. It doesn't replace a backup that this
   phone didn't send, unless you run `github-backup replace`. It refuses a repository that isn't private, and needs a
-  fine-grained token with Contents read and write on that repository only. Kept here only too.
+  fine-grained token with Contents read and write on that repository only.
 - `wallhaven` sets a wallpaper from [Wallhaven](https://wallhaven.cc) once a day, from its top list or at
   random, for the words you choose; `wallhaven` sets a new one now (Kolahal 1.13.0). It takes only
-  pictures marked safe and needs no account. It can keep a copy of each picture in a folder you pick. Kept
-  here only too.
-- `reddit-broken` doesn't work: Reddit refuses its requests. It was the library's `reddit` until
+  pictures marked safe and needs no account. It can keep a copy of each picture in a folder you pick.
+- `reddit-broken` doesn't work: Reddit refuses its requests. It came with the app, as `reddit`, until
   Kolahal 0.5.32, and is kept for anyone who wants to make it work (Kolahal 0.5.33).
 - `shaders/<name>/<name>.agsl`: one folder per shader, an effect that Kolahal draws over home. See
   [Shaders](#shaders).
@@ -82,9 +85,14 @@ off, then or later.
 A shader is a small AGSL program that the phone's graphics chip runs over Kolahal's home screen: an old
 monitor's scanlines, a glow, rain behind the text. They need Android 13 and Kolahal 0.5.17 or newer.
 
-- **In Kolahal**: Settings → Shaders → Add shader → Get more shaders lists those here, with their code,
-  and installs them. `shader get <name>` does the same. Installing one doesn't turn it on.
+- **In Kolahal**: Settings → Shaders → Get shaders lists those here, with their code, and installs them.
+  `shader get <name>` does the same. Installing one doesn't turn it on.
 - **Or by hand**: download the `.agsl` file, then Settings → Shaders → Add shader → Import a file.
+
+Most of them came with Kolahal until 1.16.0: scenes such as `pond`, `koi` and `lighthouse`, weather such as `rain` and
+`snowfall`, monitors and paper such as `crt`, `lcd` and `eink`, and one-offs that run for a few seconds, such as `hearts`
+and `comet`. An update of Kolahal from 1.15 or older keeps them on the phone. The shader templates stay in the app, under
+**Start from a template**.
 
 Six scenes in space are here (Kolahal 1.12.0). All of them move, follow the time of day, and work over the log and as
 a live wallpaper:
@@ -141,7 +149,7 @@ You can also keep plugins in a repository of your own, and add and update them w
 nobody needs to merge them here. Start from
 [kolahal-scripts-template](https://github.com/mtwabpin/kolahal-scripts-template) (**Use this template**):
 it has the same checks and publishes its own list. Then add it in Kolahal under
-**Plugins → Get more plugins → Sources** (Kolahal 0.5.15 or newer).
+**Plugins → Get plugins → Sources** (Kolahal 0.5.15 or newer).
 
 ## Sharing a plugin
 

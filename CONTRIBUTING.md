@@ -26,8 +26,13 @@ It is published from there for that Kolahal, and reaches `main` when that Kolaha
 for the plugins of an older Kolahal goes to its branch, and to `main` if `main` has the same plugin.
 The [README](README.md#branches) says what each branch is.
 
-To update a plugin, change it and raise its `@version`: Kolahal offers the update to everyone who
-has it and hasn't edited their copy.
+To update a plugin, change it and raise its `@version`. Phones that have it install the new one by themselves within a day.
+Where a person edited their copy, it stays as it is. [A shader](#sharing-a-shader) is updated the same way.
+
+No plugin or shader comes with the app, Kolahal's own included, so a change here is all an update takes. The exception is
+the templates: the app has its own copies of the `template-…` plugins, under **Start from a template**, and Get plugins
+leaves out those here. They stay here to read. A change to one is made in the app's repository too, and
+reaches people with a new version of the app.
 
 ## A plugin that uses the internet
 
@@ -83,7 +88,7 @@ the Shaders tab doesn't list them.
 4. For numbers the plugin gives it, add `// @data electrons 8` and `uniform float electrons[8];`: at most 4 such lines,
    each with 1 to 64 numbers.
 
-Raise the plugin's `@version` when only a shader changes, too: Kolahal then offers the update with its new number.
+Raise the plugin's `@version` when only a shader changes, too, so that phones get the update.
 
 ## A plugin that brings web files
 
@@ -110,8 +115,8 @@ Raise the plugin's `@version` when only a web file changes, too.
 Add it as `shaders/<name>/<name>.agsl`, with the header lines that the
 [README](README.md#shaders) shows, and open a pull request. Shaders need Kolahal 0.5.17: until it is
 released, open it against the `0.5.17` branch. The name is one word: lowercase letters, digits, `-`
-and `_`, up to 40. It can't be a word of the `shader` command (`ls`, `use`, `get`…), the name of
-a shader that comes with Kolahal, or start with `template-`. The check asks for:
+and `_`, up to 40. It can't be a word of the `shader` command (`ls`, `use`, `get`…), or start with
+`template-`: those are the app's own, under **Start from a template**. The check asks for:
 
 - One file per folder, named after the folder, of at most 64 KB, with no line longer than 300 characters.
 - `@name`, `@description`, `@author`, `@version`, `@license` and `@requires` (0.5.17 or newer) lines.
@@ -125,6 +130,9 @@ a shader that comes with Kolahal, or start with `template-`. The check asks for:
 - `@param` lines that Kolahal can read, at most 24 (more than 8 with `@requires 1.3.0` or newer: an older Kolahal
   refuses the shader), none named after a uniform that Kolahal sets.
 - `@animated` (or `@once`) for one that reads `time`.
+
+To update a shader, change it and raise its `@version`: phones that have it install the new one within a day, unless the
+person edited theirs. Keep the names of its parameters, as people's settings are stored under them.
 
 It only warns about an `@fps`, `@settles`, `@still` or `@image` line that Kolahal can't read (or a second `@image`), or an `@follow` that names no
 value Kolahal has: Kolahal leaves such a line out, and the shader works without it.
