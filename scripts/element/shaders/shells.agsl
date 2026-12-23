@@ -5,6 +5,7 @@
 // @data electrons 8
 // @param hue 0..360 = 75 Color of the element's category
 // @param vivid 0.0..1.0 = 1.0 How strong the color is
+// @param table 0..118 = 0 Atomic number to mark in a small periodic table, for a wallpaper; 0 draws no table
 // @animated
 // @fps 20
 // @still 12
@@ -32,6 +33,7 @@ uniform float dark;
 uniform float wallpaper;
 uniform float hue;
 uniform float vivid;
+uniform float table;
 uniform float electrons[8];
 layout(color) uniform half4 bg;
 layout(color) uniform half4 fg;
@@ -63,6 +65,47 @@ float3 category() {
     float3 rgb = float3(4.0767 * k.x - 3.3077 * k.y + 0.2310 * k.z, -1.2685 * k.x + 2.6098 * k.y - 0.3413 * k.z,
                         -0.0042 * k.x - 0.7034 * k.y + 1.7076 * k.z);
     return pow(clamp(rgb, 0.0001, 1.0), float3(0.4545));
+}
+
+// The small periodic table of a wallpaper, with one cell in the category's color. Kolahal draws the words of
+// shader.picture for a screen of 360 by 800: 28 at the sides, a symbol of 92, and all of it over a foot at 0.86 of the
+// height. By the same measure this stands beside the symbol: 158 wide, its foot 118 over that one, which is higher
+// than a name on two lines comes. Cells and gaps are whole pixels. The same in both shaders of the element plugin.
+float3 chart(float3 color, float2 xy, float3 tone) {
+    float marked = floor(table + 0.5);
+    if (marked < 0.5) return color;
+    float scale = min(resolution.x / 360.0, resolution.y / 800.0);
+    float gap = max(floor(1.98 * scale + 0.5), 1.0);
+    float pitch = max(floor(8.91 * scale + 0.5), gap + 1.0);
+    // The two rows of lanthanides and actinides stand a little lower.
+    float drop = floor(4.86 * scale + 0.5);
+    float2 corner = floor(float2(resolution.x - 28.0 * scale, 0.86 * resolution.y - 118.0 * scale) + 0.5);
+    float2 p = xy - corner + float2(18.0 * pitch - gap, 9.0 * pitch - gap + drop);
+    float seam = 7.0 * pitch - 0.5 * gap;
+    if (p.y > seam) {
+        if (p.y < seam + drop) return color;
+        p.y -= drop;
+    }
+    float2 at = floor((p + 0.5 * gap) / pitch);
+    if (min(at.x, at.y) < 0.0 || at.x > 17.5 || at.y > 8.5) return color;
+    // The atomic number of the cell here, or 0 where the table has none.
+    float n = 0.0;
+    float left = at.x + 1.0;
+    if (at.y < 0.5) n = left < 1.5 ? 1.0 : (left > 17.5 ? 2.0 : 0.0);
+    else if (at.y < 2.5) n = (left < 2.5 ? 2.0 + left : (left > 12.5 ? left - 8.0 : 0.0)) + (at.y > 1.5 && (left < 2.5 || left > 12.5) ? 8.0 : 0.0);
+    else if (at.y < 4.5) n = 18.0 * (at.y - 2.0) + left;
+    else if (at.y < 6.5) n = left < 2.5 ? 32.0 * at.y - 106.0 + left : (left > 3.5 ? 32.0 * at.y - 92.0 + left : 0.0);
+    else n = left > 2.5 && left < 17.5 ? 32.0 * at.y - 170.0 + left : 0.0;
+    if (n < 0.5) return color;
+    bool own = abs(n - marked) < 0.5;
+    float room = 0.5 * (pitch - gap);
+    float reach = room + (own ? floor(0.5 * gap) : 0.0);
+    float round1 = 0.26 * reach;
+    float2 off = max(abs(p - at * pitch - room) - reach + round1, 0.0);
+    float cover = clamp(round1 + 0.5 - length(off), 0.0, 1.0);
+    // The words' fade comes over this and takes about a fifth, which the shares allow for.
+    if (own) return mix(color, min(tone * mix(0.92, 1.18, dark), 1.0), cover);
+    return mix(color, float3(fg.rgb), 0.18 * cover);
 }
 
 half4 scene(float2 xy) {
@@ -180,6 +223,7 @@ half4 scene(float2 xy) {
     // The words below stand on a quiet page.
     float y = xy.y / resolution.y;
     color = mix(color, page, 0.85 * smoothstep(box.y, box.y + 0.12, y));
+    color = chart(color, xy, tone);
     // Dither, so the long gradients have no bands.
     color += (hash2(xy) - 0.5) / 160.0;
     return half4(float4(clamp(color, 0.0, 1.0), 1.0));

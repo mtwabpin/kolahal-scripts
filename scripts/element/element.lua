@@ -5,7 +5,7 @@
 -- @title Elements
 -- @icon science
 -- @author Kolahal
--- @version 2.1
+-- @version 2.2
 -- @widget stat 2x2
 -- @page
 -- @shaders shells, lattice
@@ -656,6 +656,7 @@ local function setWallpaper(x, view)
   -- With no structure to show, the shells.
   if x.number == 0 then view = "shells" end
   local p = scene(x, view)
+  p.params.table = x.z -- the small periodic table beside the symbol, which the page's picture has not
   p.lines = { x.category == "Not known" and "Category not known" or x.category, shows(x, view) }
   local picture = shader.picture(p)
   if not picture then
