@@ -1,0 +1,188 @@
+<title>Circle</title>
+<link rel="stylesheet" href="lesson.css">
+<style>
+  .r { --c: var(--warn); }
+  .C { --c: var(--bad); }
+  .S { --c: var(--info); } /* the area */
+  .n { --c: var(--accent); }
+  .top { justify-content: flex-start; gap: 32px; }
+  .drawing svg .trail { stroke-width: 4; }
+  .drawing svg .trail.lit { stroke-width: 6; }
+  .drawing svg .slices { stroke-width: 1; }
+  .drawing svg .second { fill-opacity: .12; }
+</style>
+
+<div class="top">
+  <p class="said">C equals two pi r. A equals pi r squared.</p>
+  <math aria-hidden="true">
+    <mi class="C" data-letter="C" mathvariant="normal">C</mi><mo>=</mo><mn>2</mn><mi class="name" mathvariant="normal">π</mi>
+    <mi class="r" data-letter="r" mathvariant="normal">r</mi>
+  </math>
+  <math aria-hidden="true">
+    <mi class="S" data-letter="S" mathvariant="normal">A</mi><mo>=</mo><mi class="name" mathvariant="normal">π</mi>
+    <msup><mi class="r" data-letter="r" mathvariant="normal">r</mi><mn>2</mn></msup>
+  </math>
+</div>
+<div class="numbers"><p><span id="around"></span></p><p><span id="inside"></span></p></div>
+
+<div class="drawing">
+  <svg viewBox="0 0 296 236" role="img" aria-label="A wheel rolls along a line. Once round, the line is as long as the way round the wheel: a little more than three widths. Below, a circle is cut into slices, and the slices stand side by side, nearly a rectangle.">
+    <line class="faint" x1="2" x2="294" y1="78" y2="78"/>
+    <path class="r" data-letter="r" id="widths"/>
+    <text id="widthsText" x="37" y="107">3 widths and a bit</text>
+    <circle class="faint" id="start" cy="78"/>
+    <circle id="wheel"/>
+    <line class="C trail" data-letter="C" id="trail" x1="37" y1="78" y2="78"/>
+    <path class="C trail" data-letter="C" id="rim"/>
+    <line class="r" id="spoke"/>
+    <circle class="C dot" id="mark" r="5"/>
+    <circle class="grip" id="hub" r="8"/>
+    <path class="S area slices" id="up"/>
+    <path class="S area slices second" id="down"/>
+    <line class="r bold" data-letter="r" id="radius" y2="170"/>
+    <text class="r" data-letter="r" id="radiusText" text-anchor="middle">r</text>
+    <path class="r bold" data-letter="r" id="tall"/>
+    <text class="r" data-letter="r" x="106" y="174" text-anchor="end">r</text>
+    <path class="C bold" id="wide"/>
+    <text class="C" id="wideText" text-anchor="middle">half of C</text>
+  </svg>
+</div>
+<p class="hint">Drag the wheel to roll it along the line.</p>
+
+<div class="slider r">
+  <label for="r"><span><b>r</b> radius</span><output for="r"></output></label>
+  <input id="r" type="range" min="1" max="4" step="0.1">
+</div>
+<div class="slider n">
+  <label for="n"><span>slices</span><output for="n"></output></label>
+  <input id="n" type="range" min="4" max="40" step="2">
+</div>
+
+<div class="question">
+  <p class="ask" aria-live="polite"><small class="count"></small><span></span></p>
+  <div class="answer"><p aria-live="polite"></p><button hidden></button></div>
+</div>
+
+<script src="lesson.js"></script>
+<script id="rules">
+// The numbers, words and questions. Nothing here touches the page.
+const START = { r: 3, n: 8, rolled: 0.2 }; // rolled: the turns of the wheel, 0 to 1
+const aroundOf = (r) => 2 * Math.PI * r;
+const insideOf = (r) => Math.PI * r * r;
+
+/**
+ * The slices side by side, each a triangle with a round foot, every second one upside down. Gives for each its
+ * tip and its two feet, [x, y], for a circle of radius 1 with its left end at x = 0 and its tips at y = 0 or 1.
+ */
+function slicesOf(n) {
+  const half = Math.sin(Math.PI / n), tall = Math.cos(Math.PI / n);
+  return Array.from({ length: n }, (_, i) => {
+    const x = half * (i + 1), down = i % 2 === 1;
+    const y = (away) => (down ? (1 + tall) / 2 - away : (1 - tall) / 2 + away);
+    return { down, tip: [x, y(0)], feet: [[x - half, y(tall)], [x + half, y(tall)]] };
+  });
+}
+
+/** Where the wheel is let go near a whole turn, it is one. */
+const rolledTo = (turns) => (turns > 0.975 ? 1 : turns < 0.025 ? 0 : limit(round(turns, 4), 0, 1));
+
+const WORDS = {
+  r: (r) => say(r),
+  n: (n) => `${n} slices`,
+};
+
+const QUESTIONS = [
+  (start) => {
+    const back = start.rolled >= 0.98;
+    return {
+      ask: back ? 'Roll the wheel back to the start.' : 'Roll the wheel once all the way round.',
+      hint: 'Drag the wheel itself.',
+      solved: (state) => (back ? state.rolled === 0 : state.rolled === 1),
+      why: 'One turn is as long as the way round, C: always π widths, about 3.14.',
+    };
+  },
+  (start) => {
+    const more = start.n < 30;
+    return {
+      ask: more ? 'Cut it until the slices look like a rectangle.' : 'Cut it into 4 slices only.',
+      hint: more ? 'More slices, or fewer?' : undefined,
+      solved: (state) => (more ? state.n >= 30 : state.n === 4),
+      why: more ? 'It is r tall and half of C wide, so A = πr · r.' : 'The shape is rough, but its area is the same.',
+    };
+  },
+  (start) => {
+    const less = start.r * 2 > 4, wanted = less ? start.r / 2 : start.r * 2;
+    return {
+      ask: `Make r ${less ? 'half' : 'twice'} as long, and see what happens to A.`,
+      solved: (state) => Math.abs(state.r - wanted) <= 0.05 + 1e-6,
+      why: `C is ${less ? 'half' : 'twice'} as long too, but A is ${less ? 'only a quarter' : 'four times as large'}.`,
+    };
+  },
+];
+</script>
+<script>
+// The drawing. The wheel has a scale of its own, as its line must fit beside the whole roll.
+const state = { ...START };
+const ROLL = 8.75, X = 37, Y = 78;          // of the wheel: the length of 1, and where it starts to roll
+const UNIT = 12.5, CX = 52, CY = 170, LEFT = 114; // of the slices: the length of 1, the circle's middle, and the row's left end
+const p = (x, y) => `${x.toFixed(2)} ${y.toFixed(2)}`;
+
+function draw() {
+  const { r, n, rolled } = state;
+
+  // The wheel, and as much of its rim as it has laid down on the line.
+  const wheel = r * ROLL, x = X + aroundOf(wheel) * rolled, y = Y - wheel, angle = rolled * 2 * Math.PI;
+  const mx = x - wheel * Math.sin(angle), my = y + wheel * Math.cos(angle);
+  place('wheel', { cx: x, cy: y, r: wheel });
+  place('start', { cx: X, cy: y, r: wheel });
+  place('hub', { cx: x, cy: y });
+  place('mark', { cx: mx, cy: my });
+  place('spoke', { x1: x, y1: y, x2: mx, y2: my });
+  place('trail', { x2: x });
+  $('rim').setAttribute('d', rolled === 0 ? '' : rolled === 1
+    ? `M${p(x, Y)}A${wheel} ${wheel} 0 1 1 ${p(x, Y - 2 * wheel)}A${wheel} ${wheel} 0 1 1 ${p(x, Y)}`
+    : `M${p(x, Y)}A${wheel} ${wheel} 0 ${rolled > 0.5 ? 1 : 0} 1 ${p(mx, my)}`);
+  let widths = `M${X} 84v8`;
+  for (const end of [1, 2, 3, Math.PI]) widths += `H${(X + 2 * wheel * end).toFixed(1)}m0 ${end === Math.PI ? -8 : -5}v${end === Math.PI ? 8 : 5}`;
+  $('widths').setAttribute('d', widths);
+
+  // The slices, in the circle and in the row.
+  const R = r * UNIT, up = [], down = [], step = 2 * Math.PI / n;
+  for (let i = 0; i < n; i++) {
+    const from = i * step - Math.PI / 2, to = from + step;
+    (i % 2 ? down : up).push(`M${p(CX, CY)}L${p(CX + R * Math.cos(from), CY + R * Math.sin(from))}A${R} ${R} 0 0 1 ${p(CX + R * Math.cos(to), CY + R * Math.sin(to))}z`);
+  }
+  const row = slicesOf(n), top = CY - R / 2;
+  for (const { down: turned, tip, feet: [a, b] } of row) {
+    const at = ([sx, sy]) => p(LEFT + sx * R, top + sy * R);
+    (turned ? down : up).push(`M${at(tip)}L${at(a)}A${R} ${R} 0 0 ${turned ? 1 : 0} ${at(b)}z`);
+  }
+  $('up').setAttribute('d', up.join(''));
+  $('down').setAttribute('d', down.join(''));
+  place('radius', { x1: CX, x2: CX + R, y1: CY });
+  place('radiusText', { x: CX + R / 2, y: CY - 5 });
+  $('tall').setAttribute('d', `M${LEFT - 5} ${top.toFixed(1)}v${R.toFixed(1)}`);
+  const from = LEFT + row[0].tip[0] * R / 2, wide = Math.PI * R; // half of C, under the row's middle
+  const middle = LEFT + (n + 1) * row[0].tip[0] * R / 2, low = CY + R / 2 + 9;
+  $('wide').setAttribute('d', `M${(middle - wide / 2).toFixed(1)} ${low.toFixed(1)}h${wide.toFixed(1)}`);
+  place('wideText', { x: middle, y: low + 16 });
+
+  write('around', ['C', 'C'], ' = 2π · ', ['r', say(r)], ` ${is(aroundOf(r))}`);
+  write('inside', ['S', 'A'], ' = π · ', ['r', `${say(r)}²`], ` ${is(insideOf(r))}`);
+  refresh();
+}
+
+const check = questions(QUESTIONS, state);
+sliders(state, WORDS, draw, check);
+handle({
+  letters: 'C', sideways: true, moved: draw, settled: check,
+  at: () => [X + aroundOf(state.r * ROLL) * state.rolled, Y - state.r * ROLL],
+  to: (x) => { state.rolled = rolledTo((x - X) / aroundOf(state.r * ROLL)); },
+  axes: [{
+    label: 'Roll the wheel', min: 0, max: 100, step: 5,
+    get: () => Math.round(state.rolled * 100), set: (v) => { state.rolled = v / 100; }, say: (v) => `${v}% of one turn`,
+  }],
+});
+steady.observe(document.querySelector('.numbers'));
+draw();
+</script>

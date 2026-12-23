@@ -1,0 +1,248 @@
+<title>Chance</title>
+<link rel="stylesheet" href="lesson.css">
+<style>
+  .n { --c: var(--info); }
+  .p { --c: var(--warn); }
+  .k { --c: var(--bad); }
+  math { --size: 20px; }
+  .drawing svg .pins { stroke: var(--muted); stroke-width: 4; }
+  .drawing svg .pins.lit { stroke-width: 6; }
+  .drawing svg .pile { fill: var(--muted); stroke: none; fill-opacity: .5; }
+  .drawing svg .pile.k { fill: var(--c); fill-opacity: .7; }
+  .drawing svg .expected { stroke: var(--text); stroke-width: 2.5; }
+  .drawing svg .balls { stroke: var(--text); stroke-width: 9; }
+  .buttons { display: flex; gap: 8px; margin-top: 8px; }
+  .buttons button { flex: 1; background: var(--tile); color: var(--text); padding: 0 12px; }
+</style>
+
+<div class="top">
+  <p class="said">P equals the ways, times p to the power of k, times 1 minus p, to the power of n minus k</p>
+  <math aria-hidden="true">
+    <mi mathvariant="normal">P</mi><mo>=</mo>
+    <mtext>ways</mtext><mo>·</mo>
+    <msup><mi class="p" data-letter="p" mathvariant="normal">p</mi><mi class="k" data-letter="k" mathvariant="normal">k</mi></msup>
+    <msup>
+      <mrow><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi class="p" data-letter="p" mathvariant="normal">p</mi><mo stretchy="false">)</mo></mrow>
+      <mrow><mi class="n" data-letter="n" mathvariant="normal">n</mi><mo>−</mo><mi class="k" data-letter="k" mathvariant="normal">k</mi></mrow>
+    </msup>
+  </math>
+  <button id="play"></button>
+</div>
+<div class="numbers"><p><span id="expects"></span></p><p><span id="counted"></span></p></div>
+
+<div class="drawing">
+  <svg viewBox="0 0 296 246" role="img" aria-label="Balls fall through rows of pins into boxes. At each pin a ball goes left or right by chance. The boxes fill to the shape of a bell, near the curve that is expected.">
+    <path class="n pins" data-letter="n" id="pins"/>
+    <path class="pile" id="piles"/>
+    <path class="k pile" data-letter="k" id="pile"/>
+    <path class="faint" id="walls"/>
+    <path class="expected" id="expected"/>
+    <path class="balls" id="balls"/>
+    <circle class="k halo" id="halo" cy="220" r="13"/>
+    <circle class="k grip" id="grip" cy="220" r="8"/>
+    <text class="k" id="gripText" y="243" text-anchor="middle"></text>
+  </svg>
+</div>
+<p class="hint">Drag to pick a box. The curve is what to expect.</p>
+
+<div class="buttons"><button id="more">Drop 100</button><button id="empty">Start over</button></div>
+<div class="slider n">
+  <label for="n"><span><b>n</b> rows of pins</span><output for="n"></output></label>
+  <input id="n" type="range" min="2" max="10" step="1">
+</div>
+<div class="slider p">
+  <label for="p"><span><b>p</b> chance to go right</span><output for="p"></output></label>
+  <input id="p" type="range" min="10" max="90" step="5">
+</div>
+
+<div class="question">
+  <p class="ask" aria-live="polite"><small class="count"></small><span></span></p>
+  <div class="answer"><p aria-live="polite"></p><button hidden></button></div>
+</div>
+
+<script src="lesson.js"></script>
+<script id="rules">
+// The numbers, words and questions. Nothing here touches the page.
+const START = { n: 6, p: 50, k: 3, fallen: 0 }; // p in percent, k the box that is picked, fallen the balls so far
+const MOST = 1000; // balls: then it rests
+
+/** In how many ways a ball can go right k times in n rows. */
+function waysTo(n, k) {
+  let ways = 1;
+  for (let i = 1; i <= k; i++) ways = ways * (n - k + i) / i;
+  return Math.round(ways);
+}
+/** The chance to end in box k. Box 0 is on the left: a ball that never went right. */
+const chanceOf = ({ n, p }, k) => waysTo(n, k) * (p / 100) ** k * (1 - p / 100) ** (n - k);
+const chancesOf = (state) => Array.from({ length: state.n + 1 }, (_, k) => chanceOf(state, k));
+
+/** The chance to end right of the middle, or left of it. A box in the middle counts for neither. */
+const rightOf = (state) => chancesOf(state).reduce((sum, c, k) => sum + (k * 2 > state.n ? c : 0), 0);
+const leftOf = (state) => chancesOf(state).reduce((sum, c, k) => sum + (k * 2 < state.n ? c : 0), 0);
+
+/** A ball's way through the pins: for each row, 1 for right and 0 for left. */
+const wayOf = ({ n, p }, random) => Array.from({ length: n }, () => (random() < p / 100 ? 1 : 0));
+
+/** A share as people say it. A little is not nothing: "under 1%", and "over 99%". */
+function percent(share) {
+  const n = Math.round(share * 100);
+  if (share > 0 && n < 1) return 'under 1%';
+  if (share < 1 && n > 99) return 'over 99%';
+  return `${exact(share * 100, 0) ? '' : 'about '}${n}%`;
+}
+
+const WORDS = {
+  n: (n) => `${n} rows, ${n + 1} boxes`,
+  p: (p) => (p === 50 ? '50%, as a coin' : `${p}%`),
+};
+
+const QUESTIONS = [
+  (start) => {
+    const more = start.fallen < 300;
+    return {
+      ask: more ? 'Let 300 balls fall.' : 'Start over with an empty board.',
+      hint: more ? 'One button drops 100 at once.' : 'One of the buttons does it.',
+      solved: (state) => (more ? state.fallen >= 300 : state.fallen < 100),
+      why: more ? 'Where one ball goes is luck, but 300 together follow the curve.' : 'The first few balls can land far from the curve.',
+    };
+  },
+  (start) => {
+    const right = rightOf(start) <= 0.6;
+    return {
+      ask: `Make most balls land on the ${right ? 'right' : 'left'} of the middle.`,
+      solved: (state) => (right ? rightOf(state) : leftOf(state)) > 0.6,
+      why: `Each pin sends more of them to the ${right ? 'right' : 'left'}.`,
+    };
+  },
+  (start) => {
+    const wanted = start.n === 10 ? 4 : 10;
+    return {
+      ask: `Make a board with ${wanted + 1} boxes.`,
+      solved: (state) => state.n === wanted,
+      why: `In ${wanted} rows a ball goes right 0 to ${wanted} times: ${wanted + 1} boxes.`,
+    };
+  },
+];
+</script>
+<script>
+// The drawing: the pins at the top, and under them the boxes with what fell in and the curve that is expected.
+const state = { ...START };
+let boxes = [];          // how many balls are in each
+let tops = [];           // how high each is drawn
+let balls = [];          // those on their way: { way, at }, at in rows
+let since = 0;           // seconds since the last one started
+const FLOOR = 204, PINS = 100, TALL = 78; // the boxes' floor, the last row of pins, and the height of the curve's top
+const EVERY = 0.45, ROW = 0.2;            // seconds between two balls, and for one row
+const wide = () => Math.min(40, 288 / (state.n + 1));
+const high = () => Math.min(20, 80 / (state.n - 1));
+const middleOf = (k) => 148 + (k - state.n / 2) * wide();
+/** The place at row j after k times right. */
+const pinAt = (j, k) => [148 + (k - j / 2) * wide(), PINS - (state.n - 1 - j) * high()];
+
+/** What a new board changes. */
+function drawBoard() {
+  const { n } = state, w = wide(), chances = chancesOf(state), scale = TALL / Math.max(...chances);
+  let pins = '', walls = `M${middleOf(0) - w / 2} ${FLOOR}H${middleOf(n) + w / 2}`;
+  for (let j = 0; j < n; j++) for (let k = 0; k <= j; k++) pins += `M${pinAt(j, k).map((v) => v.toFixed(1)).join(' ')}h0`;
+  for (let k = 0; k <= n + 1; k++) walls += `M${(middleOf(k) - w / 2).toFixed(1)} ${FLOOR}v-90`;
+  $('pins').setAttribute('d', pins);
+  $('walls').setAttribute('d', walls);
+  // A smooth curve through what is expected in the middle of each box, level where it turns.
+  const points = chances.map((c, k) => [middleOf(k), FLOOR - c * scale]);
+  const lean = points.map((q, i) => {
+    const before = points[i - 1], after = points[i + 1];
+    if (!before || !after || (q[1] - before[1]) * (after[1] - q[1]) <= 0) return 0;
+    const s = (q[1] - before[1]) / w, t = (after[1] - q[1]) / w;
+    return 2 * s * t / (s + t); // never past a point, so never under the floor
+  });
+  $('expected').setAttribute('d', points.map(([x, y], i) => (i
+    ? `C${(x - w * 2 / 3).toFixed(1)} ${(points[i - 1][1] + lean[i - 1] * w / 3).toFixed(1)} ${(x - w / 3).toFixed(1)} ${(y - lean[i] * w / 3).toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`
+    : `M${x.toFixed(1)} ${y.toFixed(1)}`)).join(''));
+  drawPiles();
+}
+
+/** What a ball that lands, or another box picked, changes. */
+function drawPiles() {
+  const { n, k, fallen } = state, w = wide(), scale = TALL / Math.max(...chancesOf(state));
+  // As long as few balls fell, each adds as much as one of 40 does: one ball isn't a full box.
+  tops = boxes.map((count) => Math.min(90, count / Math.max(40, fallen) * scale));
+  const pile = (i) => (tops[i]
+    ? `M${(middleOf(i) - w / 2 + 1.5).toFixed(1)} ${FLOOR}v${(-tops[i]).toFixed(1)}h${(w - 3).toFixed(1)}V${FLOOR}z` : '');
+  $('piles').setAttribute('d', boxes.map((_, i) => (i === k ? '' : pile(i))).join(''));
+  $('pile').setAttribute('d', pile(k));
+  place('grip', { cx: middleOf(k) });
+  place('halo', { cx: middleOf(k) });
+  place('gripText', { x: middleOf(k) });
+  $('gripText').textContent = k;
+  write('expects', 'Box ', ['k', String(k)], `: expect ${percent(chanceOf(state, k))}, ${waysTo(n, k) === 1 ? '1 way' : `${waysTo(n, k)} ways`}`);
+  write('counted', fallen ? `Now ${boxes[k]} of ${fallen}: ${percent(boxes[k] / fallen)}` : 'No balls yet');
+  refresh();
+}
+
+function drawBalls() {
+  $('balls').setAttribute('d', balls.map(({ way, at }) => {
+    const row = Math.floor(at), part = at - row;
+    let x, y;
+    if (row < 0) [x, y] = [148, pinAt(0, 0)[1] - 8 - (1 - part) * 7];
+    else {
+      const k = way.slice(0, row).reduce((sum, v) => sum + v, 0), [px, py] = pinAt(row, k);
+      x = px + (way[row] - 0.5) * wide() * part;
+      // The last one is down to what is in the box already. Each starts with a small hop off the pin.
+      const down = row === way.length - 1 ? Math.max(4, FLOOR - 5 - tops[k + way[row]] - py + 8) : high();
+      y = py - 8 + down * (part * part * 1.5 - part * 0.5);
+    }
+    return `M${x.toFixed(1)} ${y.toFixed(1)}h0`;
+  }).join(''));
+}
+
+function land(way) {
+  if (state.fallen >= MOST) return;
+  boxes[way.reduce((sum, v) => sum + v, 0)]++;
+  state.fallen++;
+}
+
+/** An empty board. */
+function clear() {
+  boxes = Array(state.n + 1).fill(0);
+  balls = [];
+  since = EVERY;
+  state.fallen = 0;
+  state.k = Math.min(state.k, state.n);
+  drawBoard();
+  drawBalls();
+}
+
+const check = questions(QUESTIONS, state);
+const falling = motion((seconds) => {
+  if (state.fallen >= MOST) clear(); // Play on a full board
+  since += seconds;
+  if (since >= EVERY) { since = 0; balls.push({ way: wayOf(state, Math.random), at: -1 }); }
+  const before = state.fallen;
+  for (const ball of balls) ball.at += seconds / ROW;
+  balls = balls.filter((ball) => ball.at < ball.way.length || land(ball.way));
+  drawBalls();
+  if (state.fallen !== before) { drawPiles(); check(); }
+  if (state.fallen >= MOST) full();
+});
+function full() {
+  balls = [];
+  drawBalls();
+  falling.stop();
+}
+press($('more'), () => {
+  if (state.fallen >= MOST) clear();
+  for (let i = 0; i < 100; i++) land(wayOf(state, Math.random));
+  drawPiles();
+  check();
+  if (state.fallen >= MOST) full();
+});
+press($('empty'), () => { clear(); check(); });
+sliders(state, WORDS, clear, check);
+handle({
+  letters: 'k', sideways: true, moved: drawPiles, settled: check, at: () => [middleOf(state.k), 220],
+  to: (x) => { state.k = limit(Math.round((x - 148) / wide() + state.n / 2), 0, state.n); },
+  axes: [{ label: 'Box', min: 0, max: 10, step: 1, get: () => state.k, set: (v) => { state.k = Math.min(v, state.n); }, say: (v) => `box ${v}, expect ${percent(chanceOf(state, v))}` }],
+});
+steady.observe(document.querySelector('.numbers'));
+clear();
+</script>

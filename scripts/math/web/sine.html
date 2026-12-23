@@ -1,0 +1,250 @@
+<title>Sine wave</title>
+<link rel="stylesheet" href="lesson.css">
+<style>
+  /* One color for each letter: in the formula, on its slider and in the drawing. */
+  .y { --c: var(--text); }
+  .A { --c: var(--warn); }
+  .f { --c: var(--info); }
+  .t { --c: var(--muted); }
+  .p { --c: var(--bad); }
+  .drawing svg .wave { stroke-width: 2.5; stroke-linejoin: round; }
+  .drawing svg .later { opacity: .4; }
+  .drawing svg .ring { fill: var(--card); stroke-width: 2; }
+  /* Over the circle: a finger here turns the point. The slider in it is for a screen reader and a keyboard. */
+  #circle { position: absolute; left: 0; top: 0; width: 47.3%; height: 85%; touch-action: none; border-radius: 16px; }
+  #circle input { width: 100%; height: 100%; min-height: 0; opacity: 0; pointer-events: none; }
+  #circle:focus-within:has(:focus-visible) { outline: 2px solid var(--text); }
+</style>
+
+<div class="top">
+  <p class="said">y equals A times the sine of: two pi f t, plus phi</p>
+  <!-- normal: the slant is the CSS's, as a phone may have no font with the slanted letters of mathematics -->
+  <math aria-hidden="true">
+    <mi class="y" mathvariant="normal">y</mi><mo>=</mo>
+    <mi class="A" data-letter="A" mathvariant="normal">A</mi><mspace width="0.17em"/>
+    <mi class="name">sin</mi><mo stretchy="false">(</mo><mn>2</mn><mi class="name" mathvariant="normal">π</mi>
+    <mi class="f" data-letter="f" mathvariant="normal">f</mi>
+    <mi class="t" mathvariant="normal">t</mi><mo>+</mo>
+    <mi class="p" data-letter="p" mathvariant="normal">φ</mi><mo stretchy="false">)</mo>
+  </math>
+  <button id="play"></button>
+</div>
+
+<div class="drawing">
+  <svg viewBox="0 0 296 170" role="img" aria-label="A point goes round a circle. Beside it, its height is drawn against time, which makes a wave.">
+    <line class="faint" x1="4" x2="292" y1="72" y2="72"/>
+    <line class="faint" x1="148" x2="148" y1="6" y2="138"/>
+    <path class="faint" id="ticks"/>
+    <text class="t" x="292" y="164" text-anchor="end">time t</text>
+    <path class="A dashed" data-letter="A" id="limits"/>
+    <circle id="round" cx="70" cy="72"/>
+    <path class="wave later y" id="later"/>
+    <clipPath id="drawn"><rect id="passed" x="148" y="0" height="144"/></clipPath>
+    <path class="wave y" id="wave" clip-path="url(#drawn)"/>
+    <path class="f" data-letter="f" id="span"/>
+    <text class="f" data-letter="f" id="spanText" x="148" y="164"></text>
+    <path class="p bold" data-letter="p" id="arc"/>
+    <text class="p" data-letter="p" id="arcText" text-anchor="middle">φ</text>
+    <line class="A bold" data-letter="A" id="radius" x1="70" y1="72"/>
+    <text class="A" data-letter="A" id="radiusText" text-anchor="middle">A</text>
+    <circle class="p ring" data-letter="p" id="startRound" r="4"/>
+    <circle class="p ring" data-letter="p" id="startWave" cx="148" r="4"/>
+    <line class="y dashed" id="across"/>
+    <line class="y" id="heightRound" y1="72"/>
+    <line class="y" id="heightWave" y1="72"/>
+    <text class="y" id="heightText">y</text>
+    <circle class="dot" id="point" r="8"/>
+    <circle class="dot" id="pen" r="6"/>
+  </svg>
+  <div id="circle"><input type="range" min="0" max="355" step="5" aria-label="The point's angle on the circle"></div>
+</div>
+<p class="hint">Drag the point. Its height draws the wave.</p>
+
+<div class="slider A">
+  <label for="A"><span><b>A</b> amplitude</span><output for="A"></output></label>
+  <input id="A" type="range" min="0.5" max="2" step="0.1">
+</div>
+<div class="slider f">
+  <label for="f"><span><b>f</b> frequency</span><output for="f"></output></label>
+  <input id="f" type="range" min="0.25" max="1.5" step="0.05">
+</div>
+<div class="slider p">
+  <label for="p"><span><b>φ</b> phase</span><output for="p"></output></label>
+  <input id="p" type="range" min="0" max="360" step="15">
+</div>
+
+<div class="question">
+  <p class="ask" aria-live="polite"><small class="count"></small><span></span></p>
+  <div class="answer"><p aria-live="polite"></p><button hidden></button></div>
+</div>
+
+<script src="lesson.js"></script>
+<script id="rules">
+// The numbers, words and questions. Nothing here touches the page.
+const TURN = 2 * Math.PI;
+const SECONDS = 4; // how much time the drawing shows
+
+/** y = A sin(2πft + φ), with φ (state.p) in degrees. */
+const angleAt = (state, t) => TURN * state.f * t + state.p * TURN / 360;
+const heightAt = (state, t) => state.A * Math.sin(angleAt(state, t));
+
+/** The whole turns that fit in the drawing. After them the point is where it started, so time can begin again without a jump. */
+const turnsShown = (state) => Math.max(1, Math.floor(state.f * SECONDS + 1e-6));
+
+/** [turns] kept between 0 and the turns shown. */
+function within(state, turns) {
+  const n = turnsShown(state);
+  return ((turns % n) + n) % n;
+}
+
+/** The shortest way from one angle to another, as a part of a turn between -0.5 and 0.5. */
+function turnBetween(from, to) {
+  const part = (to - from) / TURN;
+  return part - Math.round(part);
+}
+
+const short = (n, digits) => String(Number(n.toFixed(digits)));
+
+const WORDS = {
+  A: (A) => `goes up to ${A.toFixed(1)}`,
+  f: (f) => f === 1 ? '1 turn a second' : `${short(f, 2)} turns a second`,
+  p: (p) => `starts at ${p}°${{ 0: ', the middle', 90: ', the top', 180: ', the middle', 270: ', the bottom', 360: ', the same as 0°' }[p] || ''}`,
+};
+
+// "Twice" is of the value as the question comes up. Where the slider has no room for that, it asks for half.
+// Half of a value may lie between two steps of the slider: the step on either side of it is right.
+const near = (value, wanted, step) => Math.abs(value - wanted) <= step / 2 + 1e-6;
+
+const QUESTIONS = [
+  (start) => {
+    const more = start.A * 2 <= 2 + 1e-6, wanted = more ? start.A * 2 : start.A / 2;
+    return {
+      ask: `Make the wave ${more ? 'twice' : 'half'} as high.`,
+      solved: (state) => near(state.A, wanted, 0.1),
+      why: 'The wave goes as high as the circle does.',
+    };
+  },
+  (start) => {
+    const more = start.f * 2 <= 1.5 + 1e-6, wanted = more ? start.f * 2 : start.f / 2;
+    return {
+      ask: `Make the point turn ${more ? 'twice' : 'half'} as fast.`,
+      solved: (state) => near(state.f, wanted, 0.05),
+      why: `Each turn draws one wave, so ${more ? 'more' : 'fewer'} waves fit in the same time.`,
+    };
+  },
+  (start) => {
+    const top = start.p !== 90;
+    return {
+      ask: `Make the wave start at the ${top ? 'top' : 'bottom'}.`,
+      solved: (state) => state.p === (top ? 90 : 270),
+      why: `At ${top ? 90 : 270}° the point starts at the ${top ? 'top' : 'bottom'} of the circle.`,
+    };
+  },
+];
+</script>
+<script>
+// The drawing: a point on a circle, and beside it the point's height against time.
+const state = { A: 1, f: 0.5, p: 0 };
+let turns = 0.12; // how far the point has gone since the start, in turns
+
+// In the units of the drawing's viewBox.
+const X = 70, Y = 72, UNIT = 31;     // the circle's middle, and the length of 1
+const LEFT = 148, WIDTH = 144;       // the wave's start and width
+const across = (t) => LEFT + WIDTH * t / SECONDS;
+const onCircle = (angle, radius) => [X + radius * Math.cos(angle), Y - radius * Math.sin(angle)];
+
+$('ticks').setAttribute('d', [1, 2, 3, 4].map((t) => `M${across(t)} 69v6`).join(''));
+
+/** What changes with the sliders. */
+function drawWave() {
+  const radius = state.A * UNIT, phase = angleAt(state, 0), start = onCircle(phase, radius);
+  let line = '';
+  for (let x = 0; x <= WIDTH; x++) line += `${x ? 'L' : 'M'}${LEFT + x} ${(Y - UNIT * heightAt(state, x / WIDTH * SECONDS)).toFixed(1)}`;
+  for (const id of ['wave', 'later']) $(id).setAttribute('d', line);
+  $('round').setAttribute('r', radius);
+  $('limits').setAttribute('d', `M${LEFT} ${Y - radius}h${WIDTH}M${LEFT} ${Y + radius}h${WIDTH}`);
+  place('startRound', { cx: start[0], cy: start[1] });
+  place('startWave', { cy: start[1] });
+
+  // The angle at the start. A whole turn has no arc of its own, so it is drawn a little short.
+  const end = Math.min(phase, TURN - 0.01), [ax, ay] = onCircle(end, 11), [tx, ty] = onCircle(phase / 2, 21);
+  $('arc').setAttribute('d', phase ? `M${X + 11} ${Y}A11 11 0 ${end > Math.PI ? 1 : 0} 0 ${ax.toFixed(2)} ${ay.toFixed(2)}` : '');
+  $('arcText').style.display = phase ? '' : 'none';
+  place('arcText', { x: tx, y: ty + 4 });
+
+  // How long one turn takes.
+  $('span').setAttribute('d', `M${LEFT} 145v6H${across(1 / state.f).toFixed(1)}v-6`);
+  $('spanText').textContent = `one turn: ${short(1 / state.f, 1)} s`;
+  drawPoint();
+}
+
+/** What changes with time. */
+function drawPoint() {
+  const t = turns / state.f, angle = angleAt(state, t);
+  const [px, py] = onCircle(angle, state.A * UNIT), x = across(t);
+  place('radius', { x2: px, y2: py });
+  // Its letter is beside the middle of the radius.
+  const half = state.A * UNIT / 2;
+  $('radiusText').style.display = half < 10 ? 'none' : '';
+  place('radiusText', { x: X + half * Math.cos(angle) - 11 * Math.sin(angle), y: Y - half * Math.sin(angle) - 11 * Math.cos(angle) + 4 });
+  place('point', { cx: px, cy: py });
+  place('pen', { cx: x, cy: py });
+  place('across', { x1: px, x2: x, y1: py, y2: py });
+  place('heightRound', { x1: px, x2: px, y2: py });
+  place('heightWave', { x1: x, x2: x, y2: py });
+  place('heightText', { x: x + (x > 276 ? -13 : 6), y: (Y + py) / 2 + 4 });
+  $('heightText').style.display = Math.abs(py - Y) < 14 ? 'none' : ''; // no room for the letter
+  $('passed').setAttribute('width', (x - LEFT).toFixed(1)); // the part of the wave that is drawn already
+}
+
+const turning = motion((seconds) => {
+  turns = within(state, turns + state.f * seconds);
+  drawPoint();
+});
+
+// The point by hand.
+const circle = $('circle');
+let finger = null;
+function follow(event) {
+  const box = document.querySelector('.drawing svg').getBoundingClientRect(), scale = 296 / box.width;
+  const dx = (event.clientX - box.left) * scale - X, dy = Y - (event.clientY - box.top) * scale;
+  if (Math.hypot(dx, dy) < 6) return; // too near the middle to say an angle
+  turns = within(state, turns + turnBetween(angleAt(state, turns / state.f), Math.atan2(dy, dx)));
+  drawPoint();
+}
+circle.addEventListener('pointerdown', (event) => {
+  if (finger !== null) return;
+  finger = event.pointerId;
+  circle.setPointerCapture(finger);
+  turning.hold(true);
+  follow(event);
+});
+circle.addEventListener('pointermove', (event) => { if (event.pointerId === finger) follow(event); });
+for (const end of ['pointerup', 'pointercancel']) {
+  circle.addEventListener(end, (event) => {
+    if (event.pointerId !== finger) return;
+    finger = null;
+    turning.hold(false);
+  });
+}
+
+// The point with a screen reader or a keyboard: it stops where it is put. Its value is that of the moment it gets the focus.
+const angle = circle.querySelector('input');
+function sayAngle() {
+  const t = turns / state.f, degrees = ((Math.round(angleAt(state, t) / TURN * 72) * 5) % 360 + 360) % 360;
+  angle.value = degrees;
+  angle.setAttribute('aria-valuetext', `${degrees}°, height ${heightAt(state, t).toFixed(1)}`);
+}
+angle.addEventListener('focus', sayAngle);
+angle.addEventListener('input', () => {
+  turning.stop();
+  turns = within(state, turns + turnBetween(angleAt(state, turns / state.f), angle.value * TURN / 360));
+  drawPoint();
+  sayAngle();
+});
+
+const check = questions(QUESTIONS, state);
+sliders(state, WORDS, () => { turns = within(state, turns); drawWave(); sayAngle(); }, check);
+drawWave();
+sayAngle();
+</script>

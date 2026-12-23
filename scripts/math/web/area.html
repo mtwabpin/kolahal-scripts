@@ -1,0 +1,159 @@
+<title>Area under a curve</title>
+<link rel="stylesheet" href="lesson.css">
+<style>
+  .S { --c: var(--info); } /* the area */
+  .w { --c: var(--warn); }
+  .y { --c: var(--text); }
+  .over { --c: var(--bad); }
+  .b { --c: var(--accent); }
+  math { --size: 24px; }
+  .drawing svg .curve { stroke: var(--text); stroke-width: 2.5; }
+  .drawing svg .bars { stroke-width: .75; }
+  .drawing svg .bars.over { fill-opacity: .15; }
+</style>
+
+<div class="top">
+  <p class="said">A is about the sum of y times w</p>
+  <math aria-hidden="true">
+    <mi class="S" data-letter="S" mathvariant="normal">A</mi><mo>≈</mo><mo>∑</mo>
+    <mi class="y" mathvariant="normal">y</mi><mo>·</mo><mi class="w" data-letter="n" mathvariant="normal">w</mi>
+  </math>
+</div>
+<div class="numbers"><p><span id="between"></span></p><p><span id="true"></span></p></div>
+
+<div class="drawing">
+  <svg viewBox="0 0 296 258" role="img" aria-label="Bars side by side under a rising curve. Some stay below it, and the same bars drawn higher reach over it. The more bars, the closer both come to the curve.">
+    <path class="faint" id="grid"/>
+    <path id="axes"/>
+    <g id="numbers"></g>
+    <path class="over area bars" id="high"/>
+    <path class="S area bars" data-letter="S" id="low"/>
+    <path class="curve" id="curve"/>
+    <path class="b dashed" data-letter="b" id="edge"/>
+    <path class="w bold" data-letter="n" id="width"/>
+    <text class="w" data-letter="n" id="widthText" text-anchor="middle">w</text>
+    <circle class="b halo" id="halo" cy="226" r="13"/>
+    <circle class="b grip" id="grip" cy="226" r="8"/>
+  </svg>
+</div>
+<p class="hint">Drag the point to move the right edge.</p>
+
+<div class="slider w">
+  <label for="n"><span>number of bars</span><output for="n"></output></label>
+  <input id="n" type="range" min="1" max="60" step="1">
+</div>
+
+<div class="question">
+  <p class="ask" aria-live="polite"><small class="count"></small><span></span></p>
+  <div class="answer"><p aria-live="polite"></p><button hidden></button></div>
+</div>
+
+<script src="lesson.js"></script>
+<script id="rules">
+// The numbers, words and questions. Nothing here touches the page.
+const START = { n: 4, b: 3 };
+const LOW = 1, HIGH = 4, MOST = 60;
+
+const f = (x) => x * x / 4;
+/** The area under the curve from 0 to b. */
+const areaOf = (b) => b ** 3 / 12;
+
+/** The bars: their width, and what they come to with their left sides as high as the curve (low) and their right sides (high). */
+function barsOf({ n, b }) {
+  const w = b / n;
+  let low = 0, high = 0;
+  for (let i = 0; i < n; i++) {
+    low += f(i * w) * w;
+    high += f((i + 1) * w) * w;
+  }
+  return { w, low, high };
+}
+
+/** Both sums with two digits. The low one is rounded down and the high one up, so the area is between them as shown too. */
+function shownOf(state) {
+  const { low, high } = barsOf(state);
+  return { low: Math.floor(low * 100 + 1e-6) / 100, high: Math.ceil(high * 100 - 1e-6) / 100 };
+}
+const apart = (state) => { const { low, high } = shownOf(state); return round(high - low, 2); };
+
+const WORDS = {
+  n: (n) => (n === 1 ? '1 bar' : `${n} bars`),
+};
+
+const QUESTIONS = [
+  (start) => {
+    const closer = apart(start) > 0.3;
+    return {
+      ask: closer ? 'Bring the two numbers within 0.3 of each other.' : 'Get the two numbers more than 1 apart.',
+      hint: 'More bars, or fewer?',
+      solved: (state) => (closer ? apart(state) <= 0.3 : apart(state) > 1),
+      why: closer ? 'Thin bars miss little, so the area has little room left.' : 'Wide bars miss a lot, so the area is less certain.',
+    };
+  },
+  (start) => {
+    const thinner = start.n * 2 <= MOST, wanted = start.b / start.n * (thinner ? 0.5 : 2);
+    return {
+      ask: `Make each bar ${thinner ? 'half' : 'twice'} as wide.`,
+      hint: 'More bars, or fewer?',
+      // Any number of bars whose width is nearer to it than the next one's.
+      solved: (state) => Math.abs(state.b / wanted - state.n) <= 0.5 + 1e-6,
+      why: thinner ? 'Twice as many bars, and the gaps get about half as large.' : 'Half as many bars, and the gaps get about twice as large.',
+    };
+  },
+  (start) => {
+    const wanted = Math.abs(areaOf(start.b) - 1) <= 0.15 ? 5.3 : 1;
+    return {
+      ask: wanted === 1 ? 'Move the right edge so that the area is about 1.' : 'Move the right edge so that the area is about 5.3.',
+      hint: 'Drag the point under the curve.',
+      solved: (state) => Math.abs(areaOf(state.b) - wanted) <= 0.15,
+      why: wanted === 1 ? 'It is as large as one square of the grid.' : 'It is as large as a little over 5 squares of the grid.',
+    };
+  },
+];
+</script>
+<script>
+// The drawing.
+const state = { ...START };
+const UNIT = 53, X = 30, Y = 226; // the length of 1, and where both axes meet
+
+let grid = '';
+for (let n = 1; n <= 4; n++) grid += `M${X + n * UNIT} 8V${Y}M${X} ${Y - n * UNIT}h${4.6 * UNIT}`;
+$('grid').setAttribute('d', grid);
+$('axes').setAttribute('d', `M${X} 8V${Y}h${4.6 * UNIT}`);
+numbers([1, 2, 3, 4], (n) => [[X + n * UNIT, Y + 28, 'middle'], [X - 6, Y - n * UNIT + 4, 'end']]);
+let line = '';
+for (let x = 0; x <= 4.1; x += 0.1) line += `${line ? 'L' : 'M'}${(X + x * UNIT).toFixed(1)} ${(Y - f(x) * UNIT).toFixed(1)}`;
+$('curve').setAttribute('d', line);
+
+function draw() {
+  const { n, b } = state, { w } = barsOf(state), { low, high } = shownOf(state);
+  let under = '', over = '';
+  for (let i = 0; i < n; i++) {
+    const x = (X + i * w * UNIT).toFixed(2), wide = (w * UNIT).toFixed(2), a = f(i * w) * UNIT, z = f((i + 1) * w) * UNIT;
+    if (a) under += `M${x} ${Y}v${(-a).toFixed(2)}h${wide}V${Y}z`;
+    over += `M${x} ${(Y - a).toFixed(2)}v${(a - z).toFixed(2)}h${wide}v${(z - a).toFixed(2)}z`;
+  }
+  $('low').setAttribute('d', under);
+  $('high').setAttribute('d', over);
+  const right = X + b * UNIT, top = Y - f(b) * UNIT;
+  $('edge').setAttribute('d', `M${right.toFixed(1)} ${Y}V${(top - 4).toFixed(1)}`);
+  // The width of the last bar, over it.
+  $('width').setAttribute('d', `M${(right - w * UNIT).toFixed(1)} ${(top - 6).toFixed(1)}h${(w * UNIT).toFixed(1)}`);
+  place('widthText', { x: right - w * UNIT / 2, y: top < 24 ? top + 14 : top - 11 });
+  place('grip', { cx: right });
+  place('halo', { cx: right });
+  write('between', ['S', 'A'], ' is between ', ['S', low.toFixed(2)], ' and ', ['over', high.toFixed(2)]);
+  write('true', `Ever thinner bars get to ${exact(areaOf(b)) ? '' : 'about '}${say(areaOf(b))}`);
+  refresh();
+}
+
+const check = questions(QUESTIONS, state);
+sliders(state, WORDS, draw, check);
+handle({
+  letters: 'b', sideways: true, moved: draw, settled: check, at: () => [X + state.b * UNIT, Y],
+  to: (x) => { state.b = limit(snap((x - X) / UNIT, 0.1), LOW, HIGH); },
+  axes: [{ label: 'Right edge', min: LOW, max: HIGH, step: 0.1, get: () => state.b, set: (v) => { state.b = v; }, say: (v) => `at ${v}` }],
+});
+steady.observe(document.querySelector('.numbers'));
+draw();
+</script>

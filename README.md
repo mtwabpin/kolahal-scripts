@@ -39,6 +39,9 @@ off, then or later.
 - `elements` shows the 118 chemical elements, one each day: the electron shells and the crystal lattice as moving
   pictures, the facts, and a still picture as the wallpaper, each day if you like (Kolahal 1.15.0; the pictures need
   Android 13). It is kept here only, like the widgets above.
+- `math` has nine short lessons, each a drawing you move with a finger and three questions: the sine wave, the circle,
+  Pythagoras, the straight line, the parabola, slope, area, growth and chance (Kolahal 1.15.0; the drawings need
+  Android 11). It is kept here only, like the widgets above.
 - `urban` looks up slang on Urban Dictionary: `urban no cap`. Its definitions are written by anyone,
   and some are crude. It is kept here only, like the widgets above.
 - `lend` notes the money you lend to people and what they pay back, each with its day and a remark,

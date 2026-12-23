@@ -1,0 +1,178 @@
+<title>Pythagoras</title>
+<link rel="stylesheet" href="lesson.css">
+<style>
+  .a { --c: var(--info); }
+  .b { --c: var(--warn); }
+  .c { --c: var(--bad); }
+  .move { --c: var(--accent); }
+  .drawing svg .triangle { fill: var(--tile); stroke: var(--text); stroke-width: 2; }
+  .drawing svg .piece { stroke-width: 1; fill-opacity: .55; }
+  /* Under a label: the card's color, and over it the square's own, as long as the pieces are there. No cut line crosses it. */
+  .drawing svg .plate { stroke: none; fill: var(--card); }
+  .drawing svg .tint { stroke: none; fill: var(--c); fill-opacity: .55; }
+  .drawing text { font-size: 15px; text-anchor: middle; fill: var(--text); stroke: none; }
+</style>
+
+<div class="top">
+  <p class="said">a squared plus b squared equals c squared</p>
+  <math aria-hidden="true">
+    <msup><mi class="a" data-letter="a" mathvariant="normal">a</mi><mn>2</mn></msup><mo>+</mo>
+    <msup><mi class="b" data-letter="b" mathvariant="normal">b</mi><mn>2</mn></msup><mo>=</mo>
+    <msup><mi class="c" data-letter="c" mathvariant="normal">c</mi><mn>2</mn></msup>
+  </math>
+</div>
+<div class="numbers"><p><span id="squares"></span></p><p><span id="side"></span></p></div>
+
+<div class="drawing">
+  <svg viewBox="0 0 296 296" role="img" aria-label="A triangle with a right angle, and a square on each of its three sides. The two smaller squares are cut into pieces that fill the largest one.">
+    <path class="a dashed" data-letter="a" id="squareA"/>
+    <path class="b dashed" data-letter="b" id="squareB"/>
+    <path class="triangle" id="triangle"/>
+    <path id="corner"/>
+    <path class="a area piece" id="pieceA"/>
+    <path class="b area piece" id="pieceB"/>
+    <path class="c bold" data-letter="c" id="squareC"/>
+    <g class="a" id="nameA"><rect class="plate" x="-10" y="-9" width="20" height="18" rx="5"/><rect class="tint" x="-10" y="-9" width="20" height="18" rx="5"/><text y="4.5" data-letter="a">a²</text></g>
+    <g class="b" id="nameB"><rect class="plate" x="-10" y="-9" width="20" height="18" rx="5"/><rect class="tint" x="-10" y="-9" width="20" height="18" rx="5"/><text y="4.5" data-letter="b">b²</text></g>
+    <g class="c" id="nameC"><rect class="plate" x="-10" y="-9" width="20" height="18" rx="5"/><text y="4.5" data-letter="c">c²</text></g>
+    <circle class="a halo" id="haloA" r="13"/>
+    <circle class="b halo" id="haloB" r="13"/>
+    <circle class="a grip" id="gripA" r="8"/>
+    <circle class="b grip" id="gripB" r="8"/>
+  </svg>
+</div>
+<p class="hint">Drag the two corners to change a and b.</p>
+
+<div class="slider move">
+  <label for="move"><span>move the pieces</span><output for="move"></output></label>
+  <input id="move" type="range" min="0" max="100" step="1">
+</div>
+
+<div class="question">
+  <p class="ask" aria-live="polite"><small class="count"></small><span></span></p>
+  <div class="answer"><p aria-live="polite"></p><button hidden></button></div>
+</div>
+
+<script src="lesson.js"></script>
+<script id="rules">
+// The numbers, words and questions. Nothing here touches the page.
+const START = { a: 2, b: 3, move: 0 };
+const LOW = 1, HIGH = 4;
+
+/** a and b go in steps of 0.1, so that their squares are exact with two digits. Near a whole number they are one. */
+function sideAt(length) {
+  const whole = Math.round(length);
+  return limit(Math.abs(length - whole) < 0.13 ? whole : snap(length, 0.1), LOW, HIGH);
+}
+/** a² + b² without the dust of decimals. */
+const bothOf = ({ a, b }) => round(a * a + b * b, 2);
+
+/**
+ * The pieces, after Henry Perigal: the larger small square is cut through its middle, along the long side and
+ * across it, into four pieces. They and the other square fill the square on c, and nothing has to turn.
+ * The triangle has its right angle at (0, 0), a goes up and b to the right. Each piece is
+ * { of: 'a' or 'b', points, by }, and by is how far it goes, [x, y].
+ */
+function piecesOf({ a, b }) {
+  const c = Math.hypot(a, b), wide = b >= a, big = wide ? b : a, small = wide ? a : b;
+  const square = (x, y, s) => [[x - s / 2, y - s / 2], [x + s / 2, y - s / 2], [x + s / 2, y + s / 2], [x - s / 2, y + s / 2]];
+  const middle = wide ? [b / 2, -b / 2] : [-a / 2, a / 2], other = wide ? [-a / 2, a / 2] : [b / 2, -b / 2];
+  const goal = [(a + b) / 2, (a + b) / 2]; // the middle of the square on c
+  // The four cuts from the middle, half of c long, one quarter turn apart.
+  const cuts = [[b, -a], [a, b], [-b, a], [-a, -b]].map(([x, y]) => [x / 2, y / 2]);
+  const list = cuts.map((from, i) => {
+    const to = cuts[(i + 1) % 4];
+    const [level, upright] = (i % 2 === 0) === wide ? [from, to] : [to, from]; // the one that ends at a side, and at the top or bottom
+    const corner = [Math.sign(level[0]) * big / 2, Math.sign(upright[1]) * big / 2];
+    return {
+      of: wide ? 'b' : 'a',
+      points: [[0, 0], from, corner, to].map(([x, y]) => [middle[0] + x, middle[1] + y]),
+      by: [goal[0] - from[0] - to[0] - middle[0], goal[1] - from[1] - to[1] - middle[1]],
+    };
+  });
+  list.push({ of: wide ? 'a' : 'b', points: square(...other, small), by: [goal[0] - other[0], goal[1] - other[1]] });
+  return list;
+}
+
+const WORDS = {
+  move: (move) => (move === 0 ? 'on a and b' : move === 100 ? 'on c' : 'on the way'),
+};
+
+const QUESTIONS = [
+  (start) => {
+    const back = start.move >= 98;
+    return {
+      ask: back ? 'Move the pieces back to a and b.' : 'Fill the square on c with the pieces.',
+      hint: 'The slider moves them.',
+      solved: (state) => (back ? state.move === 0 : state.move >= 98),
+      why: back ? 'The same pieces fill both, so a² + b² = c².' : 'Nothing is left over, and there is no gap: a² + b² = c².',
+    };
+  },
+  (start) => {
+    const wanted = bothOf(start) === 25 ? 8 : 25;
+    return {
+      ask: wanted === 25 ? 'Make c exactly 5.' : 'Make c² exactly 8.',
+      hint: 'With a and b, both whole numbers.',
+      solved: (state) => bothOf(state) === wanted,
+      why: wanted === 25 ? '3² + 4² = 9 + 16 = 25 = 5².' : '2² + 2² = 4 + 4 = 8.',
+    };
+  },
+  (start) => {
+    const same = start.a !== start.b;
+    return {
+      ask: same ? 'Make the squares on a and b the same size.' : 'Make b² four times as large as a².',
+      hint: 'Drag the corners.',
+      solved: (state) => (same ? state.a === state.b : Math.abs(state.b - 2 * state.a) < 1e-6),
+      why: same ? 'The square on c is then twice as large as each.' : 'Twice as long a side makes four times the square.',
+    };
+  },
+];
+</script>
+<script>
+// The drawing.
+const state = { ...START };
+const UNIT = 24, X = 100, Y = 196; // the length of 1, and the corner with the right angle
+const at = (x, y) => [X + x * UNIT, Y - y * UNIT];
+const path = (points) => `M${points.map(([x, y]) => at(x, y).map((n) => n.toFixed(2)).join(' ')).join('L')}z`;
+
+function draw() {
+  const { a, b } = state, moved = state.move / 100;
+  $('triangle').setAttribute('d', path([[0, 0], [b, 0], [0, a]]));
+  $('corner').setAttribute('d', `M${X} ${Y - 9}h9v9`);
+  $('squareA').setAttribute('d', path([[0, 0], [0, a], [-a, a], [-a, 0]]));
+  $('squareB').setAttribute('d', path([[0, 0], [b, 0], [b, -b], [0, -b]]));
+  $('squareC').setAttribute('d', path([[b, 0], [0, a], [a, a + b], [a + b, b]]));
+  const pieces = { a: '', b: '' };
+  for (const { of, points, by } of piecesOf(state)) pieces[of] += path(points.map(([x, y]) => [x + by[0] * moved, y + by[1] * moved]));
+  $('pieceA').setAttribute('d', pieces.a);
+  $('pieceB').setAttribute('d', pieces.b);
+  for (const [id, x, y] of [['nameA', -a / 2, a / 2], ['nameB', b / 2, -b / 2], ['nameC', (a + b) / 2, (a + b) / 2]]) {
+    const [tx, ty] = at(x, y);
+    $(id).setAttribute('transform', `translate(${tx.toFixed(1)} ${ty.toFixed(1)})`);
+  }
+  // The tints go with the pieces. On the pieces, c² would seem to be the name of one, so it goes as they come.
+  for (const tint of document.querySelectorAll('.tint')) tint.style.opacity = limit(1 - state.move / 15, 0, 1);
+  $('nameC').style.opacity = limit(3 - state.move / 10, 0, 1);
+  for (const [name, x, y] of [['A', 0, a], ['B', b, 0]]) {
+    const [cx, cy] = at(x, y);
+    place(`grip${name}`, { cx, cy });
+    place(`halo${name}`, { cx, cy });
+  }
+  const c = Math.sqrt(bothOf(state));
+  write('squares', ['a', `${say(a)}²`], ' + ', ['b', `${say(b)}²`], ' = ', ['a', say(a * a)], ' + ', ['b', say(b * b)], ' = ', ['c', say(bothOf(state))]);
+  if (exact(c)) write('side', ['c', 'c'], ' = ', ['c', say(c)], `, as ${say(c)}² = ${say(bothOf(state))}`);
+  else write('side', ['c', 'c'], ` = √${say(bothOf(state))} ≈ `, ['c', say(c)]);
+  refresh();
+}
+
+const check = questions(QUESTIONS, state);
+sliders(state, WORDS, draw, check);
+const axis = (side) => ({
+  label: `Side ${side}`, min: LOW, max: HIGH, step: 0.1,
+  get: () => state[side], set: (v) => { state[side] = snap(v, 0.1); }, say: (v) => `${side} is ${say(v)}`,
+});
+handle({ letters: 'a c', moved: draw, settled: check, at: () => at(0, state.a), to: (x, y) => { state.a = sideAt((Y - y) / UNIT); }, axes: [axis('a')] });
+handle({ letters: 'b c', sideways: true, moved: draw, settled: check, at: () => at(state.b, 0), to: (x) => { state.b = sideAt((x - X) / UNIT); }, axes: [axis('b')] });
+steady.observe(document.querySelector('.numbers'));
+draw();
+</script>

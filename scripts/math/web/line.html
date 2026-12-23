@@ -1,0 +1,196 @@
+<title>Straight line</title>
+<link rel="stylesheet" href="lesson.css">
+<style>
+  .m { --c: var(--warn); }
+  .b { --c: var(--info); }
+  .drawing svg .line { stroke: var(--text); stroke-width: 2.5; }
+</style>
+
+<div class="top">
+  <p class="said">y equals m x plus b</p>
+  <math aria-hidden="true">
+    <mi mathvariant="normal">y</mi><mo>=</mo>
+    <mi class="m" data-letter="m" mathvariant="normal">m</mi><mi mathvariant="normal">x</mi><mo>+</mo>
+    <mi class="b" data-letter="b" mathvariant="normal">b</mi>
+  </math>
+</div>
+<div class="numbers"><p><span id="slope"></span></p><p><span id="whole"></span></p></div>
+
+<div class="drawing">
+  <svg viewBox="0 0 296 226" role="img" aria-label="A straight line through two points on a grid. A step shows how far it goes across and up between them, and a dot where it crosses the y axis.">
+    <path class="faint" id="grid"/>
+    <path id="axes"/>
+    <text x="291" y="108" text-anchor="end">x</text>
+    <text x="154" y="14">y</text>
+    <g id="numbers"></g>
+    <path class="line" id="line"/>
+    <path class="m dashed" data-letter="m" id="run"/>
+    <path class="m bold" data-letter="m" id="rise"/>
+    <text class="m" data-letter="m" id="runText" text-anchor="middle"></text>
+    <text class="m" data-letter="m" id="riseText"></text>
+    <circle class="b dot" data-letter="b" id="cross" r="6"/>
+    <text class="b" data-letter="b" id="crossText">b</text>
+    <circle class="halo" id="halo0" r="13"/>
+    <circle class="halo" id="halo1" r="13"/>
+    <circle class="grip" id="grip0" r="8"/>
+    <circle class="grip" id="grip1" r="8"/>
+  </svg>
+</div>
+<p class="hint">Drag the two points.</p>
+
+<div class="question">
+  <p class="ask" aria-live="polite"><small class="count"></small><span></span></p>
+  <div class="answer"><p aria-live="polite"></p><button hidden></button></div>
+</div>
+
+<script src="lesson.js"></script>
+<script id="rules">
+// The numbers, words and questions. Nothing here touches the page.
+const START = { points: [[-2, 0], [2, 2]] };
+const WIDE = 5, TALL = 4; // the grid goes from -5 to 5 and from -4 to 4
+
+/** The line through both points: how far across (run, never negative) and up (rise), m and b. A line straight up has neither m nor b. */
+function lineOf({ points }) {
+  const [p, q] = points[0][0] <= points[1][0] ? points : [points[1], points[0]];
+  const run = q[0] - p[0], rise = q[1] - p[1];
+  if (run === 0) return { p, q, run, rise, m: null, b: null };
+  const m = rise / run + 0;
+  return { p, q, run, rise, m, b: p[1] - m * p[0] + 0 };
+}
+
+/** The point [i] at the place of the grid nearest to (x, y). It never goes onto the other: one point makes no line. */
+function moveTo(state, i, x, y) {
+  const to = [limit(Math.round(x), -WIDE, WIDE) + 0, limit(Math.round(y), -TALL, TALL) + 0], other = state.points[1 - i];
+  if (to[0] !== other[0] || to[1] !== other[1]) state.points[i] = to;
+}
+
+/** "y = 0.5x − 1", without the parts that are 0. */
+function inWords({ m, b }) {
+  const sign = exact(m) && exact(b) ? '=' : '≈', steep = Math.abs(m) === 1 ? (m < 0 ? '−' : '') : say(m);
+  if (m === 0) return `y ${sign} ${say(b)}`;
+  return `y ${sign} ${steep}x${b === 0 ? '' : ` ${b < 0 ? '−' : '+'} ${say(Math.abs(b))}`}`;
+}
+
+const same = (n, wanted) => n !== null && Math.abs(n - wanted) < 1e-9;
+
+const QUESTIONS = [
+  (start) => {
+    const { m } = lineOf(start), down = m === null || m >= 0;
+    return {
+      ask: `Make the line go ${down ? 'down' : 'up'} to the right.`,
+      hint: 'Drag the points.',
+      solved: (state) => { const now = lineOf(state).m; return now !== null && (down ? now < 0 : now > 0); },
+      why: down ? 'It goes down as x grows, so m is less than 0.' : 'It goes up as x grows, so m is more than 0.',
+    };
+  },
+  (start) => {
+    const wanted = same(lineOf(start).b, 3) ? -2 : 3;
+    return {
+      ask: `Make the line cross the y axis at ${say(wanted)}.`,
+      hint: 'The y axis is the line in the middle, straight up.',
+      solved: (state) => same(lineOf(state).b, wanted),
+      why: `On the y axis x is 0. So y is b there, and b is ${say(wanted)}.`,
+    };
+  },
+  (start) => {
+    const wanted = same(lineOf(start).m, 2) ? 0 : 2;
+    return {
+      ask: wanted ? 'Make the line go 2 up for each 1 across.' : 'Make the line level.',
+      hint: 'Drag the points.',
+      solved: (state) => same(lineOf(state).m, wanted),
+      why: wanted ? 'So m is 2, wherever the two points are on the line.' : 'It goes neither up nor down, so m is 0.',
+    };
+  },
+];
+</script>
+<script>
+// The drawing.
+const state = { points: START.points.map((point) => [...point]) };
+const UNIT = 26, X = 148, Y = 113; // the length of 1, and the middle
+const at = ([x, y]) => [X + x * UNIT, Y - y * UNIT];
+const EDGE = 4.25 * UNIT; // the grid ends a little after its last line
+
+let grid = '';
+for (let x = -WIDE; x <= WIDE; x++) if (x) grid += `M${X + x * UNIT} ${Y - EDGE}v${2 * EDGE}`;
+for (let y = -TALL; y <= TALL; y++) if (y) grid += `M${X - 5.4 * UNIT} ${Y - y * UNIT}h${10.8 * UNIT}`;
+$('grid').setAttribute('d', grid);
+$('axes').setAttribute('d', `M${X - 5.4 * UNIT} ${Y}h${10.8 * UNIT}M${X} ${Y - EDGE}v${2 * EDGE}`);
+numbers([-4, -2, 2, 4], (n) => [[X + n * UNIT, Y + 14, 'middle'], [X - 6, Y - n * UNIT + 4, 'end']]);
+
+/** The part of the line within the grid. */
+function ends({ p, run, rise }) {
+  const wide = 5.4, tall = EDGE / UNIT;
+  const steps = [];
+  if (run) steps.push(((-wide - p[0]) / run), (wide - p[0]) / run);
+  if (rise) steps.push(((-tall - p[1]) / rise), (tall - p[1]) / rise);
+  return steps.map((s) => [p[0] + s * run, p[1] + s * rise]).filter(([x, y]) => Math.abs(x) <= wide + 1e-6 && Math.abs(y) <= tall + 1e-6);
+}
+
+function draw() {
+  const line = lineOf(state), { p, q, run, rise, m, b } = line;
+  const all = ends(line), [from, to] = [all[0], all.find(([x, y]) => Math.hypot(x - all[0][0], y - all[0][1]) > 1e-3)].map(at);
+  $('line').setAttribute('d', `M${from.map((n) => n.toFixed(1))}L${to.map((n) => n.toFixed(1))}`);
+  state.points.forEach((point, i) => {
+    const [cx, cy] = at(point);
+    place(`grip${i}`, { cx, cy });
+    place(`halo${i}`, { cx, cy });
+  });
+
+  // From the left point across, then up or down to the right one.
+  const [px, py] = at(p), [qx, qy] = at(q), up = rise > 0, under = up ? py < 210 : py < 20;
+  $('run').setAttribute('d', run && rise ? `M${px} ${py}H${qx}` : '');
+  $('rise').setAttribute('d', run && rise ? `M${qx} ${py}V${qy}` : '');
+  show('runText', run > 2 && rise);
+  show('riseText', run && Math.abs(rise) > 1);
+  $('runText').textContent = `${run} across`;
+  $('riseText').textContent = `${Math.abs(rise)} ${up ? 'up' : 'down'}`;
+  place('runText', { x: limit((px + qx) / 2, 32, 264), y: py + (under ? 16 : -7) });
+  $('riseText').setAttribute('text-anchor', qx > 240 ? 'end' : 'start');
+  const beside = (py + qy) / 2; // not on the numbers of the x axis
+  const riseY = (Math.abs(beside - Y) < 13 ? Y - 13 : beside) + 4;
+  place('riseText', { x: qx + (qx > 240 ? -7 : 7), y: riseY });
+
+  const crosses = b !== null && Math.abs(b) <= TALL + 0.2;
+  show('cross', crosses);
+  show('crossText', crosses);
+  if (crosses) {
+    place('cross', { cx: X, cy: Y - b * UNIT });
+    place('crossText', { x: X + (m > 0 ? 10 : -18), y: Y - b * UNIT + (b < -3.5 ? -8 : 17) });
+  }
+
+  const label = ([x, y], wide) => ({ at: along([x - wide / 2, y - 4], [x + wide / 2, y - 4]), room: 7 }), covers = [
+    { at: state.points.map(at), room: 14 }, { at: along(from, to), room: 2 },
+  ];
+  if (run && rise) covers.push({ at: [...along([px, py], [qx, py]), ...along([qx, py], [qx, qy])], room: 2 });
+  if (run > 2 && rise) covers.push(label([limit((px + qx) / 2, 32, 264), py + (under ? 16 : -7)], 50));
+  if (run && Math.abs(rise) > 1) covers.push(label([qx + (qx > 240 ? -7 - 20 : 7 + 20), riseY], 40));
+  if (crosses) covers.push({ at: [[X, Y - b * UNIT]], room: 7 }, label([X + (m > 0 ? 14 : -14), Y - b * UNIT + (b < -3.5 ? -8 : 17)], 8));
+  uncover(covers);
+
+  if (m === null) {
+    write('slope', 'The line goes straight up: 0 across.');
+    write('whole', `No number m does that. It is x = ${say(p[0])}.`);
+  } else {
+    write('slope', ['m', 'm'], ` = ${say(rise)} ÷ ${run} ${is(m)}`);
+    write('whole', ['b', 'b'], ` ${is(b)}, so ${inWords(line)}`);
+  }
+  refresh();
+}
+
+const check = questions(QUESTIONS, state);
+[0, 1].forEach((i) => {
+  const axis = (label, k, most) => ({
+    label: `Point ${i + 1}, ${label}`, min: -most, max: most, step: 1,
+    get: () => state.points[i][k],
+    set: (v) => moveTo(state, i, ...state.points[i].map((old, j) => (j === k ? v : old))),
+    say: (v) => `${k ? 'y' : 'x'} is ${v}`,
+  });
+  handle({
+    letters: 'm b', moved: draw, settled: check, at: () => at(state.points[i]),
+    to: (x, y) => moveTo(state, i, (x - X) / UNIT, (Y - y) / UNIT),
+    axes: [axis('left and right', 0, WIDE), axis('up and down', 1, TALL)],
+  });
+});
+steady.observe(document.querySelector('.numbers'));
+draw();
+</script>

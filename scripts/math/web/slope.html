@@ -1,0 +1,177 @@
+<title>Slope</title>
+<link rel="stylesheet" href="lesson.css">
+<style>
+  .m { --c: var(--warn); }
+  .x { --c: var(--bad); }
+  .h { --c: var(--info); }
+  math { --size: 20px; }
+  .numbers { margin-top: 6px; }
+  .drawing svg .curve { stroke: var(--text); stroke-width: 2.5; }
+  .drawing svg .through { stroke-width: 2.5; }
+</style>
+
+<div class="top">
+  <p class="said">m equals: f of x plus h, minus f of x, divided by h</p>
+  <math aria-hidden="true" displaystyle="true">
+    <mi class="m" data-letter="m" mathvariant="normal">m</mi><mo>=</mo>
+    <mfrac>
+      <mrow><mi mathvariant="normal">f</mi><mo stretchy="false">(</mo><mi class="x" data-letter="x" mathvariant="normal">x</mi><mo>+</mo>
+        <mi class="h" data-letter="h" mathvariant="normal">h</mi><mo stretchy="false">)</mo><mo>−</mo>
+        <mi mathvariant="normal">f</mi><mo stretchy="false">(</mo><mi class="x" data-letter="x" mathvariant="normal">x</mi><mo stretchy="false">)</mo></mrow>
+      <mi class="h" data-letter="h" mathvariant="normal">h</mi>
+    </mfrac>
+  </math>
+</div>
+<div class="numbers"><p><span id="through"></span></p><p><span id="touching"></span></p></div>
+
+<div class="drawing">
+  <svg viewBox="0 0 296 236" role="img" aria-label="A curve like a bowl, with two points on it and a line through both. As the points come together, the line turns into the one that only touches the curve.">
+    <path class="faint" id="grid"/>
+    <path id="axes"/>
+    <g id="numbers"></g>
+    <clipPath id="frame"><rect x="2" y="2" width="292" height="232"/></clipPath>
+    <g clip-path="url(#frame)">
+      <line class="dashed" id="tangent"/>
+      <path class="curve" id="curve"/>
+      <line class="m through" data-letter="m" id="secant"/>
+    </g>
+    <path class="h bold" data-letter="h" id="run"/>
+    <path class="m dashed" data-letter="m" id="rise"/>
+    <text class="h" data-letter="h" id="runText" text-anchor="middle">h</text>
+    <circle class="x halo" id="halo0" r="13"/>
+    <circle class="h halo" id="halo1" r="13"/>
+    <circle class="x grip" id="grip0" r="8"/>
+    <circle class="h grip" id="grip1" r="8"/>
+  </svg>
+</div>
+<p class="hint">The curve is y = x² ÷ 2. Drag the points.</p>
+
+<div class="slider x">
+  <label for="x"><span><b>x</b> first point</span><output for="x"></output></label>
+  <input id="x" type="range" min="-2" max="2" step="0.1">
+</div>
+<div class="slider h">
+  <label for="h"><span><b>h</b> to the second point</span><output for="h"></output></label>
+  <input id="h" type="range" min="0" max="2" step="0.1">
+</div>
+
+<div class="question">
+  <p class="ask" aria-live="polite"><small class="count"></small><span></span></p>
+  <div class="answer"><p aria-live="polite"></p><button hidden></button></div>
+</div>
+
+<script src="lesson.js"></script>
+<script id="rules">
+// The numbers, words and questions. Nothing here touches the page.
+const START = { x: 0.5, h: 2 };
+const LOW = -2, HIGH = 2, FAR = 2, END = 3; // where x goes, how far h goes, and where the curve ends
+
+const f = (x) => x * x / 2;
+/** The slope of the curve at x itself. For this curve it is x. */
+const slopeAt = (x) => x + 0;
+/** The slope of the line through both points. With h = 0 there is only one point, and what m comes to: the slope at x. */
+const slopeOf = ({ x, h }) => (h === 0 ? slopeAt(x) : round((f(x + h) - f(x)) / h, 6));
+
+/** x and h in steps of 0.1, with the second point still on the curve that is drawn. */
+function keep(state) {
+  state.x = limit(snap(state.x, 0.1), LOW, HIGH);
+  state.h = limit(snap(state.h, 0.1), 0, Math.min(FAR, snap(END - state.x, 0.1)));
+}
+
+const WORDS = {
+  x: (x) => `at ${say(x)}`,
+  h: (h) => (h === 0 ? '0, both in one place' : `${say(h)} across`),
+};
+
+const QUESTIONS = [
+  (start) => {
+    const apart = start.h <= 0.1 + 1e-6;
+    return {
+      ask: apart ? 'Take the two points apart again, until h is 1.' : 'Bring the two points together.',
+      hint: 'Drag the second point, or h.',
+      solved: (state) => (apart ? state.h === 1 : state.h <= 0.1 + 1e-6),
+      why: apart ? 'The line cuts through the curve again.' : 'The line now only touches the curve. It is the tangent.',
+    };
+  },
+  (start) => {
+    const wanted = start.x === 0 ? 1 : 0;
+    return {
+      ask: wanted ? 'Put the first point where the tangent has slope 1.' : 'Put the first point where the tangent is level.',
+      hint: 'The tangent is the dashed line. Drag the first point.',
+      solved: (state) => state.x === wanted,
+      why: wanted ? 'There the curve goes up as fast as it goes across.' : 'At the bottom of the curve its slope is 0.',
+    };
+  },
+  (start) => {
+    const wanted = slopeOf(start) === 2 ? -1 : 2;
+    return {
+      ask: `Make the slope m exactly ${say(wanted)}.`,
+      hint: 'Move either point. There are many ways.',
+      solved: (state) => Math.abs(slopeOf(state) - wanted) < 1e-6,
+      why: wanted === 2 ? 'The line goes up 2 for each 1 across.' : 'The line goes down 1 for each 1 across.',
+    };
+  },
+];
+</script>
+<script>
+// The drawing.
+const state = { ...START };
+const UNIT = 46, X = 148, Y = 214; // the length of 1, and where both axes meet
+const at = (x) => [X + x * UNIT, Y - f(x) * UNIT];
+
+let grid = '', bowl = '';
+const bowlPlaces = [];
+for (let x = -3; x <= 3; x++) if (x) grid += `M${X + x * UNIT} 4V${Y}`;
+for (let y = 1; y <= 4; y++) grid += `M4 ${Y - y * UNIT}h288`;
+for (let x = -3.1; x <= 3.1; x += 0.1) {
+  bowl += `${bowl ? 'L' : 'M'}${at(x).map((n) => n.toFixed(1)).join(' ')}`;
+  bowlPlaces.push(...along(at(x), at(x + 0.1)));
+}
+$('grid').setAttribute('d', grid);
+$('curve').setAttribute('d', bowl);
+$('axes').setAttribute('d', `M4 ${Y}h288M${X} 4V${Y}`);
+numbers([-2, -1, 1, 2], (n) => [[X + n * UNIT, Y + 16, 'middle'], ...(n > 0 ? [[X - 6, Y - n * UNIT + 4, 'end']] : [])]);
+
+/** A line through the point of the curve at x, across the whole drawing. */
+function through(id, x, slope) {
+  const [px, py] = at(x);
+  place(id, { x1: 0, x2: 296, y1: py + px * slope, y2: py - (296 - px) * slope });
+}
+
+function draw() {
+  keep(state);
+  const { x, h } = state, m = slopeOf(state), [px, py] = at(x), [qx, qy] = at(x + h);
+  through('tangent', x, slopeAt(x));
+  through('secant', x, m);
+  $('run').setAttribute('d', h ? `M${px.toFixed(1)} ${py.toFixed(1)}H${qx.toFixed(1)}` : '');
+  $('rise').setAttribute('d', h ? `M${qx.toFixed(1)} ${py.toFixed(1)}V${qy.toFixed(1)}` : '');
+  show('runText', h >= 0.8);
+  place('runText', { x: (px + qx) / 2, y: qy > py ? py - 7 : py + 15 });
+  place('grip0', { cx: px, cy: py });
+  place('halo0', { cx: px, cy: py });
+  place('grip1', { cx: qx, cy: qy });
+  place('halo1', { cx: qx, cy: qy });
+  const covers = [{ at: [[px, py], [qx, qy]], room: 14 }, { at: bowlPlaces, room: 2 }];
+  for (const slope of [m, slopeAt(x)]) covers.push({ at: along([0, py + px * slope], [296, py - (296 - px) * slope]), room: 2 });
+  if (h) covers.push({ at: [...along([px, py], [qx, py]), ...along([qx, py], [qx, qy])], room: 2 });
+  if (h >= 0.8) covers.push({ at: [[(px + qx) / 2, (qy > py ? py - 7 : py + 15) - 4]], room: 7 });
+  uncover(covers);
+  if (h) write('through', ['m', 'm'], ` = ${say(f(x + h) - f(x), 3)} ÷ `, ['h', say(h)], ` = ${say(m)}`);
+  else write('through', 'The points have met: ', ['m', `m = ${say(m)}`]);
+  write('touching', 'The tangent at ', ['x', `x = ${say(x)}`], ` has slope ${say(slopeAt(x))}`);
+  refresh();
+}
+
+const check = questions(QUESTIONS, state);
+sliders(state, WORDS, draw, check);
+const point = (letters, middle, to, axis) => handle({ letters, sideways: true, moved: draw, settled: check, at: middle, to: (px) => to((px - X) / UNIT), axes: [axis] });
+point('x m', () => at(state.x), (x) => { state.x = x; }, {
+  label: 'First point', min: LOW, max: HIGH, step: 0.1, get: () => state.x, set: (v) => { state.x = v; }, say: (v) => `x is ${v}`,
+});
+// The second one lies over the first: as they meet, it is the one to take away again.
+point('h m', () => at(state.x + state.h), (x) => { state.h = x - state.x; }, {
+  label: 'Second point', min: 0, max: FAR, step: 0.1, get: () => state.h, set: (v) => { state.h = v; }, say: (v) => `${v} after the first`,
+});
+steady.observe(document.querySelector('.numbers'));
+draw();
+</script>

@@ -1,0 +1,171 @@
+<title>Growth</title>
+<link rel="stylesheet" href="lesson.css">
+<style>
+  .y { --c: var(--text); }
+  .a { --c: var(--info); }
+  .b { --c: var(--warn); }
+  .x { --c: var(--accent); }
+  .drawing svg .curve { stroke-width: 2.5; }
+  .drawing svg .steady { stroke: var(--bad); stroke-width: 2.5; stroke-dasharray: 5 6; }
+  .drawing svg .bar { stroke-width: 1; }
+  .drawing svg .later { opacity: .4; }
+  .numbers .steady { --c: var(--bad); }
+</style>
+
+<div class="top">
+  <p class="said">y equals a times b to the power of x</p>
+  <math aria-hidden="true">
+    <mi class="y" mathvariant="normal">y</mi><mo>=</mo>
+    <mi class="a" data-letter="a" mathvariant="normal">a</mi><mo>·</mo>
+    <msup><mi class="b" data-letter="b" mathvariant="normal">b</mi><mi class="x" data-letter="x" mathvariant="normal">x</mi></msup>
+  </math>
+</div>
+<div class="numbers"><p><span id="grows"></span></p><p><span id="adds"></span></p></div>
+
+<div class="drawing">
+  <svg viewBox="0 0 296 236" role="img" aria-label="A bar for each day, each a number of times as high as the one before. The curve over them gets steeper and steeper. A dashed straight line starts along with it and falls behind.">
+    <path class="faint" id="grid"/>
+    <path id="axes"/>
+    <g id="numbers"></g>
+    <text x="0" y="232">day</text>
+    <clipPath id="frame"><rect x="26" y="4" width="270" height="201"/></clipPath>
+    <g clip-path="url(#frame)">
+      <path class="b area bar later" id="later"/>
+      <path class="b area bar" data-letter="b" id="bars"/>
+      <path class="steady" id="line"/>
+      <path class="y curve" id="curve"/>
+      <path class="x dashed" data-letter="x" id="day"/>
+    </g>
+    <circle class="a dot" data-letter="a" id="first" cx="38" r="5"/>
+    <circle class="y dot" id="now" r="6"/>
+    <circle class="x halo" id="halo" cy="204" r="13"/>
+    <circle class="x grip" id="grip" cy="204" r="8"/>
+  </svg>
+</div>
+<p class="hint">Drag the point from day to day.</p>
+
+<div class="slider a">
+  <label for="a"><span><b>a</b> at the start</span><output for="a"></output></label>
+  <input id="a" type="range" min="1" max="5" step="1">
+</div>
+<div class="slider b">
+  <label for="b"><span><b>b</b> times as many each day</span><output for="b"></output></label>
+  <input id="b" type="range" min="0.5" max="3" step="0.1">
+</div>
+
+<div class="question">
+  <p class="ask" aria-live="polite"><small class="count"></small><span></span></p>
+  <div class="answer"><p aria-live="polite"></p><button hidden></button></div>
+</div>
+
+<script src="lesson.js"></script>
+<script id="rules">
+// The numbers, words and questions. Nothing here touches the page.
+const START = { a: 2, b: 1.5, x: 3 };
+const DAYS = 8;
+
+const grown = ({ a, b }, x) => a * b ** x;
+/** What the straight line adds each day: as much as the curve does on the first one. */
+const stepOf = ({ a, b }) => round(a * (b - 1), 6);
+const line = (state, x) => round(state.a + stepOf(state) * x, 6);
+
+/** The digits a number is shown with: a large one needs none after its point. */
+const digitsOf = (n) => (Math.abs(n) < 10 ? 2 : Math.abs(n) < 100 ? 1 : 0);
+const thousands = (text) => text.replace(/\B(?=(\d{3})+$)/g, ',');
+const count = (n) => { const text = say(n, digitsOf(n)); return text.includes('.') ? text : thousands(text); };
+const isCount = (n) => `${exact(n, digitsOf(n)) ? '=' : '≈'} ${count(n)}`;
+
+/** Whether [x] is the first day with more than [most]. */
+const firstOver = (state, most) => grown(state, state.x) > most && (state.x === 0 || grown(state, state.x - 1) <= most);
+
+const WORDS = {
+  a: (a) => say(a),
+  b: (b) => ({ 0.5: '0.5, half each day', 1: '1, the same each day', 2: '2, double each day', 3: '3, three times' })[b] || say(b),
+};
+
+const QUESTIONS = [
+  (start) => {
+    const wanted = start.b === 2 ? 3 : 2;
+    return {
+      ask: wanted === 2 ? 'Make it double each day.' : 'Make it three times as many each day.',
+      solved: (state) => state.b === wanted,
+      why: `Each bar is ${wanted === 2 ? 'twice' : 'three times'} as high as the one before, because b is ${wanted}.`,
+    };
+  },
+  (start) => {
+    const most = firstOver(start, 50) ? 10 : 50;
+    return {
+      ask: `Find the first day with more than ${most}.`,
+      hint: 'Drag the point along the days.',
+      solved: (state) => firstOver(state, most),
+      why: 'It starts slowly. But the more there is, the more each day brings.',
+    };
+  },
+  (start) => {
+    const half = start.b !== 0.5;
+    return {
+      ask: half ? 'Make it shrink to half each day.' : 'Make it stay the same each day.',
+      solved: (state) => state.b === (half ? 0.5 : 1),
+      why: half ? 'With b below 1 it shrinks, and never gets to 0.' : 'Times 1 changes nothing, so the curve is level.',
+    };
+  },
+];
+</script>
+<script>
+// The drawing.
+const state = { ...START };
+const X = 38, DAY = 30, Y = 204, TALL = 195; // day 0, the width of a day, the axis, and the height of the frame
+// The top of the frame: 60, or 6 for what stays so low that it would be too small to see.
+const topOf = () => (Math.max(state.a, grown(state, DAYS)) > 6 ? 60 : 6);
+const at = (x, y) => [X + x * DAY, Y - limit(y / topOf(), -0.1, 1.5) * TALL]; // far out of the frame is as good as further out
+
+let grid = '';
+for (const part of [1, 2, 3]) grid += `M26 ${Y - part * TALL / 3}H292`;
+$('grid').setAttribute('d', grid);
+$('axes').setAttribute('d', `M26 ${Y}H292`);
+numbers([0, 1, 2, 3, 4, 5, 6, 7, 8], (n) => [[X + n * DAY, 232, 'middle']]);
+numbers([1, 2, 3], (n) => [[22, Y - n * TALL / 3 + 4, 'end']]);
+const marks = [...$('numbers').children].slice(-3);
+
+function draw() {
+  const { a, b, x } = state, y = grown(state, x), straight = line(state, x);
+  let curve = '', bars = '', later = '';
+  for (let d = 0; d <= DAYS + 0.3; d += 0.1) {
+    const [px, py] = at(d, grown(state, d));
+    curve += `${curve ? 'L' : 'M'}${px.toFixed(1)} ${py.toFixed(1)}`;
+  }
+  for (let d = 0; d <= DAYS; d++) {
+    const [px, py] = at(d, grown(state, d)), bar = `M${px - 9} ${Y}V${py.toFixed(1)}h18V${Y}z`;
+    if (d <= x) bars += bar; else later += bar;
+  }
+  $('curve').setAttribute('d', curve);
+  $('bars').setAttribute('d', bars);
+  $('later').setAttribute('d', later);
+  marks.forEach((mark, i) => { mark.textContent = topOf() / 3 * (i + 1); });
+  let straightLine = '';
+  for (let d = 0; d <= DAYS + 0.3; d += 0.1) straightLine += `${straightLine ? 'L' : 'M'}${at(d, line(state, d)).map((n) => n.toFixed(1)).join(' ')}`;
+  $('line').setAttribute('d', straightLine);
+  const [px, py] = at(x, y), seen = y <= topOf() * 1.02;
+  $('day').setAttribute('d', `M${px} ${Y}V${seen ? py.toFixed(1) : 4}`);
+  place('first', { cy: at(0, a)[1] });
+  show('now', seen);
+  place('now', { cx: px, cy: py });
+  place('grip', { cx: px });
+  place('halo', { cx: px });
+
+  const step = stepOf(state);
+  write('grows', `Day ${x}: `, ['a', say(a)], ' · ', ['b', say(b)], ['x', '⁰¹²³⁴⁵⁶⁷⁸'[x]], ` ${isCount(y)}`);
+  write('adds', ['steady', `The line ${step < 0 ? 'takes away' : 'adds'} ${say(Math.abs(step))} each day: ${say(straight)}`]);
+  refresh();
+}
+
+const check = questions(QUESTIONS, state);
+sliders(state, WORDS, draw, check);
+handle({
+  letters: 'x', sideways: true, moved: draw, settled: check, at: () => [X + state.x * DAY, Y],
+  to: (x) => { state.x = limit(Math.round((x - X) / DAY), 0, DAYS); },
+  axes: [{ label: 'Day', min: 0, max: DAYS, step: 1, get: () => state.x, set: (v) => { state.x = v; }, say: (v) => `day ${v}, ${count(grown(state, v))}` }],
+});
+steady.observe(document.querySelector('.numbers'));
+draw();
+</script>

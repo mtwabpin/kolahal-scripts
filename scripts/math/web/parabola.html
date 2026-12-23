@@ -1,0 +1,186 @@
+<title>Parabola</title>
+<link rel="stylesheet" href="lesson.css">
+<style>
+  .a { --c: var(--warn); }
+  .h { --c: var(--info); }
+  .k { --c: var(--bad); }
+  .drawing svg .curve { stroke: var(--text); stroke-width: 2.5; }
+  .drawing svg .root { fill: var(--card); stroke: var(--text); stroke-width: 2.5; }
+</style>
+
+<div class="top">
+  <p class="said">y equals a times: x minus h, squared, plus k</p>
+  <math aria-hidden="true">
+    <mi mathvariant="normal">y</mi><mo>=</mo>
+    <mi class="a" data-letter="a" mathvariant="normal">a</mi><mspace width="0.1em"/>
+    <mo stretchy="false">(</mo><mi mathvariant="normal">x</mi><mo>−</mo>
+    <mi class="h" data-letter="h" mathvariant="normal">h</mi>
+    <msup><mo stretchy="false">)</mo><mn>2</mn></msup><mo>+</mo>
+    <mi class="k" data-letter="k" mathvariant="normal">k</mi>
+  </math>
+</div>
+<div class="numbers"><p><span id="whole"></span></p><p><span id="roots"></span></p></div>
+
+<div class="drawing">
+  <svg viewBox="0 0 296 226" role="img" aria-label="A curve like the path of a thrown ball, on a grid. A point marks its turning point, and rings mark where it crosses the x axis.">
+    <path class="faint" id="grid"/>
+    <path id="axes"/>
+    <text x="291" y="108" text-anchor="end">x</text>
+    <text x="154" y="14">y</text>
+    <g id="numbers"></g>
+    <clipPath id="frame"><rect x="4" y="2" width="288" height="222"/></clipPath>
+    <path class="curve" id="curve" clip-path="url(#frame)"/>
+    <path class="h dashed" data-letter="h" id="across"/>
+    <path class="k dashed" data-letter="k" id="above"/>
+    <text class="h" data-letter="h" id="acrossText" text-anchor="middle">h</text>
+    <text class="k" data-letter="k" id="aboveText" text-anchor="middle">k</text>
+    <circle class="root" id="root0" r="5"/>
+    <circle class="root" id="root1" r="5"/>
+    <circle class="halo" id="halo" r="13"/>
+    <circle class="grip" id="grip" r="8"/>
+  </svg>
+</div>
+<p class="hint">Drag the turning point. A ring is where y is 0.</p>
+
+<div class="slider a">
+  <label for="a"><span><b>a</b> how steep</span><output for="a"></output></label>
+  <input id="a" type="range" min="-2" max="2" step="0.25">
+</div>
+
+<div class="question">
+  <p class="ask" aria-live="polite"><small class="count"></small><span></span></p>
+  <div class="answer"><p aria-live="polite"></p><button hidden></button></div>
+</div>
+
+<script src="lesson.js"></script>
+<script id="rules">
+// The numbers, words and questions. Nothing here touches the page.
+const START = { a: 0.5, h: -1, k: -2 };
+const WIDE = 5, TALL = 4;
+
+const heightAt = ({ a, h, k }, x) => a * (x - h) ** 2 + k;
+
+/** Where the curve meets the x axis, from left to right: none, one or two places. null: everywhere, as it lies on it. */
+function rootsOf({ a, h, k }) {
+  if (a === 0) return k === 0 ? null : [];
+  if (k === 0) return [h];
+  if (-k / a < 0) return [];
+  const away = Math.sqrt(-k / a);
+  return [h - away, h + away];
+}
+
+/** The place for the turning point: half steps of the grid. */
+const turnAt = (x, y) => ({ h: limit(snap(x, 0.5), -WIDE, WIDE), k: limit(snap(y, 0.5), -TALL, TALL) });
+
+/** The formula with its numbers, as parts for write(). Minus a negative h is plus: x − (−1) is x + 1. */
+function inNumbers({ a, h, k }) {
+  if (a === 0) return ['y = ', ['k', say(k)]];
+  const inside = h === 0 ? ['x²'] : [`(x ${h > 0 ? '−' : '+'} `, ['h', say(Math.abs(h))], ')²'];
+  const steep = a === 1 ? [] : [['a', a === -1 ? '−' : say(a)], ''];
+  return ['y = ', ...steep, ...inside, ...(k === 0 ? [] : [` ${k > 0 ? '+' : '−'} `, ['k', say(Math.abs(k))]])];
+}
+
+function rootWords(state) {
+  const roots = rootsOf(state);
+  if (roots === null) return 'y is 0 everywhere: this is the x axis.';
+  if (!roots.length) return state.a === 0 ? 'A level line. It never gets to 0.' : 'It never crosses the x axis: no roots.';
+  if (roots.length === 1) return `One root: y is 0 at x = ${say(roots[0])}`;
+  return `Two roots: x ${is(roots[0])} and x ${is(roots[1])}`;
+}
+
+const WORDS = {
+  a: (a) => `${say(a)}, ${a === 0 ? 'a level line' : a > 0 ? 'opens up' : 'opens down'}`,
+};
+
+const QUESTIONS = [
+  (start) => {
+    const down = start.a >= 0;
+    return {
+      ask: `Make the curve open ${down ? 'down' : 'up'}.`,
+      hint: 'Move the slider.',
+      solved: (state) => (down ? state.a < 0 : state.a > 0),
+      why: down ? 'With a below 0, y gets smaller on both sides.' : 'With a above 0, y gets larger on both sides.',
+    };
+  },
+  (start) => {
+    const two = rootsOf(start)?.length === 1;
+    return {
+      ask: two ? 'Make the curve cross the x axis twice.' : 'Make the curve touch the x axis at one point only.',
+      hint: 'Drag the turning point.',
+      solved: (state) => rootsOf(state)?.length === (two ? 2 : 1),
+      why: two ? 'The two rings are its roots, as far from h on each side.' : 'It turns exactly on the axis, because k is 0.',
+    };
+  },
+  (start) => {
+    const wanted = start.h === 2 ? -3 : 2;
+    return {
+      ask: `Make the curve turn at x = ${say(wanted)}.`,
+      hint: 'Drag the turning point.',
+      solved: (state) => state.h === wanted && state.a !== 0,
+      why: `At x = ${say(wanted)} the part in brackets is 0, and a square is never less.`,
+    };
+  },
+];
+</script>
+<script>
+// The drawing.
+const state = { ...START };
+const UNIT = 26, X = 148, Y = 113; // the length of 1, and the middle
+const at = (x, y) => [X + x * UNIT, Y - y * UNIT];
+const EDGE = 4.25 * UNIT;
+
+let grid = '';
+for (let x = -WIDE; x <= WIDE; x++) if (x) grid += `M${X + x * UNIT} ${Y - EDGE}v${2 * EDGE}`;
+for (let y = -TALL; y <= TALL; y++) if (y) grid += `M${X - 5.4 * UNIT} ${Y - y * UNIT}h${10.8 * UNIT}`;
+$('grid').setAttribute('d', grid);
+$('axes').setAttribute('d', `M${X - 5.4 * UNIT} ${Y}h${10.8 * UNIT}M${X} ${Y - EDGE}v${2 * EDGE}`);
+numbers([-4, -2, 2, 4], (n) => [[X + n * UNIT, Y + 14, 'middle'], [X - 6, Y - n * UNIT + 4, 'end']]);
+
+function draw() {
+  const { h, k } = state, [cx, cy] = at(h, k);
+  const curve = [], places = [];
+  for (let x = -5.6; x <= 5.6; x += 0.1) places.push([X + x * UNIT, Y - UNIT * limit(heightAt(state, x), -9, 9)]);
+  $('curve').setAttribute('d', `M${places.map((p) => p.map((n) => n.toFixed(1)).join(' ')).join('L')}`);
+  places.forEach((p, i) => { if (i) curve.push(...along(places[i - 1], p)); });
+  place('grip', { cx, cy });
+  place('halo', { cx, cy });
+  // h across from the y axis, and k up from the x axis.
+  $('across').setAttribute('d', h ? `M${X} ${cy}H${cx}` : '');
+  $('above').setAttribute('d', k ? `M${cx} ${Y}V${cy}` : '');
+  const acrossY = cy + (k > 3 || (state.a > 0 && k > -3) ? 15 : -7);
+  show('acrossText', Math.abs(h) >= 1.5);
+  show('aboveText', Math.abs(k) >= 1.5);
+  place('acrossText', { x: (X + cx) / 2, y: acrossY });
+  place('aboveText', { x: cx + (h > 0 ? -10 : 10), y: (Y + cy) / 2 + 4 });
+  const roots = rootsOf(state) || [];
+  [0, 1].forEach((i) => {
+    const seen = i < roots.length && Math.abs(roots[i]) <= 5.4;
+    show(`root${i}`, seen);
+    if (seen) place(`root${i}`, { cx: X + roots[i] * UNIT, cy: Y });
+  });
+  const covers = [
+    { at: [[cx, cy]], room: 14 }, { at: curve, room: 2 },
+    { at: roots.map((x) => [X + x * UNIT, Y]), room: 8 },
+    { at: [...along([X, cy], [cx, cy]), ...along([cx, Y], [cx, cy])], room: 2 },
+  ];
+  if (Math.abs(h) >= 1.5) covers.push({ at: [[(X + cx) / 2, acrossY - 4]], room: 7 });
+  if (Math.abs(k) >= 1.5) covers.push({ at: [[cx + (h > 0 ? -10 : 10), (Y + cy) / 2]], room: 7 });
+  uncover(covers);
+  write('whole', ...inNumbers(state));
+  write('roots', rootWords(state));
+  refresh();
+}
+
+const check = questions(QUESTIONS, state);
+sliders(state, WORDS, draw, check);
+handle({
+  letters: 'h k', moved: draw, settled: check, at: () => at(state.h, state.k),
+  to: (x, y) => Object.assign(state, turnAt((x - X) / UNIT, (Y - y) / UNIT)),
+  axes: [
+    { label: 'Turning point, left and right', min: -WIDE, max: WIDE, step: 0.5, get: () => state.h, set: (v) => { state.h = v; }, say: (v) => `h is ${v}` },
+    { label: 'Turning point, up and down', min: -TALL, max: TALL, step: 0.5, get: () => state.k, set: (v) => { state.k = v; }, say: (v) => `k is ${v}` },
+  ],
+});
+steady.observe(document.querySelector('.numbers'));
+draw();
+</script>
