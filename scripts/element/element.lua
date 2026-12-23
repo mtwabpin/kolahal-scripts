@@ -5,7 +5,7 @@
 -- @title Elements
 -- @icon science
 -- @author Kolahal
--- @version 2.0
+-- @version 2.1
 -- @widget stat 2x2
 -- @page
 -- @shaders shells, lattice
@@ -71,10 +71,9 @@ local ELEMENTS = {
     "The mirrors of the James Webb Space Telescope are made of beryllium.",
     axes = { 1, 1, 1.568, 90, 90, 120 } },
   { "B", "Boron", "10.81", "metalloid", "[He] 2s2 2p1", "2, 3", "solid",
-    "rhombohedral", 22, "Used in heat-resistant borosilicate glass",
+    "rhombohedral", 25, "Used in heat-resistant borosilicate glass",
     "Boron is used to make heat-resistant borosilicate glass.",
-    axes = { 1, 1, 1, 65.2, 65.2, 65.2 },
-    note = "About 105 atoms in each cell, so only the cell's edges are drawn." },
+    note = "One cluster of twelve atoms. The solid is built mostly of these, with about 105 atoms in each cell." },
   { "C", "Carbon", "12.011", "reactive nonmetal", "[He] 2s2 2p2", "2, 4", "solid",
     "hexagonal", 19, "Diamond and graphite are both pure carbon",
     "Diamond and graphite are both pure carbon.",
@@ -112,10 +111,9 @@ local ELEMENTS = {
     "The striking strip on a box of safety matches contains red phosphorus.",
     note = "This is black phosphorus, the most stable form. White and red phosphorus are built differently." },
   { "S", "Sulfur", "32.06", "reactive nonmetal", "[Ne] 3s2 3p4", "2, 8, 6", "solid",
-    "orthorhombic", 22, "A yellow solid found near volcanoes",
+    "orthorhombic", 24, "A yellow solid found near volcanoes",
     "Sulfur is a yellow solid that is often found near volcanoes.",
-    axes = { 1, 1.231, 2.335, 90, 90, 90 },
-    note = "128 atoms in each cell, in rings of eight, so only the cell's edges are drawn." },
+    note = "One ring of eight atoms. The solid holds 128 atoms in each cell." },
   { "Cl", "Chlorine", "35.45", "halogen", "[Ne] 3s2 3p5", "2, 8, 7", "gas",
     "orthorhombic", 9, "Used to disinfect drinking and pool water",
     "Chlorine is used to disinfect drinking water and swimming pools.",
@@ -146,9 +144,9 @@ local ELEMENTS = {
     "bcc", 1, "Makes stainless steel resist rust",
     "Chromium makes stainless steel resist rust." },
   { "Mn", "Manganese", "54.938", "transition metal", "[Ar] 3d5 4s2", "2, 8, 13, 2", "solid",
-    "bcc", 22, "Used in steel and in alkaline batteries",
+    "bcc", 23, "Used in steel and in alkaline batteries",
     "Manganese is used in steel, and its oxide in alkaline batteries.",
-    note = "58 atoms in each cell, so only the cell's edges are drawn." },
+    note = "One whole cell, with all 58 of its atoms. They sit in four different kinds of place." },
   { "Fe", "Iron", "55.845", "transition metal", "[Ar] 3d6 4s2", "2, 8, 14, 2", "solid",
     "bcc", 1, "Found in blood and the Earth's core",
     "Iron is part of the hemoglobin in blood and makes up much of the Earth's core." },
@@ -615,6 +613,8 @@ local function shows(x, view)
   if view == "shells" then return "Shells " .. x.shells end
   if x.number == 12 then return "Gas of two-atom molecules" end
   if x.number == 13 then return "Gas of single atoms" end
+  if x.number == 24 then return "One ring of eight atoms" end
+  if x.number == 25 then return "One cluster of twelve atoms" end
   if x.structure == "Not known" then return "Structure not known" end
   return x.structure
 end
