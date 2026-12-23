@@ -1,11 +1,11 @@
--- element.lua: the 118 chemical elements, one each day, with a moving picture of each and a wallpaper of it. No network.
+-- elements.lua: the 118 chemical elements, one each day, with a moving picture of each and a wallpaper of it. No network.
 -- @command
 -- @desc All 118 chemical elements, one each day: its electron shells and its crystal lattice as moving pictures, its facts, and a wallpaper of it. A widget and a page
 -- @usage [<element>] [shells|lattice] | wallpaper [<element>] | daily on|off
 -- @title Elements
 -- @icon science
 -- @author Kolahal
--- @version 2.4
+-- @version 2.5
 -- @widget stat 2x2
 -- @page
 -- @shaders shells, lattice
@@ -14,14 +14,14 @@
 -- @requires 1.15.0
 --
 -- Usage:
---   element                     today's element in the log
---   element iron                one element, by its name, its symbol (fe) or its number (26)
---   element iron lattice        the same, and its picture shows the lattice from now on
---   element wallpaper           today's element as the wallpaper
---   element wallpaper iron      one element as the wallpaper
---   element daily on            each day's element as the wallpaper, until element daily off
---   gui element                 today's element on its page
---   gui element iron            one element on its page
+--   elements                    today's element in the log
+--   elements iron               one element, by its name, its symbol (fe) or its number (26)
+--   elements iron lattice       the same, and its picture shows the lattice from now on
+--   elements wallpaper          today's element as the wallpaper
+--   elements wallpaper iron     one element as the wallpaper
+--   elements daily on           each day's element as the wallpaper, until elements daily off
+--   gui elements                today's element on its page
+--   gui elements iron           one element on its page
 --
 -- Its widget, once you placed it on the widgets page, shows today's element: its symbol large,
 -- its name and a short fact under it, and its atomic number. A tap on it opens its page. Each day
@@ -719,7 +719,7 @@ for w in table.concat(args or {}, " "):lower():gmatch("%S+") do words[#words + 1
 local act = (words[1] == "wallpaper" or words[1] == "daily") and table.remove(words, 1) or nil
 local switch = act == "daily" and table.remove(words, 1) or nil
 if act == "daily" and switch ~= "on" and switch ~= "off" then
-  return log(fmt.color("muted", "Usage: element daily on|off"), "The daily wallpaper is " .. (daily and "on" or "off"))
+  return log(fmt.color("muted", "Usage: elements daily on|off"), "The daily wallpaper is " .. (daily and "on" or "off"))
 end
 local last = words[#words]
 local chosen = last == "shells" or last == "lattice"
