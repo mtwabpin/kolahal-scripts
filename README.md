@@ -36,7 +36,7 @@ off, then or later.
   `notifiers`, `unread-feeds`, `books`, `coin-dice`, `subscriptions`, `habits`, `mood`
   and `weight` (Kolahal 0.5.32). They are kept here only, so they change without an update of the
   app.
-- `element` shows the 118 chemical elements, one each day: the electron shells and the crystal lattice as moving
+- `elements` shows the 118 chemical elements, one each day: the electron shells and the crystal lattice as moving
   pictures, the facts, and a still picture as the wallpaper, each day if you like (Kolahal 1.15.0; the pictures need
   Android 13). It is kept here only, like the widgets above.
 - `urban` looks up slang on Urban Dictionary: `urban no cap`. Its definitions are written by anyone,
