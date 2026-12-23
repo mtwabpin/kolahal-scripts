@@ -1,0 +1,590 @@
+// @name Lattice
+// @description How the atoms of an element sit in its solid: one repeating block in color, turning slowly among its gray neighbors
+// @tags element, crystal, lattice, chemistry
+// @suits dark good, light good, wallpaper poor
+// @data axes 6
+// @param structure 0..22 = 1 Structure
+// @param hue 0..360 = 75 Color of the element's category
+// @param vivid 0.0..1.0 = 1.0 How strong the color is
+// @animated
+// @fps 15
+// @still 12
+//
+// structure says which one, with the elements it is the right one for:
+//    0  not known: one soft atom, and nothing that looks like a crystal
+//    1  body-centered cubic: Fe, W, Na          2  face-centered cubic: Au, Cu, Al
+//    3  hexagonal close-packed: Mg, Ti, Zn      4  double hexagonal close-packed: La, Pr, Nd
+//    5  diamond: C, Si, Ge                      6  simple cubic: Po
+//    7  rhombohedral, two atoms: As, Sb, Bi     8  body-centered tetragonal: In, Pa
+//    9  orthorhombic, pairs: I, Br, Cl         10  monoclinic, 16 atoms: Pu
+//   11  hexagonal, chains: Se, Te
+// and some whose cell has one of those shapes with the atoms in other places:
+//   12  no solid: loose molecules of two atoms, H, N, O    13  no solid: loose single atoms, He, Ne
+//   14  rhombohedral, one atom: Hg             15  tetragonal: Sn (white tin)
+//   16  orthorhombic: Ga                       17  orthorhombic: U
+//   18  orthorhombic: P (black phosphorus)     19  hexagonal: C as graphite
+//   20  orthorhombic: Np                     21  rhombohedral, nine layers: Sm
+//   22  the edges of the cell alone, for one with too many atoms to draw: Mn (cubic, 58), S, B
+//
+// axes gives an element its own shape: a, b and c, as many times a (so the first is 1), then the angles alpha,
+// beta and gamma in degrees. All 0 is the shape of the first element named above, and any one left at 0 is
+// that shape's too. In 9, 16, 17 and 18 the atoms sit on the faces at a = 0 and a = 1/2, which sets the order
+// of a, b and c: I is 1, 0.657, 1.371. In 3, 4, 19 and 21 the block is a six-sided prism, three cells together.
+// In 7, 9 and 11 the shape also picks the element's own atom places: As or Sb and Bi, I or Br or Cl, Se or Te.
+//
+// The atoms in color belong to the block, with every one on its corners, edges and faces. Sticks are the bonds
+// inside the block, for the elements that have them. Atoms are drawn smaller than they are, to see between them.
+//
+// hue is an angle in the OKLCH color wheel, one for each category: 10 is a rose, 75 gold,
+// 215 a pale blue, 305 violet. The words go in the lower part, where this leaves the page nearly bare: under
+// 0.64 of the height on a tall surface or as the wallpaper, and under 0.68 of a card on a page.
+//
+// What it costs: whole columns of atoms are ruled out with one product each, and of what is left only the ball or
+// stick in front is painted. Outside a circle round the block nothing is tested.
+
+uniform shader content;
+uniform float2 resolution;
+uniform float time;
+uniform float dark;
+uniform float wallpaper;
+uniform float structure;
+uniform float hue;
+uniform float vivid;
+uniform float axes[6];
+layout(color) uniform half4 bg;
+layout(color) uniform half4 fg;
+layout(color) uniform half4 dim;
+
+const float TAU = 6.2831853;
+// How far the eye is from the block, in units of the picture.
+const float EYE = 2.05;
+const float3 LAMP = float3(-0.462, 0.692, 0.554);
+
+// A number from 0 to 1 that looks random for each p (Dave Hoskins' hash without sine).
+float hash2(float2 p) {
+    float3 q = fract(float3(p.xyx) * 0.1031);
+    q += dot(q, q.yzx + 33.33);
+    return fract((q.x + q.y) * q.z);
+}
+
+// The category's color, from an angle in the OKLCH color wheel. It is lighter on a dark theme. Blues and greens are
+// softer, a rose is a little deeper, and gold on a light theme is lighter, or it would be brown.
+float3 category() {
+    float h = hue * TAU / 360.0;
+    float c = (0.098 + 0.038 * cos(h - 0.55)) * clamp(vivid, 0.0, 1.0);
+    float a = c * cos(h);
+    float b = c * sin(h);
+    float rose = max(cos(h - 0.15), 0.0);
+    float gold = max(cos(h - 1.35), 0.0);
+    float light = mix(0.620 + 0.130 * gold * gold, 0.800 - 0.075 * rose * rose, dark);
+    float3 k = float3(light + 0.3963 * a + 0.2158 * b, light - 0.1056 * a - 0.0639 * b, light - 0.0895 * a - 1.2915 * b);
+    k = k * k * k;
+    float3 rgb = float3(4.0767 * k.x - 3.3077 * k.y + 0.2310 * k.z, -1.2685 * k.x + 2.6098 * k.y - 0.3413 * k.z,
+                        -0.0042 * k.x - 0.7034 * k.y + 1.7076 * k.z);
+    return pow(clamp(rgb, 0.0001, 1.0), float3(0.4545));
+}
+
+// The shape of the cell that structure k has when axes doesn't say: b and c, for an a of 1.
+float2 ratios(int k) {
+    if (k == 3) return float2(1.0, 1.624);
+    if (k == 4) return float2(1.0, 3.226);
+    if (k == 8) return float2(1.0, 1.521);
+    if (k == 9) return float2(0.657, 1.371);
+    if (k == 10) return float2(0.780, 1.773);
+    if (k == 11) return float2(1.0, 1.135);
+    if (k == 15) return float2(1.0, 0.546);
+    if (k == 16) return float2(1.695, 1.001);
+    if (k == 17) return float2(2.057, 1.736);
+    if (k == 18) return float2(3.162, 1.321);
+    if (k == 19) return float2(1.0, 2.726);
+    if (k == 21) return float2(1.0, 7.24);
+    if (k == 20) return float2(0.709, 0.733);
+    return float2(1.0);
+}
+
+// Its angles alpha, beta and gamma, in degrees.
+float3 angles(int k) {
+    if (k == 3 || k == 4 || k == 11 || k == 19 || k == 21) return float3(90.0, 90.0, 120.0);
+    if (k == 7) return float3(54.1);
+    if (k == 14) return float3(70.5);
+    if (k == 10) return float3(90.0, 101.8, 90.0);
+    return float3(90.0);
+}
+
+// How many atoms one cell of structure k has, and the radius to draw them with, for an a of 1.
+float2 atoms(int k) {
+    if (k == 1) return float2(2.0, 0.165);
+    if (k == 2) return float2(4.0, 0.150);
+    if (k == 3) return float2(2.0, 0.225);
+    if (k == 4) return float2(4.0, 0.235);
+    if (k == 5) return float2(8.0, 0.090);
+    if (k == 6) return float2(1.0, 0.200);
+    if (k == 7) return float2(2.0, 0.140);
+    if (k == 8) return float2(2.0, 0.185);
+    if (k == 9) return float2(8.0, 0.110);
+    if (k == 10) return float2(16.0, 0.090);
+    if (k == 11) return float2(3.0, 0.125);
+    if (k == 14) return float2(1.0, 0.210);
+    if (k == 15) return float2(4.0, 0.115);
+    if (k == 16) return float2(8.0, 0.125);
+    if (k == 17) return float2(4.0, 0.220);
+    if (k == 18) return float2(8.0, 0.140);
+    if (k == 19) return float2(4.0, 0.125);
+    if (k == 21) return float2(9.0, 0.240);
+    if (k == 22) return float2(0.0, 0.100);
+    return float2(8.0, 0.085);
+}
+
+// The places inside a cell that its symmetry leaves free. Elements that share a structure differ here, and the
+// shape in axes tells which one it is: I, Br or Cl in 9 (b and c), Se or Te in 11, As or else Sb and Bi in 7.
+float2 inner(int k) {
+    float b = axes[1] / max(axes[0], 0.001);
+    float c = axes[2] / max(axes[0], 0.001);
+    if (k == 9) return b > 0.703 ? float2(0.1165, 0.1023) : (b > 0.670 ? float2(0.1349, 0.1099) : float2(0.1543, 0.1174));
+    if (k == 16) return float2(0.1539, 0.0810);
+    if (k == 18) return float2(0.1017, 0.0806);
+    if (k == 11) return float2(c > 1.23 ? 0.2636 : 0.2254, 0.0);
+    return float2(axes[3] > 55.6 ? 0.4675 : 0.4540, 0.0);
+}
+
+// Atoms at a = 0 with b = y and c = z, and the seven that the mirrors of the cell make of it. The cell starts a
+// quarter further on in b and c, so that pairs and layers lie whole inside it.
+float3 mirrored(int i, float y, float z) {
+    float shifted = i > 3 ? 0.5 : 0.0;
+    int m = i > 3 ? i - 4 : i;
+    float2 p = float2(y, z);
+    if (m == 1) p = float2(-y, -z);
+    if (m == 2) p = float2(0.5 - y, 0.5 + z);
+    if (m == 3) p = float2(0.5 + y, 0.5 - z);
+    return float3(shifted, p.x + shifted + 0.25, p.y + 0.25);
+}
+
+// Where atom i of a cell of structure k sits, in shares of a, b and c.
+float3 place(int k, int i) {
+    float n = float(i);
+    if (k == 1 || k == 8) return float3(0.5 * n);
+    if (k == 2 || k == 5) {
+        int m = i > 3 ? i - 4 : i;
+        float3 f = m == 0 ? float3(0.0) : (m == 1 ? float3(0.0, 0.5, 0.5) : (m == 2 ? float3(0.5, 0.0, 0.5) : float3(0.5, 0.5, 0.0)));
+        return i > 3 ? f + 0.25 : f;
+    }
+    // Close-packed layers: A B, A B A C, A B A B C B C A C, and graphite's A B with twice the atoms.
+    if (k == 3) return i == 0 ? float3(0.0) : float3(-0.33333, 0.33333, 0.5);
+    if (k == 4) {
+        if (i == 1) return float3(-0.33333, 0.33333, 0.25);
+        if (i == 3) return float3(0.33333, -0.33333, 0.75);
+        return float3(0.0, 0.0, 0.25 * n);
+    }
+    if (k == 21) {
+        float s = (i == 1 || i == 3 || i == 5) ? -0.33333 : ((i == 4 || i == 6 || i == 8) ? 0.33333 : 0.0);
+        return float3(s, -s, n / 9.0);
+    }
+    if (k == 19) {
+        if (i == 1) return float3(-0.33333, 0.33333, 0.0);
+        if (i == 3) return float3(0.33333, -0.33333, 0.5);
+        return float3(0.0, 0.0, 0.25 * n);
+    }
+    if (k == 7) return float3(inner(k).x * n);
+    if (k == 9 || k == 16 || k == 18) {
+        float2 p = inner(k);
+        return mirrored(i, p.x, p.y);
+    }
+    if (k == 11) {
+        // One chain, winding round the middle of the cell.
+        float u = inner(k).x;
+        if (i == 0) return float3(0.5 - u, 0.5 - u, 0.0);
+        return i == 1 ? float3(0.5 + u, 0.5, 0.33333) : float3(0.5, 0.5 + u, 0.66667);
+    }
+    if (k == 15) return float3(i > 1 ? 0.5 : 0.0, (i == 1 || i == 2) ? 0.5 : 0.0, 0.25 * n);
+    if (k == 17) {
+        float side = (i == 1 || i == 3) ? -0.1025 : 0.1025;
+        return float3(i > 1 ? 0.5 : 0.0, side + (i > 1 ? 0.5 : 0.0), side > 0.0 ? 0.25 : 0.75);
+    }
+    if (k == 20) {
+        int m = i > 3 ? i - 4 : i;
+        float2 p = i > 3 ? float2(0.319, 0.842) : float2(0.036, 0.208);
+        if (m == 0) return float3(p.x, 0.25, p.y);
+        if (m == 1) return float3(-p.x, 0.75, -p.y);
+        if (m == 2) return float3(0.5 - p.x, 0.75, 0.5 + p.y);
+        return float3(0.5 + p.x, 0.25, 0.5 - p.y);
+    }
+    if (k == 10) {
+        // Plutonium: eight places, and the same eight turned round the middle.
+        int m = i > 7 ? i - 8 : i;
+        float2 p = float2(0.345, 0.162);
+        if (m == 1) p = float2(0.767, 0.168);
+        if (m == 2) p = float2(0.128, 0.340);
+        if (m == 3) p = float2(0.657, 0.457);
+        if (m == 4) p = float2(0.025, 0.618);
+        if (m == 5) p = float2(0.473, 0.653);
+        if (m == 6) p = float2(0.328, 0.926);
+        if (m == 7) p = float2(0.869, 0.894);
+        return i > 7 ? float3(-p.x, 0.75, -p.y) : float3(p.x, 0.25, p.y);
+    }
+    return float3(0.0);
+}
+
+// How many bonds an atom starts, for the structures that have them, and the atoms that do: the n-th of at most four.
+int bonds(int k) {
+    if (k == 5 || k == 15) return 4;
+    if (k == 7 || k == 18 || k == 19) return 3;
+    if (k == 9 || k == 11 || k == 16) return 1;
+    return 0;
+}
+int starter(int k, int n) {
+    if (k == 5 || k == 11) return n;
+    return (k == 7 || k == 19) ? 2 * n + 1 : 2 * n;
+}
+
+// Where bond j of atom i goes, in shares of a, b and c.
+float3 bond(int k, int i, int j) {
+    if (k == 5) return 0.25 * (j == 0 ? float3(1.0) : (j == 1 ? float3(1.0, -1.0, -1.0) : (j == 2 ? float3(-1.0, 1.0, -1.0) : float3(-1.0, -1.0, 1.0))));
+    if (k == 7) return float3(j == 0 ? 1.0 : 0.0, j == 1 ? 1.0 : 0.0, j == 2 ? 1.0 : 0.0) - inner(k).x;
+    if (k == 11) return inner(k).x * (i == 0 ? float3(2.0, 1.0, 0.0) : (i == 1 ? float3(-1.0, 1.0, 0.0) : float3(-1.0, -2.0, 0.0))) + float3(0.0, 0.0, 0.33333);
+    if (k == 15) return j < 2 ? float3(0.0, j == 0 ? 0.5 : -0.5, 0.25) : float3(j == 2 ? 0.5 : -0.5, 0.0, -0.25);
+    if (k == 19) {
+        float s = i == 1 ? 1.0 : -1.0;
+        return s * (j == 0 ? float3(0.33333, -0.33333, 0.0) : (j == 1 ? float3(0.33333, 0.66667, 0.0) : float3(-0.66667, -0.33333, 0.0)));
+    }
+    float2 p = inner(k);
+    if (j == 0) return float3(0.0, (i == 0 || i == 4) ? -2.0 * p.x : 2.0 * p.x, -2.0 * p.y);
+    return float3(j == 1 ? 0.5 : -0.5, 0.0, 0.5 - 2.0 * p.y);
+}
+
+// The light on a ball or a stick: n is where its surface faces, ray where the eye looks.
+float3 lit(float3 n, float3 ray, float3 ink) {
+    float side = clamp(dot(n, LAMP) * 0.6 + 0.4, 0.0, 1.0);
+    float shine = pow(clamp(dot(reflect(ray, n), LAMP), 0.0, 1.0), 24.0);
+    float edge = 1.0 - clamp(-dot(n, ray), 0.0, 1.0);
+    float3 deep = ink * (0.10 + 0.95 * side * side) + float3(1.0, 0.96, 0.92) * shine * 0.52 + ink * edge * edge * edge * 0.30;
+    float3 pale = mix(ink * 0.82, mix(ink, float3(1.0), 0.62), side) + shine * 0.25;
+    return min(mix(pale, deep, dark), 1.0);
+}
+
+// A thing in front of the pixel: how much of the pixel it covers, how far it is, where its surface faces and
+// what it is (1 in color, 0 gray, and how clear it is). The nearest one that covers the pixel goes in solid, and
+// the nearest that covers a part of it in rim, for smooth edges.
+void put(float cover, float t, float3 n, float2 kind, inout float4 solid, inout float2 solidKind,
+         inout float4 rim, inout float3 rimKind) {
+    if (cover >= 1.0) {
+        if (t < solid.w) {
+            solid = float4(n, t);
+            solidKind = kind;
+        }
+    } else if (cover > 0.0 && t < rim.w) {
+        rim = float4(n, t);
+        rimKind = float3(kind, cover);
+    }
+}
+
+// Loose molecules of two atoms, or single atoms, from far to near.
+float3 gas(float2 p, float3 color, float3 page, float3 tone, float3 gray, bool pairs, float px) {
+    float3 down = float3(0.0, 0.0, -1.0);
+    for (int i = 0; i < 15; i++) {
+        float f = float(i);
+        float z = f / 14.0;
+        float size = mix(0.022, pairs ? 0.074 : 0.080, z * z);
+        // The golden angle spreads them, the far ones closer together.
+        float a = f * 2.39996 + 0.9;
+        float spread = sqrt((mod(f * 4.0, 15.0) + 0.7) / 15.0);
+        float2 at = float2(0.41 * cos(a), 0.37 * sin(a)) * spread;
+        at += 0.035 * float2(sin(time * 0.05 * (0.6 + hash2(float2(f, 1.0))) + f * 2.4), cos(time * 0.043 * (0.6 + hash2(float2(f, 2.0))) + f * 1.7));
+        float2 e = (p - at) / size;
+        if (dot(e, e) > 5.0) continue;
+        float3 axis = float3(0.0);
+        if (pairs) {
+            float turn = time * 0.24 * (hash2(float2(f, 3.0)) - 0.5) + f * 2.1;
+            float lean = 0.75 * sin(time * 0.09 + f * 1.9);
+            axis = 0.48 * float3(cos(turn) * cos(lean), sin(turn) * cos(lean), sin(lean));
+        }
+        float2 e1 = e - axis.xy;
+        float2 e2 = e + axis.xy;
+        float h1 = sqrt(max(1.0 - dot(e1, e1), 0.0)) + (dot(e1, e1) < 1.0 ? axis.z : -9.0);
+        float h2 = sqrt(max(1.0 - dot(e2, e2), 0.0)) + (dot(e2, e2) < 1.0 ? -axis.z : -9.0);
+        if (max(h1, h2) < -5.0) {
+            h1 = -length(e1);
+            h2 = -length(e2);
+        }
+        float2 m = h1 > h2 ? e1 : e2;
+        float off = min(length(e1), length(e2)) - 1.0;
+        // The near ones are sharp, the far ones a little soft.
+        float blur = px / size + (1.0 - z) * (1.0 - z) * 0.40;
+        float cover = smoothstep(blur, -blur, off);
+        if (cover <= 0.0) continue;
+        float3 n = normalize(float3(m, sqrt(max(1.0 - dot(m, m), 0.0))));
+        float3 ball = lit(n, down, mix(gray, tone, smoothstep(0.15, 0.75, z)));
+        // Where the two atoms meet, a little shade.
+        if (pairs) ball *= 1.0 - mix(0.10, 0.28, dark) * smoothstep(0.16, 0.0, abs(length(e1) - length(e2)));
+        color = mix(color, mix(page, ball, mix(0.28, 1.0, z)), cover * mix(0.6, 1.0, z));
+    }
+    return color;
+}
+
+half4 scene(float2 xy) {
+    float3 page = float3(bg.rgb);
+    float3 tone = category();
+    float3 gray = mix(float3(dim.rgb), page, mix(0.10, 0.18, dark));
+    int kind = int(clamp(floor(structure + 0.5), 0.0, 22.0));
+
+    // The picture stands in the part over the words. One unit is about the width of a phone.
+    bool tall = wallpaper > 0.5 || resolution.y > 1.6 * resolution.x;
+    float2 box = tall ? float2(0.200, 0.600) : float2(0.030, 0.660);
+    float unit = min(resolution.x, (box.y - box.x) * resolution.y / 0.90);
+    float2 q = float2(xy.x - 0.5 * resolution.x, 0.5 * (box.x + box.y) * resolution.y - xy.y) / unit;
+    float px = 1.0 / unit;
+    float away = dot(q, q);
+    float3 color = mix(page, tone, exp(-away * 7.0) * mix(0.15, 0.11, dark));
+
+    if (kind == 0) {
+        // One atom with no sharp edge, in a cloud: nothing more is known.
+        float r = sqrt(away) / 0.165;
+        color = mix(color, tone, exp(-max(r - 1.0, 0.0) * 2.4) * mix(0.26, 0.24, dark));
+        if (r < 1.12) {
+            float3 n = normalize(float3(q / 0.165, sqrt(max(1.0 - r * r, 0.0))));
+            float3 ball = lit(n, float3(0.12 * sin(time * 0.2), 0.05 * cos(time * 0.17), -1.0), tone);
+            color = mix(color, ball, smoothstep(1.10, 0.80, r) * 0.90);
+        }
+    } else if (kind == 12 || kind == 13) {
+        color = gas(q, color, page, tone, gray, kind == 12, px);
+    } else if (away < 0.30) {
+        // The cell: a to the right, b out of the picture, c up. That mirrors the published places, which shows in
+        // 11 alone: its chains wind the other way. Crystals of both kinds exist.
+        float2 ratio = ratios(kind);
+        float3 corner = angles(kind);
+        if (axes[1] > 0.0) ratio.x = axes[1] / max(axes[0], 0.001);
+        if (axes[2] > 0.0) ratio.y = axes[2] / max(axes[0], 0.001);
+        if (axes[3] > 0.0) corner.x = axes[3];
+        if (axes[4] > 0.0) corner.y = axes[4];
+        if (axes[5] > 0.0) corner.z = axes[5];
+        float3 cosine = cos(corner * TAU / 360.0);
+        float across = sin(corner.z * TAU / 360.0);
+        float3 a = float3(1.0, 0.0, 0.0);
+        float3 b = float3(cosine.z, 0.0, across) * ratio.x;
+        float3 c = float3(cosine.y, 0.0, (cosine.x - cosine.y * cosine.z) / across);
+        c.y = sqrt(max(1.0 - c.x * c.x - c.z * c.z, 0.01));
+        c *= ratio.y;
+        if (kind == 7 || kind == 14) {
+            // A rhombohedron stands on its point, so its three-fold axis is upright.
+            float rise = sqrt((1.0 + 2.0 * cosine.x) / 3.0);
+            float run = sqrt(1.0 - rise * rise);
+            a = float3(run, rise, 0.0);
+            b = float3(-0.5 * run, rise, 0.86603 * run);
+            c = float3(-0.5 * run, rise, -0.86603 * run);
+        }
+        bool prism = kind == 3 || kind == 4 || kind == 19 || kind == 21;
+
+        // As large as fits, however it is turned.
+        float height = a.y + b.y + c.y;
+        float width = 2.0;
+        if (!prism) {
+            float3 d1 = a + b + c;
+            float3 d2 = a + b - c;
+            float3 d3 = a - b + c;
+            float3 d4 = b + c - a;
+            width = sqrt(max(max(dot(d1.xz, d1.xz), dot(d2.xz, d2.xz)), max(dot(d3.xz, d3.xz), dot(d4.xz, d4.xz))));
+        }
+        float2 many = atoms(kind);
+        float size = min(0.86 / (0.94 * height + 0.35 * width + 1.9 * many.y), 0.80 / (width + 1.2 * many.y));
+        float ball = many.y * size;
+
+        // It turns slowly round the upright axis, and is seen a little from above.
+        float turn = time * 0.10 + 0.45;
+        float tip = 0.36 + 0.06 * sin(time * 0.07);
+        float2 t1 = float2(sin(turn), cos(turn));
+        float2 t2 = float2(sin(tip), cos(tip)) * size;
+        a = float3((a.x * t1.y - a.z * t1.x) * size, a.y * t2.y - (a.x * t1.x + a.z * t1.y) * t2.x, a.y * t2.x + (a.x * t1.x + a.z * t1.y) * t2.y);
+        b = float3((b.x * t1.y - b.z * t1.x) * size, b.y * t2.y - (b.x * t1.x + b.z * t1.y) * t2.x, b.y * t2.x + (b.x * t1.x + b.z * t1.y) * t2.y);
+        c = float3((c.x * t1.y - c.z * t1.x) * size, c.y * t2.y - (c.x * t1.x + c.z * t1.y) * t2.x, c.y * t2.x + (c.x * t1.x + c.z * t1.y) * t2.y);
+        // From the eye to where a, b and c start.
+        float3 start = -0.5 * (prism ? c : a + b + c) - float3(0.0, 0.0, EYE);
+        float3 ray = normalize(float3(q, -EYE));
+        float deep = 0.5 * size * max(width, height);
+
+        float4 solid = float4(0.0, 0.0, 1.0, 99.0);
+        float2 solidKind = float2(0.0);
+        float4 rim = float4(0.0, 0.0, 1.0, 99.0);
+        float3 rimKind = float3(0.0);
+        int links = bonds(kind);
+        float stick = 0.26 * ball;
+
+        // Atoms above each other stand in a column along c. One product tells how far a column passes from the
+        // line of sight, so most atoms are never looked at.
+        float3 aim = normalize(cross(ray, c));
+        float aimA = dot(a, aim);
+        float aimB = dot(b, aim);
+        float aimed = dot(start, aim);
+        float wide = ball + 1.3 * px;
+        float rayC = dot(c, ray);
+        float flatC = 1.0 / max(dot(c, c) - rayC * rayC, 0.000001);
+        bool rowB = abs(aimB) > abs(aimA);
+        float perRow = 1.0 / (rowB ? aimB : aimA);
+        // The block's atoms alone, where there are many.
+        bool lone = many.x > 8.5;
+
+        for (int i = 0; i < 16; i++) {
+            if (float(i) >= many.x) break;
+            float3 f = place(kind, i);
+            if (!prism) f -= floor(f + 0.0001);
+            float first = aimed + f.x * aimA + f.y * aimB;
+            for (int x = -1; x < 2; x++) {
+                // Of three columns in a row at most one is near enough: the row runs across the line of sight.
+                float n = float(x);
+                float m = floor(0.5 - (first + n * (rowB ? aimA : aimB)) * perRow);
+                if (abs(m) > 1.5) continue;
+                float2 g = f.xy + (rowB ? float2(n, m) : float2(m, n));
+                if (abs(aimed + g.x * aimA + g.y * aimB) > wide) continue;
+                // How far outside the block it is, for an a of 1.
+                float2 over = max(abs(g - 0.5) - 0.5, 0.0) * float2(1.0, ratio.x);
+                if (prism) over = float2(max(sqrt(g.x * g.x + g.y * g.y - g.x * g.y) - 1.0, 0.0), 0.0);
+                float beside = dot(over, over);
+                if (beside > (lone ? 0.0001 : 0.60)) continue;
+                float3 foot = start + g.x * a + g.y * b;
+                // The one atom of the column nearest to where the line of sight passes it.
+                float z = floor((rayC * dot(foot, ray) - dot(c, foot)) * flatC - f.z + 0.5);
+                if (abs(z) > 1.5) continue;
+                float up = f.z + z;
+                float3 o = foot + up * c;
+                float t = dot(o, ray);
+                float3 aside = ray * t - o;
+                float near2 = dot(aside, aside);
+                if (near2 > wide * wide) continue;
+                float above = max(abs(up - 0.5) - 0.5, 0.0) * ratio.y;
+                float gone = beside + above * above;
+                float r = ball;
+                float2 what = float2(1.0);
+                if (gone > 0.0001) {
+                    if (lone || gone > 0.60) continue;
+                    // Neighbors fade with distance, and give way when they come round to the front.
+                    float clear = 0.62 * smoothstep(0.80, 0.42, sqrt(gone)) * smoothstep(0.55, -0.05, (o.z + EYE) / deep)
+                        * smoothstep(0.50, 0.36, length(o.xy) * EYE / -o.z);
+                    if (clear < 0.02) continue;
+                    r *= mix(0.45, 1.0, smoothstep(0.0, 0.40, clear));
+                    what = float2(0.0, clear);
+                }
+                float w = px * t / EYE;
+                float d = sqrt(near2);
+                float h = sqrt(max(r * r - near2, 0.0));
+                put(clamp((r - d) / w + 0.5, 0.0, 1.0), t - h, (aside - ray * h) / max(r, d), what, solid, solidKind, rim, rimKind);
+            }
+        }
+
+        // The bonds, sorted out the same way: a stick is out of sight if both its ends pass on one side.
+        if (links > 0) {
+            for (int p = 0; p < 4; p++) {
+                int i = starter(kind, p);
+                if (float(i) >= many.x) break;
+                float3 f = place(kind, i);
+                if (!prism) f -= floor(f + 0.0001);
+                for (int j = 0; j < 4; j++) {
+                    if (j >= links) break;
+                    float3 go = bond(kind, i, j);
+                    float lead = go.x * aimA + go.y * aimB;
+                    float first = aimed + f.x * aimA + f.y * aimB + 0.5 * lead;
+                    float slack = stick + 1.3 * px + 0.5 * abs(lead);
+                    float4 four = abs(first + float4(0.0, aimA, aimB, aimA + aimB));
+                    if (!prism && min(min(four.x, four.y), min(four.z, four.w)) > slack) continue;
+                    for (int n = 0; n < 9; n++) {
+                        // The four columns at a block's corners, or the nine in and round a prism.
+                        if (n > 3 && !prism) break;
+                        float row = floor(float(n) / (prism ? 3.0 : 2.0));
+                        float2 at = prism ? float2(row - 1.0, float(n) - 3.0 * row - 1.0) : float2(row, float(n) - 2.0 * row);
+                        if (abs(first + at.x * aimA + at.y * aimB) > slack) continue;
+                        float2 g = f.xy + at;
+                        // Only bonds with both atoms in the block.
+                        float2 e = g + go.xy;
+                        if (prism) {
+                            if (max(g.x * g.x + g.y * g.y - g.x * g.y, e.x * e.x + e.y * e.y - e.x * e.y) > 1.001) continue;
+                        } else {
+                            float2 past = max(abs(g - 0.5), abs(e - 0.5));
+                            if (max(past.x, past.y) > 0.501) continue;
+                        }
+                        float3 l = go.x * a + go.y * b + go.z * c;
+                        float along = dot(l, ray);
+                        float3 foot = start + g.x * a + g.y * b;
+                        for (int z = 0; z < 2; z++) {
+                            float up = f.z + float(z);
+                            if (max(abs(up - 0.5), abs(up + go.z - 0.5)) > 0.501) continue;
+                            float3 o = foot + up * c;
+                            // The point of the stick nearest to the line of sight.
+                            float s = clamp((along * dot(o, ray) - dot(l, o)) / max(dot(l, l) - along * along, 0.000001), 0.0, 1.0);
+                            float3 v = o + l * s;
+                            float vt = dot(v, ray);
+                            float3 va = ray * vt - v;
+                            float vd = length(va);
+                            float w = px * vt / EYE;
+                            if (vd > stick + w) continue;
+                            float vh = sqrt(max(stick * stick - vd * vd, 0.0));
+                            put(clamp((stick - vd) / w + 0.5, 0.0, 1.0), vt - vh, (va - ray * vh) / max(stick, vd), float2(0.42, 1.0), solid, solidKind, rim, rimKind);
+                        }
+                    }
+                }
+            }
+        }
+
+        // Paint what is in front, paler the further back it is.
+        float3 back = color;
+        if (solid.w < 90.0) {
+            float fog = solidKind.y * mix(1.06, 0.52, smoothstep(-0.9, 1.1, (solid.w - EYE) / deep));
+            color = mix(back, lit(solid.xyz, ray, mix(gray, tone, solidKind.x)), clamp(fog, 0.0, 1.0));
+        }
+        if (rim.w < solid.w) {
+            float fog = rimKind.y * mix(1.06, 0.52, smoothstep(-0.9, 1.1, (rim.w - EYE) / deep));
+            color = mix(color, mix(back, lit(rim.xyz, ray, mix(gray, tone, rimKind.x)), clamp(fog, 0.0, 1.0)), rimKind.z);
+        }
+
+        // The edges of the block, as threads of light: those along c, a and b, and the third way round a prism.
+        float line = 0.0;
+        for (int k = 0; k < 4; k++) {
+            if (k == 3 && !prism) break;
+            float3 l = k == 0 ? c : (k == 1 ? a : (k == 2 ? b : a + b));
+            float3 off = cross(ray, l);
+            float reach = 0.05 * 0.05 * dot(off, off);
+            float along = dot(l, ray);
+            float level = 1.0 / max(dot(l, l) - along * along, 0.000001);
+            for (int i = 0; i < 6; i++) {
+                if (i > 3 && !(prism && k == 0)) break;
+                bool odd = i == 1 || i == 3 || i == 5;
+                float side = odd ? 1.0 : 0.0;
+                float top = i > 1 ? 1.0 : 0.0;
+                float3 g = k == 0 ? float3(side, top, 0.0) : (k == 1 ? float3(0.0, side, top) : float3(side, 0.0, top));
+                if (prism) {
+                    // Six corners, or the two sides that lie this way, below and on top.
+                    float way = odd ? 1.0 : -1.0;
+                    if (k == 0) g = float3(way * (i < 2 ? float2(1.0, 0.0) : (i < 4 ? float2(1.0, 1.0) : float2(0.0, 1.0))), 0.0);
+                    if (k == 1) g = float3(odd ? float2(0.0, 1.0) : float2(-1.0, -1.0), top);
+                    if (k == 2) g = float3(odd ? float2(1.0, 0.0) : float2(-1.0, -1.0), top);
+                    if (k == 3) g = float3(odd ? float2(-1.0, 0.0) : float2(0.0, -1.0), top);
+                }
+                float3 o = start + g.x * a + g.y * b + g.z * c;
+                float pass = dot(o, off);
+                if (pass * pass > reach) continue;
+                float s = clamp((along * dot(o, ray) - dot(l, o)) * level, 0.0, 1.0);
+                float3 v = o + l * s;
+                float vt = dot(v, ray);
+                float d = length(v - ray * vt);
+                if (d > 0.05) continue;
+                float faint = mix(1.0, 0.35, smoothstep(-0.9, 0.9, (vt - EYE) / deep));
+                // An atom of the block hides what is behind it, a faint neighbor only a part.
+                if (vt > solid.w) faint *= clamp(1.0 - 1.7 * solidKind.y, 0.0, 1.0);
+                line = max(line, faint * (smoothstep(0.0024 + px, 0.0024 - 0.5 * px, d) * 0.55 + exp(-d / 0.0100) * 0.20));
+            }
+        }
+        color = mix(color, mix(tone, float3(1.0), 0.25 * dark), line * mix(0.85, 0.90, dark));
+    }
+
+    // The words below stand on a quiet page.
+    color = mix(color, page, 0.90 * smoothstep(box.y - 0.01, box.y + 0.07, xy.y / resolution.y));
+    // Dither, so the long gradients have no bands.
+    color += (hash2(xy) - 0.5) / 160.0;
+    return half4(float4(clamp(color, 0.0, 1.0), 1.0));
+}
+
+half4 main(float2 xy) {
+    half4 c = content.eval(xy);
+    // 1 on the page, 0 on text and pictures.
+    float differs = length(float3(c.rgb) - float3(bg.rgb) * c.a);
+    float open = (1.0 - clamp(differs * 5.0, 0.0, 1.0)) * (1.0 - step(0.999, c.a));
+    if (wallpaper > 0.5) open = 1.0;
+    if (open <= 0.0) return c;
+    return mix(c, scene(xy), half(open));
+}

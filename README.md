@@ -33,9 +33,12 @@ off, then or later.
   **Add plugin → From the library**, and are updated here when the app's are. Those named `tty-…`,
   such as `tty-matrix`, draw a full screen as Kolahal's own screens do (Kolahal 0.5.17).
 - More widgets by Kolahal that don't come with the app: `days-since`, `app-time`, `unlock-times`,
-  `notifiers`, `unread-feeds`, `books`, `coin-dice`, `element`, `subscriptions`, `habits`, `mood`
+  `notifiers`, `unread-feeds`, `books`, `coin-dice`, `subscriptions`, `habits`, `mood`
   and `weight` (Kolahal 0.5.32). They are kept here only, so they change without an update of the
   app.
+- `element` shows the 118 chemical elements, one each day: the electron shells and the crystal lattice as moving
+  pictures, the facts, and a still picture as the wallpaper, each day if you like (Kolahal 1.15.0; the pictures need
+  Android 13). It is kept here only, like the widgets above.
 - `urban` looks up slang on Urban Dictionary: `urban no cap`. Its definitions are written by anyone,
   and some are crude. It is kept here only, like the widgets above.
 - `lend` notes the money you lend to people and what they pay back, each with its day and a remark,
@@ -65,6 +68,8 @@ off, then or later.
 - `scripts/<name>/shaders/<shader>.agsl`: the shaders a plugin brings for its own page and pictures (Kolahal
   1.15.0). They are installed with it, and the Shaders tab doesn't list them.
   [How to make one](CONTRIBUTING.md#a-plugin-that-brings-shaders).
+- `scripts/<name>/web/<file>`: the HTML, CSS, JavaScript and SVG a plugin brings for the web cards of its page (Kolahal
+  1.15.0). [How to add them](CONTRIBUTING.md#a-plugin-that-brings-web-files).
 - `index.json`, published at https://mtwabpin.github.io/kolahal-scripts/index.json, lists every
   plugin and shader with its checksum. Kolahal reads it, and checks each file against it before
   installing.

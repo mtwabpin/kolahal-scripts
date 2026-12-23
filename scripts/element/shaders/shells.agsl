@@ -1,0 +1,196 @@
+// @name Shells
+// @description One atom of an element: every electron on its shell, circling a glowing nucleus
+// @tags element, atom, chemistry, electrons
+// @suits dark good, light good, wallpaper poor
+// @data electrons 8
+// @param hue 0..360 = 75 Color of the element's category
+// @param vivid 0.0..1.0 = 1.0 How strong the color is
+// @animated
+// @fps 20
+// @still 12
+//
+// electrons holds how many electrons each shell has, from the inside out: iron is 2, 8, 14, 2. At most 32 in
+// a shell are drawn. A 0 is an empty shell, and the shells after the last one that isn't 0 are left out.
+//
+// All shells lie in one tilted disc, seen in perspective. The outermost shell has the color of the category,
+// the others are gray. The inner shells turn faster. The nucleus grows a little with the number of
+// electrons. It is a simplified picture: sizes and distances are not to scale.
+//
+// hue is an angle in the OKLCH color wheel, one for each category: 10 is a rose, 75 gold,
+// 215 a pale blue, 305 violet.
+//
+// The words go in the lower part, where this leaves the page nearly bare: under 0.64 of the height on a tall
+// surface or as the wallpaper, and under 0.68 of a card on a page.
+//
+// What it costs: one round of the loop for each shell that has electrons. Each round works out only the
+// electron nearest to the pixel, so 32 cost the same as one.
+
+uniform shader content;
+uniform float2 resolution;
+uniform float time;
+uniform float dark;
+uniform float wallpaper;
+uniform float hue;
+uniform float vivid;
+uniform float electrons[8];
+layout(color) uniform half4 bg;
+layout(color) uniform half4 fg;
+layout(color) uniform half4 dim;
+
+const float TAU = 6.2831853;
+// How far the eye is from the nucleus.
+const float EYE = 1.7;
+
+// A number from 0 to 1 that looks random for each p (Dave Hoskins' hash without sine).
+float hash2(float2 p) {
+    float3 q = fract(float3(p.xyx) * 0.1031);
+    q += dot(q, q.yzx + 33.33);
+    return fract((q.x + q.y) * q.z);
+}
+
+// The category's color, from an angle in the OKLCH color wheel. It is lighter on a dark theme. Blues and greens are
+// softer, a rose is a little deeper, and gold on a light theme is lighter, or it would be brown.
+float3 category() {
+    float h = hue * TAU / 360.0;
+    float c = (0.098 + 0.038 * cos(h - 0.55)) * clamp(vivid, 0.0, 1.0);
+    float a = c * cos(h);
+    float b = c * sin(h);
+    float rose = max(cos(h - 0.15), 0.0);
+    float gold = max(cos(h - 1.35), 0.0);
+    float light = mix(0.620 + 0.130 * gold * gold, 0.800 - 0.075 * rose * rose, dark);
+    float3 k = float3(light + 0.3963 * a + 0.2158 * b, light - 0.1056 * a - 0.0639 * b, light - 0.0895 * a - 1.2915 * b);
+    k = k * k * k;
+    float3 rgb = float3(4.0767 * k.x - 3.3077 * k.y + 0.2310 * k.z, -1.2685 * k.x + 2.6098 * k.y - 0.3413 * k.z,
+                        -0.0042 * k.x - 0.7034 * k.y + 1.7076 * k.z);
+    return pow(clamp(rgb, 0.0001, 1.0), float3(0.4545));
+}
+
+half4 scene(float2 xy) {
+    float3 page = float3(bg.rgb);
+    float3 tone = category();
+    float3 gray = mix(float3(dim.rgb), float3(fg.rgb), mix(0.0, 0.40, dark));
+
+    // The picture stands in the part over the words. One unit is about the width of a phone.
+    bool tall = wallpaper > 0.5 || resolution.y > 1.6 * resolution.x;
+    float2 box = tall ? float2(0.200, 0.600) : float2(0.030, 0.660);
+    float unit = min(resolution.x, (box.y - box.x) * resolution.y / 0.90);
+    float2 q = float2(xy.x - 0.5 * resolution.x, 0.5 * (box.x + box.y) * resolution.y - xy.y) / unit;
+    float px = 1.0 / unit;
+    float away = dot(q, q);
+
+    // How many shells and electrons there are.
+    float count = 0.0;
+    float all = 0.0;
+    for (int i = 0; i < 8; i++) {
+        float n = clamp(floor(electrons[i] + 0.5), 0.0, 32.0);
+        all += n;
+        if (n > 0.5) count = float(i) + 1.0;
+    }
+
+    // The disc, which sways a little. Its long axis leans up the tall screen.
+    float tip = 0.82 + 0.05 * sin(time * 0.11);
+    float lean = 1.02 + 0.04 * sin(time * 0.083);
+    float3 u = float3(cos(lean), sin(lean), 0.0);
+    float3 v = float3(-sin(lean) * cos(tip), cos(lean) * cos(tip), sin(tip));
+    float3 n = cross(u, v);
+    // Where this pixel looks at the disc.
+    float3 ray = float3(q, -EYE);
+    float3 hit = float3(0.0, 0.0, EYE) - ray * (EYE * n.z / dot(ray, n));
+    float2 at = float2(dot(hit, u), dot(hit, v));
+    float r = length(at);
+    float angle = atan(at.y, at.x);
+
+    float last = count < 1.5 ? 0.30 : (count < 2.5 ? 0.37 : 0.460);
+    float first = count < 1.5 ? 0.30 : (count < 2.5 ? 0.20 : (count < 7.5 ? 0.128 : 0.118));
+    float gap = count > 1.5 ? (last - first) / (count - 1.0) : 0.0;
+    float close = clamp(0.5 + 0.5 * hit.z / last, 0.0, 1.0);
+
+    // The air round the atom, and a faint sheet of light in the plane of the shells, brighter near the eye.
+    float3 color = mix(page, tone, exp(-away * 9.0) * mix(0.17, 0.13, dark));
+    color = mix(color, mix(tone, float3(fg.rgb), 0.3), smoothstep(last + 0.05, last * 0.3, r) * mix(0.06, 0.05, dark) * (0.4 + close));
+    // Light runs out from the nucleus.
+    float core = 0.026 + 0.0076 * pow(max(all, 1.0), 0.3333);
+    float far = sqrt(away);
+    color = mix(color, tone, exp(-max(far - core, 0.0) / (core * 0.62)) * mix(0.42, 0.58, dark));
+    color = mix(color, tone, exp(-max(far - core, 0.0) / (core * 2.4)) * 0.13);
+
+    // How a step in the disc looks from here, for rings of one width all the way round.
+    float2 turn = at / max(r, 0.0001);
+    float zoom = EYE / (EYE - hit.z);
+    float2 out1 = (turn.x * u.xy + turn.y * v.xy) * zoom;
+    float2 side = (turn.x * v.xy - turn.y * u.xy) * zoom;
+    float squeeze = abs(out1.x * side.y - out1.y * side.x) / max(length(side), 0.0001);
+
+    // Nothing of the shells is out there.
+    if (r < last + 0.09) {
+        for (int i = 0; i < 8; i++) {
+            float many = clamp(floor(electrons[i] + 0.5), 0.0, 32.0);
+            if (many < 0.5) continue;
+            float ring = first + gap * float(i);
+            float off = abs(r - ring) * squeeze;
+            if (off > 0.075) continue;
+            float outer = step(count - 1.5, float(i));
+            float3 ink = mix(gray, tone, outer);
+            float each = TAU / many;
+            float shift = time * 0.30 / (1.0 + 0.55 * float(i)) + float(i) * 1.7;
+            float x = (angle - shift) / each;
+
+            // The thread of the shell. It glows behind each electron, where it has just been.
+            float w = max(mix(0.0021, 0.0016, dark), 0.75 * px);
+            float line = exp(-off * off / (w * w)) * mix(0.34, 0.40, dark) + exp(-off / 0.009) * 0.11;
+            float trail = exp(-(1.0 - fract(x)) * each * 3.2);
+            color = mix(color, ink, clamp(line * (0.55 + 1.6 * trail) * mix(0.20, 1.0, close), 0.0, 0.92));
+
+            // The nearest electron: a small ball that the nucleus lights.
+            float spot = floor(x + 0.5) * each + shift;
+            float3 ball = ring * (cos(spot) * u + sin(spot) * v);
+            float grow = EYE / (EYE - ball.z);
+            float front = clamp(0.5 + 0.5 * ball.z / last, 0.0, 1.0);
+            float size = (count < 2.5 ? 0.0195 : mix(0.0142, 0.0118, clamp(count - 4.0, 0.0, 2.0) * 0.5));
+            size *= grow * grow * mix(0.86, 1.10, front);
+            float2 e = q - ball.xy * grow;
+            float l = length(e);
+            if (l > size * 7.0) continue;
+            color = mix(color, ink, exp(-max(l - size, 0.0) / (size * 0.95)) * mix(0.24, 0.34, dark) * (0.3 + 0.7 * front));
+            float blur = px * 0.8 + (1.0 - front) * 0.0022;
+            float cover = smoothstep(blur, -blur, l - size);
+            if (cover <= 0.0) continue;
+            float2 m = e / size;
+            float3 face = float3(m, sqrt(max(1.0 - dot(m, m), 0.0)));
+            float warm = clamp(dot(face, normalize(float3(-ball.xy, 0.5 * abs(ball.z) + 0.06))) * 0.5 + 0.5, 0.0, 1.0);
+            float key = clamp(dot(face, float3(-0.408, 0.612, 0.677)), 0.0, 1.0);
+            float shine = pow(key, 24.0);
+            float3 body = dark > 0.5
+                ? ink * (0.38 + 0.52 * warm * warm + 0.34 * key) + mix(tone, float3(1.0), 0.6) * (0.22 * warm * warm + 0.50 * shine)
+                : mix(ink * 0.86, mix(ink, float3(1.0), 0.62), 0.55 * key + 0.30 * warm) + 0.30 * shine;
+            color = mix(color, mix(page, min(body, 1.0), mix(0.45, 1.0, front)), cover);
+        }
+    }
+
+    // The nucleus, over the light it gives.
+    if (far < core + 2.0 * px) {
+        float2 m = q / core;
+        float up = sqrt(max(1.0 - dot(m, m), 0.0));
+        float lit = clamp(dot(float3(m, up), float3(-0.371, 0.557, 0.743)), 0.0, 1.0);
+        float3 pale = mix(tone, float3(1.0), mix(0.72, 0.88, dark));
+        float3 orb = mix(tone * mix(0.97, 0.80, dark), pale, smoothstep(0.0, 1.0, 0.25 * up + 0.80 * lit));
+        color = mix(color, orb, smoothstep(px, -px, far - core));
+    }
+
+    // The words below stand on a quiet page.
+    float y = xy.y / resolution.y;
+    color = mix(color, page, 0.85 * smoothstep(box.y, box.y + 0.12, y));
+    // Dither, so the long gradients have no bands.
+    color += (hash2(xy) - 0.5) / 160.0;
+    return half4(float4(clamp(color, 0.0, 1.0), 1.0));
+}
+
+half4 main(float2 xy) {
+    half4 c = content.eval(xy);
+    // 1 on the page, 0 on text and pictures.
+    float differs = length(float3(c.rgb) - float3(bg.rgb) * c.a);
+    float open = (1.0 - clamp(differs * 5.0, 0.0, 1.0)) * (1.0 - step(0.999, c.a));
+    if (wallpaper > 0.5) open = 1.0;
+    if (open <= 0.0) return c;
+    return mix(c, scene(xy), half(open));
+}
