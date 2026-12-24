@@ -8,7 +8,7 @@
 // @suits dark good, light good, wallpaper poor
 // @param fade 0.0..1.0 = 1.0 Fade toward the newest lines
 // @animated
-// @fps 15
+// @fps 30
 //
 // The lids of a chameleon have grown together over the ball and turn with it. The scales on them run in rings around
 // the hole, fine beside it and coarser toward the foot, and the streaks run out from it, so all of them go along when

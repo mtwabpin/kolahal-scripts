@@ -8,7 +8,7 @@
 // @suits dark good, light good, wallpaper poor
 // @param fade 0.0..1.0 = 1.0 Fade toward the newest lines
 // @animated
-// @fps 15
+// @fps 30
 //
 // The iris is a shallow bowl behind the clear cornea, so its light falls on the side away from the moon. The cornea
 // bulges, and shows the night in front of the owl: sky, firs along a bent horizon, the moon. An owl blinks with its

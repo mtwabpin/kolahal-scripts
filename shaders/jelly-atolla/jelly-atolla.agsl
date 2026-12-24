@@ -8,7 +8,7 @@
 // @suits dark good, light good, wallpaper poor
 // @param fade 0.0..1.0 = 1.0 Fade toward the newest lines
 // @animated
-// @fps 15
+// @fps 30
 //
 // Atolla lives where no daylight comes. When something touches it, blue light runs around and around its ring, and
 // in the dark theme that light is nearly all you see it by. A smooth dome stands in a deep groove; around it are

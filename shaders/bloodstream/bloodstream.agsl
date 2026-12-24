@@ -8,7 +8,7 @@
 // @suits dark good, light good, wallpaper poor
 // @param fade 0.0..1.0 = 1.0 Fade toward the newest lines
 // @animated
-// @fps 10
+// @fps 20
 //
 // The cells are to scale: discs 7.8 thousandths of a millimeter across, hollow on both faces, with the measured
 // profile of Evans and Fung. The vessel is some ten cells wide, and its wall is paved with long flat cells that lie
