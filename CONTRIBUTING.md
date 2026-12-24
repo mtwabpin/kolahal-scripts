@@ -202,6 +202,8 @@ whole site, a folder for each version branch, as GitHub publishes it.
 - `@requires 0.5.20` or newer for a plugin that calls `web.open()`.
 - For a setting (a city, a feed's address, how many lines): `@option name default description`,
   an `@option` line for each name the code reads as `options.name`, and `@requires 0.4.7` or newer.
+  `[number 0..20 kg]`, `[date today..]`, `[time]` or `[app]` before the description makes it a number, a day, a time or an
+  app from Kolahal 1.18.0. An older one shows the brackets in the description of a text option, so the code checks the value.
   [Options](https://mtwabpin.github.io/kolahal/scripting/overview/#options) explains them.
 - For a full screen of its own (`@uses tty`): no `@every`, `@at`, `@on` or `@widget`, as it runs
   only when you start it.

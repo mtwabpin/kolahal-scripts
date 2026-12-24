@@ -794,6 +794,29 @@ log(fmt.bold(options.city), options.units)
     ],
   },
   {
+    about: 'Options that are a number, a day, a time and an app, some with brackets Kolahal can\'t read',
+    name: 'water',
+    lang: 'lua',
+    code: `-- @title Water
+-- @desc Counts glasses
+-- @author Kolahal
+-- @version 1.0
+-- @requires 0.4.7
+-- @option goal 8 [number 0..20 glasses] What you aim for
+-- @option until "" [date today..] The day it ends
+-- @option at 07:30 [time] When it tells you
+-- @option app "" [app] The app it opens
+-- @option most 30 [number 0..20] The most a day
+-- @option least [number 0..20] The least a day
+log(options.goal, options["until"], options.at, options.app, options.most, options.least)
+`,
+    kolahal: [
+      '10: @option most: its default must be a whole number from 0 to 20, or ""',
+      '11: @option least: its default goes before [number]',
+    ],
+    library: [],
+  },
+  {
     about: 'A request that waits longer than 30 seconds, in a script for an older Kolahal: said for the phone too',
     name: 'slow-answer',
     lang: 'js',
