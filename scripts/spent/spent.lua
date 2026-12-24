@@ -5,7 +5,7 @@
 -- @title Expenses
 -- @icon receipt_long
 -- @author Kolahal
--- @version 1.0
+-- @version 1.1
 -- @widget share 4x2
 -- @page list
 -- @uses files
@@ -312,10 +312,11 @@ end
 
 local function entryRow(e, month)
   local when = fmt.day(timeOf(e.day) or os.time())
-  if e.day == today or e.day == daysAgo(1) then when = when:lower() end
+  -- "Today" is a word inside the line after the kind, and stands alone without what it was for.
+  local inside = (e.day == today or e.day == daysAgo(1)) and when:lower() or when
   return {
     title = e.what ~= "" and e.what:gsub("^%l", string.upper) or e.kind,
-    detail = e.what ~= "" and e.kind .. ", " .. when or when,
+    detail = e.what ~= "" and e.kind .. ", " .. inside or when,
     trailing = money(e.amount),
     tap = { args = "edit " .. e.id .. " " .. month, label = "Edit", form = entryForm(e) },
     menu = { { label = "Delete", args = "rm " .. e.id .. " " .. month, danger = true } },
