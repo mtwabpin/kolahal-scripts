@@ -337,7 +337,8 @@ float3 paint(float2 p, float px) {
         float3 lamp = mix(mix(float3(0.330, 0.780, 0.740), float3(1.0), smoothstep(-0.105, -0.030, -away)),
                           mix(glow, float3(1.0), sat(1.15 - away * 11.0)), dark);
         color = mix(color, lamp, bulb);
-        color += glow * (dark * (0.62 * exp(-away * 6.0) + 0.20 * exp(-away * 2.3)) * pulse * (1.0 - 0.6 * bulb));
+        color += glow * (dark * (0.62 * exp(-away * 6.0) + 0.20 * exp(-away * 2.3)) * pulse * (1.0 - 0.6 * bulb)
+            * (1.0 - smoothstep(0.75, 1.45, away)));    // gone where it is left out, or a circle shows
     }
     color = specks(color, p, px, mix(float3(0.350, 0.570, 0.590), glow, dark), 0.05 + 0.55 * exp(-0.9 * away));
     return mix(color, abyss, (1.0 - smoothstep(-0.55, 0.0, p.y)) * 0.7);
