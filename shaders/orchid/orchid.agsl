@@ -216,7 +216,11 @@ float3 paint(float2 p, float px) {
     float3 color = mix(room, warm, mix(0.95, 0.80, dark) * exp(-away * away * 4.2));
     float strength = 0.36 + 0.92 * exp(-away * away * 5.0);
     float3 beam = mix(float3(1.02, 0.995, 0.98) * (0.86 + 0.14 * strength), float3(1.12, 0.98, 0.86) * strength, dark);
-    if (p.y < -0.45 && p.x < 0.50) return mix(color, room, 0.7 * (1.0 - smoothstep(-0.70, 0.02, p.y)));
+    // The near flower's place, and the light it throws in the air, which reaches below it too.
+    float sway = 0.018 * sin(beat * 520.0);
+    float2 q = turned(p - float2(-0.015, 0.270 + 0.004 * sin(beat * 520.0)), -0.07 - sway) / float2(0.98, 1.03);
+    float3 halo = float3(0.060, 0.016, 0.022) * dark * exp(-max(length(q) - 0.25, 0.0) * 6.0);
+    if (p.y < -0.45 && p.x < 0.50) return mix(color + halo, room, 0.7 * (1.0 - smoothstep(-0.70, 0.02, p.y)));
 
     // The stalk arches over from the lower right, and its buds hang at the end.
     float2 a = float2(0.56, -0.12);
@@ -258,11 +262,9 @@ float3 paint(float2 p, float px) {
     }
 
     // A flower farther along the stalk, half turned away and dim. Then the near one.
-    float sway = 0.018 * sin(beat * 520.0);
     Glow far1 = flower(turned(p - float2(0.300, 0.790), 0.16 + sway) / float2(0.46, 0.60), px / 0.52);
     color = mix(color, mix(far1.through * beam * mix(0.95, 0.50, dark) + far1.front * 0.5, room, mix(0.32, 0.22, dark)), far1.cover);
-    float2 q = turned(p - float2(-0.015, 0.270 + 0.004 * sin(beat * 520.0)), -0.07 - sway) / float2(0.98, 1.03);
-    color += float3(0.060, 0.016, 0.022) * dark * exp(-max(length(q) - 0.25, 0.0) * 6.0);
+    color += halo;
     Glow close1 = flower(q, px);
     color = mix(color, close1.through * beam + close1.front, close1.cover);
     return mix(color, room, 0.7 * (1.0 - smoothstep(-0.70, 0.02, p.y)));
@@ -297,7 +299,8 @@ half4 main(float2 xy) {
         color = back + over * mix(0.60, 0.80, dark) / (1.0 + 1.7 * l);
         amount *= 1.0 - ground(y);
     }
-    // Dither, so the long gradients have no bands.
-    color += (hash2(xy) - 0.5) / 255.0;
-    return half4(float4(mix(under.rgb, clamp(color, 0.0, 1.0), amount), mix(under.a, 1.0, amount)));
+    // Dither, last of all, so the long gradients have no steps: noise of one level of the screen to either side.
+    color = mix(under.rgb, clamp(color, 0.0, 1.0), amount) + (hash2(xy) + hash2(xy + 41.0) - 1.0) / 255.0;
+    float alpha = mix(under.a, 1.0, amount);
+    return half4(float4(clamp(color, 0.0, alpha), alpha));
 }
