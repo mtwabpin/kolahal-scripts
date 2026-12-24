@@ -2,7 +2,7 @@
 // @icon cricket
 // @desc Live cricket scores: the team option's live match as its status line, to pin at the top of home; cricket live lists them all, gui cricket opens a page of every match
 // @author Kolahal
-// @version 2.10
+// @version 2.11
 // @command
 // @usage [live|<team>|match [<team>]]
 // @widget versus 4x1
@@ -11,7 +11,7 @@
 // @tags sport, cricket, live
 // @requires 1.11.0
 // @option team any The team whose live match it follows, such as India or Mumbai; any: the first live international
-// @option refresh 30 Seconds between updates while home shows the match (10 at the fastest)
+// @option refresh 30 [number 10.. seconds] Time between updates while home shows the match
 // @uses internet
 // @connects site.web.api.espn.com
 // @service ESPN

@@ -2,7 +2,7 @@
 // @icon chess_knight
 // @desc Live chess from Lichess broadcasts: the event option's game as its status line, to pin at the top of home; chess games lists the rounds, gui chess opens a page of every board
 // @author Kolahal
-// @version 2.12
+// @version 2.13
 // @command
 // @usage [now|games|board|live|<player>|round [<round id>] [<player>]]
 // @widget versus 4x1
@@ -12,7 +12,7 @@
 // @requires 1.11.0
 // @option event top The broadcast it follows: top, the highest-ranked one on now, or words from its name, such as "world championship"
 // @option player any The player whose game it follows, such as Gukesh; any: the first board on
-// @option refresh 60 Seconds between updates while home shows the game (30 at the fastest)
+// @option refresh 60 [number 30.. seconds] Time between updates while home shows the game
 // @uses internet
 // @connects lichess.org
 // @service Lichess
