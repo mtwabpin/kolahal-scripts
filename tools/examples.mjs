@@ -1034,6 +1034,40 @@ if (!(args[0] === "month" && page.show({ title: "This month", cards: [card] })))
     library: [],
   },
   {
+    about: 'A chart\'s highlight in a stat plugin for an older Kolahal, which refuses the field',
+    name: 'busy-hours',
+    lang: 'lua',
+    code: `-- @title Busy hours
+-- @desc The hours the phone is used most
+-- @author Kolahal
+-- @version 1.0
+-- @requires 1.16.0
+-- @widget stat 2x2
+widget.show{ kind = "chart", style = "bars", points = { 4, 9, 6 }, highlight = false }
+`,
+    kolahal: [],
+    library: [
+      '5: It uses a chart\'s highlight, so it needs \`-- @requires 1.17.0\` or newer',
+    ],
+  },
+  {
+    about: 'A highlight that is no chart\'s field: nothing to say',
+    name: 'marker',
+    lang: 'js',
+    code: `// @title Marker
+// @desc A color to mark with
+// @author Kolahal
+// @version 1.0
+// @requires 1.16.0
+// @widget stat 2x2
+const colors = { highlight: "warn" };
+widget.show({ kind: "stat", value: "1", color: colors.highlight });
+if (args[0]) widget.show({ kind: "chart", points: [1, 2] });
+`,
+    kolahal: [],
+    library: [],
+  },
+  {
     about: 'An empty list\'s emptyDetail in a stat plugin for an older Kolahal, which refuses the field',
     name: 'next-match',
     lang: 'js',
