@@ -236,8 +236,6 @@ half4 scene(float2 xy) {
         color = back + over * mix(0.60, 0.80, dark) / (1.0 + 1.7 * l);
         color = mix(color, back, ground(xy.y / resolution.y));
     }
-    // Dither, so the long gradients have no bands.
-    color += (hash2(xy) - 0.5) / 255.0;
     return half4(half3(clamp(color, 0.0, 1.0)), 1.0);
 }
 
@@ -249,5 +247,8 @@ half4 main(float2 xy) {
     float amount = (1.0 - clamp(length(under.rgb - float3(bg.rgb) * under.a) * 5.0, 0.0, 1.0)) * (1.0 - step(0.999, under.a));
     if (amount <= 0.0) return half4(under);
     float3 color = float3(scene(xy).rgb);
-    return half4(float4(mix(under.rgb, color, amount), mix(under.a, 1.0, amount)));
+    // Dither, last of all, so the long gradients have no steps: noise of one level of the screen to either side.
+    color = mix(under.rgb, color, amount) + (hash2(xy) + hash2(xy + 41.0) - 1.0) / 255.0;
+    float alpha = mix(under.a, 1.0, amount);
+    return half4(float4(clamp(color, 0.0, alpha), alpha));
 }
