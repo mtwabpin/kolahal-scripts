@@ -1,0 +1,173 @@
+<title>2048</title>
+<link rel="stylesheet" href="game.css">
+<style>
+  .top b { font-size: 22px; font-weight: 600; }
+  /* Every drag that starts on the board is the game's: the page neither scrolls nor turns there. */
+  .board { max-width: 440px; aspect-ratio: 1; touch-action: none; }
+  .board > svg { position: absolute; inset: 0; }
+  .board > svg rect { fill: var(--tile); }
+  .tile { position: absolute; width: 25%; height: 25%; transition: transform .11s ease-out; }
+  .tile svg { overflow: visible; }
+  .tile rect { fill: var(--c); fill-opacity: .28; }
+  .tile text { font-size: 38px; font-weight: 600; }
+  .tile.full rect { fill-opacity: 1; }
+  .tile.full text { fill: var(--on, var(--card)); }
+  .tile.new svg { animation: come .16s .06s ease-out backwards; }
+  .tile.joined svg { animation: join .16s ease-out; }
+  @keyframes come { from { transform: scale(.4); opacity: 0; } }
+  @keyframes join { 50% { transform: scale(1.1); } }
+  @media (prefers-reduced-motion: reduce) { .tile { transition: none; } .tile svg { animation: none !important; } }
+  .way { position: absolute; width: 48px; height: 48px; min-height: 0; padding: 0; opacity: 0; pointer-events: none; }
+  .way:focus-visible { opacity: 1; }
+</style>
+
+<div class="top"><p>Score <b id="score"></b></p><p id="best"></p></div>
+<div class="board drawing">
+  <svg viewBox="0 0 400 400" aria-hidden="true"></svg>
+  <div id="tiles"></div>
+  <button class="way" data-way="up" style="left: calc(50% - 24px); top: 0">Up</button>
+  <button class="way" data-way="left" style="left: 0; top: calc(50% - 24px)">Left</button>
+  <button class="way" data-way="right" style="right: 0; top: calc(50% - 24px)">Right</button>
+  <button class="way" data-way="down" style="left: calc(50% - 24px); bottom: 0">Down</button>
+</div>
+<div class="top"><p id="state"></p></div>
+<div class="stack">
+  <div id="play" class="row"><button id="new">New</button><button id="undo">Undo</button></div>
+  <div id="sure" class="row" hidden><button id="yes" class="main">Start a new game</button><button id="no">Back to the game</button></div>
+</div>
+<p id="said" aria-live="polite" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%)"></p>
+
+<script src="game.js"></script>
+<script src="rules.js"></script>
+<script>
+let board, score = 0, best = 0, before = null; // before: the board and the score one move ago
+const WAYS = { left: 'Left', right: 'Right', up: 'Up', down: 'Down' };
+const COLORS = ['muted', 'accent', 'info', 'good', 'warn', 'bad']; // of 2 to 64 pale, and then again in full
+
+const back = document.querySelector('.board > svg'), tiles = $('tiles');
+back.innerHTML = Array.from({ length: 16 }, (_, i) => `<rect x="${i % 4 * 100 + 4}" y="${Math.floor(i / 4) * 100 + 4}" width="92" height="92" rx="14"/>`).join('');
+
+/** The tiles on the board, by their place. */
+let shown = Array(16).fill(null), late = [], cleaning = 0;
+const go = (tile, at) => { tile.style.transform = `translate(${at % 4 * 100}%, ${Math.floor(at / 4) * 100}%)`; };
+/** How light the theme's color [name] is, from 0 to 1, as the eye sees it. */
+function light(name) {
+  const hex = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const [r, g, b] = [1, 3, 5].map((k) => (parseInt(hex.slice(k, k + 2), 16) / 255) ** 2.2);
+  return 0.21 * r + 0.72 * g + 0.07 * b;
+}
+/** Of the theme's two colors for text and card, the one that reads better on [name]. */
+function onColor(name) {
+  const far = (other) => { const [a, b] = [light(name), light(other)]; return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); };
+  return far('--text') > far('--card') ? 'var(--text)' : 'var(--card)';
+}
+function paint(tile, power, how) {
+  const full = power > 6, k = (power - 1) % 6, text = String(2 ** power), color = power > 12 ? '--text' : `--${COLORS[k]}`;
+  tile.className = `tile ${full ? 'full' : ''} ${how}`;
+  tile.style.setProperty('--c', `var(${color})`);
+  if (full) tile.style.setProperty('--on', onColor(color));
+  tile.innerHTML = `<svg viewBox="0 0 100 100"><rect x="4" y="4" width="92" height="92" rx="14"/><text x="50" y="52" style="font-size:${[38, 38, 38, 34, 27, 22, 18][text.length]}px">${text}</text></svg>`;
+}
+function add(at, power, how) {
+  const tile = document.createElement('div');
+  paint(tile, power, how);
+  go(tile, at);
+  tiles.append(tile);
+  shown[at] = tile;
+}
+
+/** What the last move left to do once its tiles are there. A quick next move does it at once. */
+function settle() {
+  clearTimeout(cleaning);
+  for (const act of late) act();
+  late = [];
+}
+
+function words() {
+  const over = isOver(board);
+  write('score', score.toLocaleString('en'));
+  write('best', best ? `Best ${best.toLocaleString('en')}` : '');
+  write('state', over ? 'No moves left' : largest(board) >= 2048 ? `You made ${largest(board).toLocaleString('en')}. Go on as long as you like` : score ? '' : 'Swipe to push the tiles together');
+  $('undo').classList.toggle('none', !before);
+  $('new').className = over ? 'main' : '';
+}
+
+/** Draws the board as it is, with no motion. */
+function draw() {
+  settle();
+  tiles.replaceChildren();
+  shown = Array(16).fill(null);
+  board.forEach((power, at) => { if (power) add(at, power, ''); });
+  words();
+}
+
+function move(way) {
+  if ($('play').hidden) return;
+  const next = push(board, way);
+  if (!next) return;
+  settle();
+  before = { board, score };
+  const were = shown;
+  shown = Array(16).fill(null);
+  for (const { from, to, joins } of next.moves) {
+    const tile = were[from];
+    go(tile, to);
+    if (!joins) { shown[to] = tile; continue; }
+    const stays = shown[to], power = next.board[to];
+    late.push(() => { tile.remove(); paint(stays, power, 'joined'); });
+  }
+  board = next.board;
+  score += next.points;
+  best = Math.max(best, score);
+  const { at, tile } = drop(board);
+  board[at] = tile;
+  add(at, tile, 'new');
+  cleaning = setTimeout(settle, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 100);
+  words();
+  const rows = LINES.left.map((line) => line.map((i) => (board[i] ? 2 ** board[i] : 'empty')).join(' '));
+  write('said', `${WAYS[way]}. ${next.points ? `${next.points} points. ` : ''}${rows.join(', ')}`);
+  changed();
+}
+
+// A swipe: the way is clear once the finger went a little, and one swipe is one move.
+const area = document.querySelector('.board');
+let finger = null, fromX = 0, fromY = 0;
+area.addEventListener('pointerdown', (event) => { if (finger === null) [finger, fromX, fromY] = [event.pointerId, event.clientX, event.clientY]; });
+area.addEventListener('pointermove', (event) => {
+  if (event.pointerId !== finger) return;
+  const x = event.clientX - fromX, y = event.clientY - fromY, far = Math.max(Math.abs(x), Math.abs(y));
+  if (far < 20 || far < 1.3 * Math.min(Math.abs(x), Math.abs(y))) return; // neither is a slanted one yet
+  finger = -1; // this swipe has made its move
+  move(Math.abs(x) > Math.abs(y) ? (x < 0 ? 'left' : 'right') : (y < 0 ? 'up' : 'down'));
+});
+for (const end of ['pointerup', 'pointercancel']) addEventListener(end, () => { finger = null; });
+for (const button of document.querySelectorAll('.way')) button.addEventListener('click', () => move(button.dataset.way));
+
+function fresh() {
+  board = start();
+  [score, before] = [0, null];
+  draw();
+}
+function load(data) {
+  board = fromText(data?.game);
+  best = data?.best ?? 0;
+  score = data?.score ?? 0;
+  const old = fromText(data?.before);
+  before = old && { board: old, score: data.scoreBefore ?? 0 };
+  if (board) draw(); else fresh();
+  only('play');
+}
+const changed = keeper(() => `${score} ${toText(board)}${before ? ` ${before.score} ${toText(before.board)}` : ''}`, load);
+
+press($('new'), () => { if (score && !isOver(board)) only('sure'); else { fresh(); changed(true); } });
+press($('yes'), () => { fresh(); only('play'); changed(true); });
+press($('no'), () => only('play'));
+press($('undo'), () => {
+  if (!before) return;
+  ({ board, score } = before);
+  before = null;
+  draw();
+  changed();
+});
+load(kolahal.data);
+</script>
