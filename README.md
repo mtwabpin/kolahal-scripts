@@ -47,6 +47,22 @@ shows, and installs it. It leaves one that you edited as it is.
 - `math` has nine short lessons, each a drawing you move with a finger and three questions: the sine wave, the circle,
   Pythagoras, the straight line, the parabola, slope, area, growth and chance (Kolahal 1.15.0; the drawings need
   Android 11).
+- Your days (Kolahal 1.16.0): `year` is your year on this phone, one page after another, with a sentence to share, and
+  `week` the last seven days next to the seven before. `journal` keeps one line about each day, `birthdays` shows whose
+  birthday is next, and `focus` is 25 minutes of work, then a break. `breathe` is a circle to breathe with.
+- Lists and money (Kolahal 1.16.0): `plants` shows which plants want water today, `packing` keeps packing lists to tick
+  off and use again, `spent` notes what you spend, by kind and month: `spent 250 lunch`. `split` splits a bill,
+  `split 1840 4`, or the costs of a whole trip.
+- Handy (Kolahal 1.16.0): `sizes` has tables of shoes, clothes, rings, paper and screws, with your own size marked.
+  `text-tools` counts a text's words and gives it in other forms to copy.
+- Something each day (Kolahal 1.16.0): `word` is Wiktionary's word of the day, `onthisday` who was born and what
+  happened on this day, from Wikipedia, and `puzzle` the daily chess puzzle of Lichess, on a board. `tonight` shows the
+  stars, the moon and the planets over your city, also as the wallpaper, without internet. The board and the sky need
+  Android 13.
+- Learning (Kolahal 1.16.0; the pages need Android 11): `cards` asks your own flashcards again after 1, 2, 4 days and so
+  on, and `morse` teaches Morse and translates it. `element-quiz` asks about the 118
+  elements.
+- Games (Kolahal 1.16.0, Android 11): `sudoku`, `2048` and `mines`.
 - `urban` looks up slang on Urban Dictionary: `urban no cap`. Its definitions are written by anyone,
   and some are crude.
 - `lend` notes the money you lend to people and what they pay back, each with its day and a remark,
