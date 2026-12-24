@@ -2,7 +2,7 @@
 // @icon history
 // @desc What happened on this day in history, from Wikipedia: someone born today on a card, and a page with the day's births, events and deaths by year
 // @author Kolahal
-// @version 1.0
+// @version 1.1
 // @command
 // @usage [births|top|events|deaths]
 // @widget text 4x2
@@ -156,7 +156,8 @@ function row(e, person) {
     const name = main ? main.t.replace(/\s*\([^)]*\)$/, "") : "";
     const at = name && e.x.startsWith(`${name},`) ? name.length : e.x.indexOf(",");
     title = at > 0 ? e.x.slice(0, at) : e.x;
-    detail = at > 0 ? e.x.slice(at + 1).trim() : "";
+    // Many languages write it small ("actrice française"). A name such as "iPhone" stays.
+    detail = at > 0 ? e.x.slice(at + 1).trim().replace(/^\p{Ll}(?!\p{Ll}*\p{Lu})/u, (c) => c.toUpperCase()) : "";
   } else {
     title = e.x;
   }
