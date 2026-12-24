@@ -5,7 +5,7 @@
 -- @icon battery_charging_full
 -- @author Kolahal
 -- @version 1.3
--- @requires 0.5.0
+-- @requires 1.18.0
 -- @notify
 -- @option low 30 [number 0..100 %] Warn when unplugged below this battery level
 --

@@ -4,7 +4,7 @@
 -- @icon news
 -- @author Kolahal
 -- @version 1.9
--- @requires 0.5.38
+-- @requires 1.18.0
 -- @every 1h
 -- @page front
 -- @notify

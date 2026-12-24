@@ -9,7 +9,7 @@
 // @page round
 // @every 15m
 // @tags sport, chess, live
-// @requires 1.11.0
+// @requires 1.18.0
 // @option event top The broadcast it follows: top, the highest-ranked one on now, or words from its name, such as "world championship"
 // @option player any The player whose game it follows, such as Gukesh; any: the first board on
 // @option refresh 60 [number 30.. seconds] Time between updates while home shows the game

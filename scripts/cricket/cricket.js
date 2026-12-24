@@ -9,7 +9,7 @@
 // @page match
 // @every 15m
 // @tags sport, cricket, live
-// @requires 1.11.0
+// @requires 1.18.0
 // @option team any The team whose live match it follows, such as India or Mumbai; any: the first live international
 // @option refresh 30 [number 10.. seconds] Time between updates while home shows the match
 // @uses internet

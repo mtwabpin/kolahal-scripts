@@ -10,7 +10,7 @@
 -- @uses usage
 -- @option app "" [app] The app its card shows, such as YouTube
 -- @tags screen time, usage, app
--- @requires 0.5.38
+-- @requires 1.18.0
 --
 -- Usage:
 --   plugin set app-time app YouTube     the app the first card follows

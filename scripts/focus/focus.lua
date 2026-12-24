@@ -15,7 +15,7 @@
 -- @option long 15 [number 5..120 minutes] The long break
 -- @option every 4 [number 0..20 rounds] A long break after this many rounds; 0 for none
 -- @tags focus, timer, work, break, rounds
--- @requires 1.16.0
+-- @requires 1.18.0
 --
 -- Usage:
 --   focus               what is on, and the rounds

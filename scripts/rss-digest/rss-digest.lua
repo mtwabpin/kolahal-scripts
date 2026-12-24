@@ -3,7 +3,7 @@
 -- @desc New items from several feeds in one run, each line named after its feed
 -- @author Kolahal
 -- @version 1.10
--- @requires 0.4.7
+-- @requires 1.18.0
 -- @every 1h
 -- @notify
 -- @tags feeds, rss, news

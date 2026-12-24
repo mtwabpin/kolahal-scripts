@@ -13,7 +13,7 @@
 // @uses clipboard
 // @option new 10 [number 0..1000 cards] New cards a day, at most
 // @tags flashcards, cards, learning, vocabulary, language, memory, spaced repetition, Leitner, study
-// @requires 1.16.0
+// @requires 1.18.0
 //
 // Usage:
 //   cards                             how many cards are due, and your decks

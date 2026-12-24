@@ -801,7 +801,7 @@ log(fmt.bold(options.city), options.units)
 -- @desc Counts glasses
 -- @author Kolahal
 -- @version 1.0
--- @requires 0.4.7
+-- @requires 1.18.0
 -- @option goal 8 [number 0..20 glasses] What you aim for
 -- @option until "" [date today..] The day it ends
 -- @option at 07:30 [time] When it tells you

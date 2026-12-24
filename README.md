@@ -63,6 +63,15 @@ shows, and installs it. It leaves one that you edited as it is.
   on, and `morse` teaches Morse and translates it. `element-quiz` asks about the 118
   elements.
 - Games (Kolahal 1.16.0, Android 11): `sudoku`, `2048` and `mines`.
+- Around the day: `snippets` keeps texts you use often, and a tap copies one. `shopping` is a shopping list in the
+  order of the shop, with what you bought before, `episodes` shows which episode comes next in each series you watch,
+  and `gym` keeps your exercises with the weights and reps of last time (Kolahal 1.16.0).
+- What the phone knows: `sleep` shows how long you slept, going by when you put the phone down and took it up, and
+  `left-on` reminds you when the phone has been on silent, in Do Not Disturb or in airplane mode for hours (Kolahal
+  1.18.0). `battery-life` shows how long the battery still lasts (Kolahal 1.17.0).
+- Reminders and hours (Kolahal 1.18.0): `pills` lists today's medicines to tick off, with a reminder and the doses left,
+  and `work-hours` clocks you in and out of work and saves a month as a CSV file. `umbrella` says when it rains in the
+  next 24 hours, from Open-Meteo.
 - `urban` looks up slang on Urban Dictionary: `urban no cap`. Its definitions are written by anyone,
   and some are crude.
 - `lend` notes the money you lend to people and what they pay back, each with its day and a remark,
@@ -159,7 +168,7 @@ Ten jellyfish and their kin are here (Kolahal 1.12.0):
 - `crystal-jelly`: a crystal jelly drifts in the dark, clear as glass, with a ring of small green lights along its rim.
 - `comb-jelly`: a clear ball in dark water, its eight rows of combs running with rainbow light and two long threads behind it.
 
-Eleven more from the sea:
+More from the sea:
 
 - `siphonophore`: a colony of thousands hangs in the deep as one long glowing spiral, fishing with a curtain of threads.
 - `glass-octopus`: an octopus as clear as glass hangs in the deep, only its eyes, its nerves and its gut to be seen.
@@ -172,6 +181,9 @@ Eleven more from the sea:
 - `sea-dragon`: a leafy sea dragon hangs among the kelp, and its leaves of skin sway with the weed.
 - `anemone`: a sea anemone seen close, its green arms tipped with glowing pink and bent by a slow swell.
 - `nautilus`: a nautilus shell cut in half: chamber after chamber in one spiral, with a light in its heart, turning slowly.
+- `fighting-fish`: a small dark blue fish hangs in still water, its red fins like silk many times its size, folding and opening.
+- `feather-star`: a feather star holds on to a ledge with small claws and combs the current with twenty red and gold arms.
+- `blue-dragon`: a sea slug three centimeters long drifts under the surface of the open sea, silver and blue, its fans of fingers spread.
 
 Life at night, and life from very close:
 
@@ -191,6 +203,10 @@ Life at night, and life from very close:
 - `tree-rings`: the end of a felled trunk from close by, a ring for every year, in low light that rakes over the grain.
 - `mycelium`: small mushrooms in the last light of a forest, and under them the net of threads they belong to, which grows down through the day.
 - `slime-mold`: a golden slime mold has found its food and joined it by veins, and a slow pulse runs along them.
+- `young-fern`: a young fern still rolled up, every leaflet along its stem a small coil of its own, with the light behind it.
+- `sundew`: one round leaf of a sundew against the low sun, every red hair on it with a bead of clear glue that holds the light.
+- `passion-flower`: a blue passion flower from the front: ten pale petals, a wreath of banded threads and five green stamens.
+- `lotus`: a lotus open on still water before sunrise, lit as if from inside, and the whole flower again upside down in the water.
 
 What a microscope shows, drawn as scenes:
 
@@ -203,6 +219,10 @@ What a microscope shows, drawn as scenes:
 - `virus`: a single adenovirus turns in light from the side, its shell of small blocks and its twelve fibers half in shadow.
 - `diatoms`: algae in shells of glass, lit from behind: a large wheel of ribs and pores, and smaller ones that drift far off.
 - `radiolarian`: the glass skeleton of a plankton cell: three lattice spheres one within the other, turning slowly in the light.
+- `volvox`: a hollow ball of some two thousand green cells rolls slowly through pond water, with its daughters inside it.
+- `water-flea`: a water flea as clear as glass, its heart beating, its legs combing the water, eggs ripening in its back.
+- `bell-animals`: seven clear bells sway on thin stalks with hairs beating at their mouths; now and then one takes fright and coils up.
+- `star-alga`: a single green cell cut into a star of lobes, two halves that mirror each other, turning in still water.
 
 Each one describes itself in its first lines:
 

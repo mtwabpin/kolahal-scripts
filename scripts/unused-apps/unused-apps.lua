@@ -9,7 +9,7 @@
 -- @uses usage
 -- @option days 30 [number 7..365 days] How long an app is not opened to count
 -- @tags apps, usage, storage, list
--- @requires 0.5.38
+-- @requires 1.18.0
 --
 -- Usage:
 --   gui unused-apps     its page: every app not opened for 30 days or more

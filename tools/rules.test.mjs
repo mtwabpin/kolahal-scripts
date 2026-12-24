@@ -138,6 +138,14 @@ test('a plugin\'s @modules line, its modules and its require calls are the same'
   }
 });
 
+test('an option that says what it takes needs Kolahal 1.18.0', () => {
+  const library = (code) => place(checkScript({ name: 'plug', lang: 'lua', code }).library);
+  const lua = (requires, option) => `-- @title T\n-- @desc D\n-- @author a\n-- @version 1.0\n-- @requires ${requires}\n-- @option goal ${option}\nlog(options.goal)\n`;
+  deepStrictEqual(library(lua('1.17.0', '8 [number 0..20 glasses] What you aim for')), ['5: Its option goal says what it takes in brackets, so it needs `-- @requires 1.18.0` or newer']);
+  deepStrictEqual(library(lua('1.18.0', '8 [number 0..20 glasses] What you aim for')), []);
+  deepStrictEqual(library(lua('1.16.0', '8 What you aim for')), []);
+});
+
 test('a module needs Kolahal 1.17.0, and what fits a plugin', () => {
   const library = (code, modules) => place(checkScript({ name: 'plug', lang: 'lua', code, modules }).library);
   const both = 'log(require("forecast"), require("icons"))\n';

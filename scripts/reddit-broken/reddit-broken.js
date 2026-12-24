@@ -6,7 +6,7 @@
 // @icon forum
 // @author Kolahal
 // @version 1.4
-// @requires 0.5.33
+// @requires 1.18.0
 // @option subreddit android Default subreddit
 // @option posts 5 [number 1..25 posts] How many posts it shows
 // @option images on|off A picture under each post that has one; off saves data

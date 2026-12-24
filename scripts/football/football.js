@@ -9,7 +9,7 @@
 // @page match
 // @every 15m
 // @tags sport, football, soccer, live
-// @requires 1.11.0
+// @requires 1.18.0
 // @option league eng.1 The league: eng.1 (Premier League), esp.1, ger.1, ita.1, fra.1, uefa.champions, ind.1, usa.1, or another of ESPN's codes
 // @option team any The team whose live match it follows, such as Arsenal; any: the league's first live match
 // @option refresh 30 [number 10.. seconds] Time between updates while home shows the match
