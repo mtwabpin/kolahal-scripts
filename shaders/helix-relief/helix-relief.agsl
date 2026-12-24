@@ -58,20 +58,35 @@ float grain(float2 p) {
     return fract((q.x + q.y) * q.z);
 }
 
+// A direction for each corner of the squares that noise is made of.
+float2 lean(float2 p) {
+    float3 q = fract(float3(p.xyx) * float3(0.1031, 0.1030, 0.0973));
+    q += dot(q, q.yzx + 33.33);
+    return fract((q.xx + q.yz) * q.zy) * 2.0 - 1.0;
+}
+
+// Smooth noise around 0.5 (gradient noise). It has slopes at the corners and not heights, and blends them by a
+// curve with no kink, so its squares don't show in a slow, dark gradient.
 float noise(float2 p) {
     float2 i = floor(p);
     float2 f = p - i;
-    f = f * f * (3.0 - 2.0 * f);
-    return mix(mix(hash(i), hash(i + float2(1.0, 0.0)), f.x),
-               mix(hash(i + float2(0.0, 1.0)), hash(i + float2(1.0, 1.0)), f.x), f.y);
+    float2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    float a = dot(lean(i), f);
+    float b = dot(lean(i + float2(1.0, 0.0)), f - float2(1.0, 0.0));
+    float c = dot(lean(i + float2(0.0, 1.0)), f - float2(0.0, 1.0));
+    float d = dot(lean(i + float2(1.0, 1.0)), f - float2(1.0, 1.0));
+    return 0.5 + 0.95 * mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
 }
 
+// Four sizes of noise, each turned by 37 degrees from the last, so no two have their squares in line, and none
+// has them in line with the screen.
 float fbm(float2 p) {
     float s = 0.0;
     float a = 0.5;
     for (int i = 0; i < 4; i++) {
+        p = float2(0.7986 * p.x - 0.6018 * p.y, 0.6018 * p.x + 0.7986 * p.y);
         s += a * noise(p);
-        p = p * 2.03 + 17.1;
+        p = p * 2.03 + float2(17.1, 5.3);
         a *= 0.5;
     }
     return s;
@@ -263,7 +278,8 @@ half4 main(float2 xy) {
         color = mix(back, color, mix(0.42, 0.85, dark));
         amount *= 1.0 - ground(down);
     }
-    // Dither, so the long gradients have no bands.
-    color += (grain(xy) - 0.5) / 255.0;
-    return half4(float4(mix(under.rgb, clamp(color, 0.0, 1.0), amount), mix(under.a, 1.0, amount)));
+    // Dither, last of all, so the long gradients have no steps: noise of one level of the screen to either side.
+    color = mix(under.rgb, clamp(color, 0.0, 1.0), amount) + (grain(xy) + grain(xy + 41.0) - 1.0) / 255.0;
+    float alpha = mix(under.a, 1.0, amount);
+    return half4(float4(clamp(color, 0.0, alpha), alpha));
 }
