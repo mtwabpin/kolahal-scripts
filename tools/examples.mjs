@@ -1596,7 +1596,7 @@ half4 main(float2 xy) {
     name: 'template-crt',
     lang: 'agsl',
     code: `// @name My CRT
-// @fps 90
+// @fps 144
 // @param amount 2.0..1.0 = 1.0 Amount
 uniform float time;
 uniform float3 resolution;
@@ -1605,7 +1605,7 @@ half4 main(float2 xy) { return half4(1); }
 `,
     kolahal: [
       '1: it needs \'uniform shader content;\', the surface it draws over',
-      '2: \'@fps 90\': write a whole number from 1 to 30',
+      '2: \'@fps 144\': write a whole number from 1 to 120',
       '3: \'@param amount 2.0..1.0 = 1.0 Amount\' can\'t be read: write \'@param amount 0.0..2.0 = 1.0 Title\' or \'@param shape a|b = a Title\'',
       '5: \'resolution\' must be a float2, not float3',
     ],
