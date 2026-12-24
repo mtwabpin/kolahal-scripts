@@ -123,13 +123,14 @@ a live wallpaper:
 - `black-hole`: a disc of glowing threads, as full as the battery, with a bright knot for the hour.
 - `tether`: a tower from a planet to the stars. Its bright car is as high as the battery is full.
 
-Three planets and two watches are here too (Kolahal 1.12.0), made for the home screen:
+Three planets and some watches are here too (Kolahal 1.12.0), made for the home screen:
 
 - `jupiter`: Jupiter from close by in its own colors. Bands of cloud flow past each other, and the red storm turns.
 - `earth`: the Mediterranean and the Nile from space, with city lights at night, as many as the battery is full.
 - `earth-india`: India from Sri Lanka to the snow of the Himalaya, with city lights at night, as many as the battery is full.
 - `movement`: a watch movement laid open, with a cage that turns once a minute. A small dial tells the time.
-- `openwork`: a skeleton watch whose hands show the time. In both watches the mainspring shows the battery.
+- `openwork`: a skeleton watch whose hands show the time. Here and in `movement` the mainspring shows the battery.
+- `chronograph`: a chronograph from its works side. It times each minute, and a small dial tells the time.
 
 Six double helices are here too (Kolahal 1.12.0):
 
