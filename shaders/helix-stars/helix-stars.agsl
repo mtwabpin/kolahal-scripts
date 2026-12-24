@@ -56,6 +56,13 @@ float hash2(float2 p) {
     return fract(p.x * p.y);
 }
 
+// The same for a pixel's place, which is a large number: the one above repeats there and shows as a weave.
+float grain(float2 p) {
+    float3 q = fract(float3(p.xyx) * 0.1031);
+    q += dot(q, q.yzx + 33.33);
+    return fract((q.x + q.y) * q.z);
+}
+
 float noise(float2 p) {
     float2 i = floor(p);
     float2 f = fract(p);
@@ -146,7 +153,7 @@ half4 main(float2 xy) {
         if (t1 > t0) {
             // The dust, from the front to the back.
             float dt = (t1 - t0) / 22.0;
-            float t = t0 + dt * hash2(xy + 0.3);
+            float t = t0 + dt * grain(xy + 0.3);
             for (int i = 0; i < 22; i++) {
                 float3 p = o + d * t;
                 float r = length(p.xy);
@@ -241,7 +248,8 @@ half4 main(float2 xy) {
         color = max(back + part / (1.0 + 1.9 * l * dark), 0.0);
         amount *= 1.0 - ground(y);
     }
-    // Dither, so the long gradients have no bands.
-    color += (hash2(xy + 0.5) - 0.5) / 255.0;
-    return half4(float4(mix(under.rgb, clamp(color, 0.0, 1.0), amount), mix(under.a, 1.0, amount)));
+    // Dither, last of all, so the long gradients have no steps: noise of one level of the screen to either side.
+    color = mix(under.rgb, clamp(color, 0.0, 1.0), amount) + (grain(xy) + grain(xy + 41.0) - 1.0) / 255.0;
+    float alpha = mix(under.a, 1.0, amount);
+    return half4(float4(clamp(color, 0.0, alpha), alpha));
 }
