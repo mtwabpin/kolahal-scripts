@@ -132,6 +132,7 @@ Three planets and some watches are here too (Kolahal 1.12.0), made for the home 
 - `openwork`: a skeleton watch whose hands show the time. Here and in `movement` the mainspring shows the battery.
 - `chronograph`: a chronograph from its works side. It times each minute, and a small dial tells the time.
 - `repeater`: a minute repeater. At each minute its racks fall and two hammers strike the time on wire gongs.
+- `orrery`: planets of polished stone over a disc of stars, a day in every second, driven by a watch with a dial.
 
 Six double helices are here too (Kolahal 1.12.0):
 
