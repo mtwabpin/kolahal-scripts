@@ -58,6 +58,27 @@ float noise(float2 p) {
                mix(hash2(i + float2(0.0, 1.0)), hash2(i + float2(1.0, 1.0)), f.x), f.y);
 }
 
+// A direction for each corner of the squares that noise is made of.
+float2 slant(float2 p) {
+    float3 q = fract(float3(p.xyx) * float3(0.1031, 0.1030, 0.0973));
+    q += dot(q, q.yzx + 33.33);
+    return fract((q.xx + q.yz) * q.zy) * 2.0 - 1.0;
+}
+
+// Smooth noise around 0.5 (gradient noise), for what is wide and dim. It has slopes at the corners and not heights,
+// blends them by a curve with no kink, and is turned by 37 degrees, so its squares don't show.
+float billow(float2 p) {
+    p = float2(0.7986 * p.x - 0.6018 * p.y, 0.6018 * p.x + 0.7986 * p.y);
+    float2 i = floor(p);
+    float2 f = p - i;
+    float2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    float a = dot(slant(i), f);
+    float b = dot(slant(i + float2(1.0, 0.0)), f - float2(1.0, 0.0));
+    float c = dot(slant(i + float2(0.0, 1.0)), f - float2(0.0, 1.0));
+    float d = dot(slant(i + float2(1.0, 1.0)), f - float2(1.0, 1.0));
+    return 0.5 + 1.2 * mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+
 // A knot of the net in the square c.
 float2 knot(float2 c) {
     return c + 0.5 + (hash22(c) - 0.5) * 0.86;
@@ -194,8 +215,11 @@ float3 paint(float2 p, float px) {
         float3 soil = dark > 0.5 ? night * float3(0.94, 0.84, 0.70) : mix(back, text, 0.32) * float3(1.0, 0.97, 0.95);
         soil = mix(soil, deep, smoothstep(0.0, 0.75, level - p.y));
         float2 g = p * float2(9.0, 13.0);
-        float grain = 0.5 * noise(g) + 0.25 * noise(g * 2.03 + 17.1) + 0.125 * noise(g * 4.12 + 51.8) + 0.0625 * noise(g * 8.37 + 122.3);
-        soil *= 1.0 + (grain - 0.5) * mix(0.10, 0.62, dark) + (noise(p * 90.0) - 0.5) * mix(0.03, 0.15, dark);
+        // Each size of grain is turned from the last, so no two have their squares in line.
+        float2 g2 = float2(1.6 * g.x - 1.2 * g.y, 1.2 * g.x + 1.6 * g.y) + 17.1;
+        float2 g4 = float2(1.6 * g2.x - 1.2 * g2.y, 1.2 * g2.x + 1.6 * g2.y) + 5.3;
+        float grain = 0.5 * billow(g) + 0.25 * billow(g2) + 0.125 * billow(g4) + 0.03;
+        soil *= 1.0 + (grain - 0.5) * mix(0.10, 0.62, dark) + (billow(p * 90.0) - 0.5) * mix(0.032, 0.155, dark);
 
         // How far the threads have come, and the last half hour, in which the far ones fade.
         float day = clamp(date.w / 86400.0, 0.0, 1.0);
@@ -246,8 +270,6 @@ half4 scene(float2 xy) {
         color = back + over * mix(0.60, 0.80, dark) / (1.0 + 1.7 * l);
         color = mix(color, back, ground(xy.y / resolution.y));
     }
-    // Dither, so the long gradients have no bands.
-    color += (hash2(xy) - 0.5) / 255.0;
     return half4(half3(clamp(color, 0.0, 1.0)), 1.0);
 }
 
@@ -259,5 +281,8 @@ half4 main(float2 xy) {
     float amount = (1.0 - clamp(length(under.rgb - float3(bg.rgb) * under.a) * 5.0, 0.0, 1.0)) * (1.0 - step(0.999, under.a));
     if (amount <= 0.0) return half4(under);
     float3 color = float3(scene(xy).rgb);
-    return half4(float4(mix(under.rgb, color, amount), mix(under.a, 1.0, amount)));
+    // Dither, last of all, so the long gradients have no steps: noise of one level of the screen to either side.
+    color = mix(under.rgb, color, amount) + (hash2(xy) + hash2(xy + 41.0) - 1.0) / 255.0;
+    float alpha = mix(under.a, 1.0, amount);
+    return half4(float4(clamp(color, 0.0, alpha), alpha));
 }
