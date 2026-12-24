@@ -258,6 +258,7 @@ whole site, a folder for each version branch, as GitHub publishes it.
 - `@requires 1.11.0` or newer for a `list`'s `emptyDetail` (the smaller line under its `empty` words): an older
   Kolahal refuses it. A `@widget` line names one kind, and `widget.show` may send another, so the check
   looks for the field in any plugin that has a `@widget` line.
+- `@requires 1.17.0` or newer for a `chart`'s `highlight`, on a card or a page: an older Kolahal refuses it.
 - For a page, warnings where it differs from
   [How a page is laid out](https://mtwabpin.github.io/kolahal/scripting/api/#how-a-page-is-laid-out):
   a `page.show()` whose answer the code doesn't use (where it is false no page opens, and the plugin
