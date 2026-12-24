@@ -10,10 +10,10 @@
 -- @page list
 -- @uses schedule
 -- @notify
--- @option again 30 Remind again after this many minutes when it isn't ticked off, 5 to 240; 0 for never
+-- @option again 30 [number 0..240 minutes] Remind again after this long when it isn't ticked off; under 5 counts as 5, 0 for never
 -- @option names on|off The names in the notification: off says only that a medicine is due
 -- @tags medicine, pills, tablets, vitamins, health, reminder
--- @requires 1.16.0
+-- @requires 1.18.0
 --
 -- Usage:
 --   pills                                 today's medicines, in the log

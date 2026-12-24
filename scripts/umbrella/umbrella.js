@@ -11,10 +11,10 @@
 // @at 07:00
 // @notify
 // @modules place, rain
-// @option chance 40 From which chance of rain an hour counts, in percent, 10 to 90
-// @option until 21:00 The morning's notification looks this far ahead
+// @option chance 40 [number 10..90 %] From which chance of rain an hour counts
+// @option until 21:00 [time] The morning's notification looks this far ahead
 // @tags rain, snow, umbrella, weather, forecast
-// @requires 1.17.0
+// @requires 1.18.0
 // @uses internet
 // @connects geocoding-api.open-meteo.com api.open-meteo.com
 // @service Open-Meteo

@@ -12,15 +12,15 @@
 -- @uses schedule
 -- @modules things, cards
 -- @notify
--- @option silent 3 Remind after this many hours on silent; 0 for never
--- @option vibrate 0 The same for vibrate
--- @option dnd 3 The same for Do Not Disturb
--- @option airplane 3 The same for airplane mode
--- @option saver 0 The same for power saving
--- @option from 08:00 No reminder before this time of day
--- @option to 22:00 No reminder from this time on; the same time as from: day and night
+-- @option silent 3 [number 0.00..72.00 hours] Remind after this long on silent; 0 for never
+-- @option vibrate 0 [number 0.00..72.00 hours] The same for vibrate
+-- @option dnd 3 [number 0.00..72.00 hours] The same for Do Not Disturb
+-- @option airplane 3 [number 0.00..72.00 hours] The same for airplane mode
+-- @option saver 0 [number 0.00..72.00 hours] The same for power saving
+-- @option from 08:00 [time] No reminder before this time of day
+-- @option to 22:00 [time] No reminder from this time on; the same time as from: day and night
 -- @tags silent, mute, ringer, do not disturb, airplane, power saving, reminder
--- @requires 1.17.0
+-- @requires 1.18.0
 --
 -- Usage:
 --   left-on          what is on now, and since when

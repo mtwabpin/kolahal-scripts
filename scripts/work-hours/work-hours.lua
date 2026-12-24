@@ -9,10 +9,10 @@
 -- @widget list 2x2
 -- @page week
 -- @uses files
--- @option week 40 The hours you work in a week, 0 to 100; 0 for no goal
--- @option days 5 On how many days, 1 to 7
+-- @option week 40 [number 0.00..100.00 hours] What you work in a week; 0 for no goal
+-- @option days 5 [number 1..7 days] On how many days of the week
 -- @tags work, time, timesheet, clock in, hours, overtime, job
--- @requires 1.17.0
+-- @requires 1.18.0
 --
 -- Usage:
 --   work-hours            today and this week

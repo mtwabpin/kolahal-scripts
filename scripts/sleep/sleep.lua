@@ -10,10 +10,10 @@
 -- @page page
 -- @on screen-off, unlock, alarm
 -- @modules nights, cards
--- @option goal 8 The hours you want to sleep, 3 to 14
--- @option falling 15 Minutes from putting the phone down to being asleep, taken off each night, 0 to 90
+-- @option goal 8 [number 3.00..14.00 hours] How long you want to sleep
+-- @option falling 15 [number 0..90 minutes] From putting the phone down to being asleep, taken off each night
 -- @tags sleep, night, bedtime, alarm, rest, health
--- @requires 1.17.0
+-- @requires 1.18.0
 --
 -- Usage:
 --   sleep          last night, the average of the week, and when to go to bed for the next alarm
