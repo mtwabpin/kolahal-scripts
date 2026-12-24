@@ -44,9 +44,9 @@ shows, and installs it. It leaves one that you edited as it is.
 - `elements` shows the 118 chemical elements, one each day: the electron shells and the crystal lattice as moving
   pictures, the facts, and a still picture as the wallpaper, each day if you like (Kolahal 1.15.0; the pictures need
   Android 13).
-- `math` has nine short lessons, each a drawing you move with a finger and three questions: the sine wave, the circle,
-  Pythagoras, the straight line, the parabola, slope, area, growth and chance (Kolahal 1.15.0; the drawings need
-  Android 11).
+- `math` has fifteen short lessons, each a drawing you move with a finger and three questions: from the sine wave, the
+  circle, Pythagoras and the straight line to vectors, compound interest, chance and the average (Kolahal 1.15.0; the
+  drawings need Android 11).
 - Your days (Kolahal 1.16.0): `year` is your year on this phone, one page after another, with a sentence to share, and
   `week` the last seven days next to the seven before. `journal` keeps one line about each day, `birthdays` shows whose
   birthday is next, and `focus` is 25 minutes of work, then a break. `breathe` is a circle to breathe with.

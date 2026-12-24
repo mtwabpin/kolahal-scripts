@@ -1,0 +1,991 @@
+<title>Math</title>
+<link rel="stylesheet" href="lesson.css">
+<!-- Several lessons in one file, as a plugin brings at most 12 files. Each is a <template>, the same as a lesson with a
+     file of its own but without the question's part, which is at the end. The plugin says which one to show:
+     data = { lesson = "angles" }. The numbers and questions are in its script with the class "rules". -->
+
+<template id="waves">
+<style>
+  .first { --c: var(--info); }
+  .B { --c: var(--warn); }
+  .p { --c: var(--bad); }
+  .x { --c: var(--accent); }
+  .drawing svg .wave { stroke-width: 2.5; }
+  .drawing svg .bar { stroke-width: 4; stroke-linecap: butt; }
+  .drawing svg .sum { --c: var(--text); }
+</style>
+<div class="top">
+  <p class="said">y equals the sine of x, plus B times the sine of: x plus phi</p>
+  <math aria-hidden="true">
+    <mi mathvariant="normal">y</mi><mo>=</mo>
+    <mi class="name first">sin</mi><mspace width="0.17em"/><mi class="x" data-letter="x" mathvariant="normal">x</mi><mo>+</mo>
+    <mi class="B" data-letter="B" mathvariant="normal">B</mi><mspace width="0.17em"/><mi class="name">sin</mi><mo stretchy="false">(</mo>
+    <mi class="x" data-letter="x" mathvariant="normal">x</mi><mo>+</mo><mi class="p" data-letter="p" mathvariant="normal">φ</mi><mo stretchy="false">)</mo>
+  </math>
+</div>
+<div class="numbers"><p><span id="here"></span></p><p><span id="highest"></span></p></div>
+
+<div class="drawing">
+  <svg viewBox="0 0 296 258" role="img" aria-label="Above, two waves over one another. Below, their sum: at each place it is as high as both heights together.">
+    <path class="faint" d="M8 54H288M8 166H288"/>
+    <path class="first wave" id="one"/>
+    <path class="B wave" data-letter="B p" id="two"/>
+    <path class="sum wave" id="sum"/>
+    <path class="x dashed" data-letter="x" id="line"/>
+    <path class="first bar" id="bar1"/>
+    <path class="B bar" id="bar2"/>
+    <text x="288" y="11" text-anchor="end">two waves</text>
+    <text x="288" y="103" text-anchor="end">their sum</text>
+    <circle class="sum dot" id="now" r="5"/>
+    <circle class="B halo" id="haloB" r="13"/>
+    <circle class="B grip" id="gripB" r="8"/>
+    <circle class="x halo" id="haloX" cy="240" r="13"/>
+    <circle class="x grip" id="gripX" cy="240" r="8"/>
+  </svg>
+</div>
+<p class="hint">Drag the second wave, and the place below.</p>
+
+<div class="slider B">
+  <label for="B"><span><b>B</b> height of the second</span><output for="B"></output></label>
+  <input id="B" type="range" min="0" max="1.5" step="0.1">
+</div>
+<div class="slider p">
+  <label for="p"><span><b>φ</b> how far ahead it is</span><output for="p"></output></label>
+  <input id="p" type="range" min="0" max="360" step="15">
+</div>
+
+<script class="rules">
+// The numbers, words and questions. Nothing here touches the page.
+const START = { B: 0.8, p: 60, x: 75 }; // p and x in degrees
+const HIGH = 1.5, END = 720;
+
+const sine = (degrees) => Math.sin(degrees * Math.PI / 180);
+const firstAt = (x) => sine(x);
+const secondAt = ({ B, p }, x) => B * sine(x + p);
+const sumAt = (state, x) => firstAt(x) + secondAt(state, x);
+/** How high the sum goes. It is a wave as long as the two, so this one number says it all. */
+const highest = ({ B, p }) => Math.sqrt(Math.max(0, 1 + B * B + 2 * B * sine(p + 90)));
+const goesTo = (state, height) => Math.abs(highest(state) - height) < 1e-6;
+
+/** The first and the second height at x and their sum, each with two digits, so that they add up as they are read. */
+function heights(state) {
+  const one = round(firstAt(state.x)), two = round(secondAt(state, state.x));
+  return [one, two, round(one + two)];
+}
+
+const WORDS = {
+  B: (B) => (B === 0 ? '0, flat' : B === 1 ? '1, as high as the first' : say(B)),
+  p: (p) => `${p}°${{ 0: ', in step', 90: ', a quarter turn', 180: ', half a turn', 270: ', three quarters', 360: ', in step again' }[p] || ''}`,
+};
+
+const QUESTIONS = [
+  (start) => {
+    const up = !goesTo(start, 1 + HIGH);
+    return {
+      ask: up ? 'Make the sum as high as it can get.' : 'Make the sum lower than the first wave.',
+      hint: 'Drag the second wave over the first one.',
+      solved: (state) => (up ? goesTo(state, 1 + HIGH) : highest(state) < 1 - 1e-6),
+      why: up ? 'In step, both go up at the same place, and the heights add up.' : 'Where one goes up the other goes down, and takes from it.',
+    };
+  },
+  (start) => {
+    const silent = !goesTo(start, 0);
+    return {
+      ask: silent ? 'Make the two waves cancel out.' : 'Make the sum twice as high as the first wave.',
+      hint: silent ? 'The sum is then a flat line.' : 'It then goes up to 2.',
+      solved: (state) => goesTo(state, silent ? 0 : 2),
+      why: silent ? 'Up meets down everywhere. Some headphones silence noise like this.' : 'In step and as high as each other, they double.',
+    };
+  },
+  (start) => {
+    const third = !(start.B === 1 && goesTo(start, 1));
+    return {
+      ask: third ? 'Make both waves and the sum all go up to 1.' : 'Put the second wave a quarter turn ahead.',
+      hint: third ? 'First the height, then how far ahead.' : 'A whole turn is 360°.',
+      solved: (state) => (third ? state.B === 1 && goesTo(state, 1) : state.p === 90),
+      why: third ? 'A third of a turn apart, the sum is as high as each of them.' : 'The sum then goes up to √(1 + B²), as in Pythagoras.',
+    };
+  },
+];
+</script>
+<script>
+// The drawing.
+const state = { ...START };
+const UNIT = 24, TOP = 54, LOW = 166, X = 8, WIDTH = 280;
+const across = (x) => X + WIDTH * x / END;
+/** The crest of the second wave that a finger moves. */
+const crest = () => [across(450 - state.p), TOP - state.B * UNIT];
+const wave = (f, middle) => Array.from({ length: 141 }, (_, i) => `${i ? 'L' : 'M'}${X + 2 * i} ${(middle - UNIT * f(END * i / 140)).toFixed(1)}`).join('');
+$('one').setAttribute('d', wave(firstAt, TOP));
+
+function draw() {
+  const { x } = state, px = across(x), one = firstAt(x) * UNIT, two = secondAt(state, x) * UNIT, [cx, cy] = crest();
+  $('two').setAttribute('d', wave((at) => secondAt(state, at), TOP));
+  $('sum').setAttribute('d', wave((at) => sumAt(state, at), LOW));
+  $('line').setAttribute('d', `M${px.toFixed(1)} 8V232`);
+  // Beside each other above, and one on the end of the other below.
+  const bar = (left, from, by) => `M${(px + left).toFixed(1)} ${from.toFixed(1)}v${(-by).toFixed(1)}`;
+  $('bar1').setAttribute('d', bar(-3, TOP, one) + bar(-3, LOW, one));
+  $('bar2').setAttribute('d', bar(3, TOP, two) + bar(3, LOW - one, two));
+  place('now', { cx: px, cy: LOW - one - two });
+  for (const id of ['gripB', 'haloB']) place(id, { cx, cy });
+  for (const id of ['gripX', 'haloX']) place(id, { cx: px });
+  const [a, b, both] = heights(state);
+  write('here', 'At ', ['x', `x = ${x}°`], ': ', ['first', say(a)], b < 0 ? ' − ' : ' + ', ['B', say(Math.abs(b))], ` ${[firstAt(x), secondAt(state, x)].every((n) => exact(n)) ? '=' : '≈'} ${say(both)}`);
+  write('highest', goesTo(state, 0) ? 'The sum is 0 everywhere' : `The sum goes up to ${say(highest(state))}`);
+  refresh();
+}
+
+const check = questions(QUESTIONS, state);
+sliders(state, WORDS, draw, check);
+handle({
+  letters: 'x', sideways: true, moved: draw, settled: check, at: () => [across(state.x), 240],
+  to: (x) => { state.x = limit(snap((x - X) / WIDTH * END, 15), 0, END); },
+  axes: [{ label: 'Place x', min: 0, max: END, step: 15, get: () => state.x, set: (v) => { state.x = v; }, say: (v) => `${v}°, the sum is ${say(sumAt(state, v))}` }],
+});
+handle({
+  letters: 'B p', moved: draw, settled: check, at: crest,
+  to: (x, y) => {
+    state.p = limit(snap(450 - (x - X) / WIDTH * END, 15), 0, 360);
+    state.B = limit(snap((TOP - y) / UNIT, 0.1), 0, HIGH);
+  },
+  axes: [
+    { label: 'Height of the second wave', min: 0, max: HIGH, step: 0.1, get: () => state.B, set: (v) => { state.B = v; }, say: WORDS.B },
+    { label: 'How far ahead it is', min: 0, max: 360, step: 15, get: () => state.p, set: (v) => { state.p = v; }, say: WORDS.p },
+  ],
+});
+steady.observe(document.querySelector('.numbers'));
+draw();
+</script>
+</template>
+
+<template id="angles">
+<style>
+  .a { --c: var(--info); }
+  .b { --c: var(--warn); }
+  .g { --c: var(--bad); }
+  .move { --c: var(--accent); }
+  .drawing svg .triangle { fill: var(--tile); stroke: var(--text); stroke-width: 2; }
+  .drawing svg .wedge { stroke-width: 1.5; fill-opacity: .55; }
+  .drawing text { font-size: 15px; text-anchor: middle; fill: var(--text); stroke-width: 3px; }
+</style>
+<div class="top">
+  <p class="said">alpha plus beta plus gamma equals 180 degrees</p>
+  <math aria-hidden="true">
+    <mi class="a" data-letter="a" mathvariant="normal">α</mi><mo>+</mo>
+    <mi class="b" data-letter="b" mathvariant="normal">β</mi><mo>+</mo>
+    <mi class="g" data-letter="g" mathvariant="normal">γ</mi><mo>=</mo><mn>180°</mn>
+  </math>
+</div>
+<div class="numbers"><p><span id="sum"></span></p><p><span id="kind"></span></p></div>
+
+<div class="drawing">
+  <svg viewBox="0 0 296 238" role="img" aria-label="A triangle with its three angles, and a straight line under it. The three angles, put side by side, fill one side of the line exactly.">
+    <path class="triangle" id="triangle"/>
+    <path class="dashed" id="places"/>
+    <path id="line" d="M88 226H208"/>
+    <path class="a area wedge" data-letter="a" id="wedgeA"/>
+    <path class="b area wedge" data-letter="b" id="wedgeB"/>
+    <path class="g area wedge" data-letter="g" id="wedgeG"/>
+    <circle class="a halo" id="haloA" r="13"/><circle class="a grip" id="gripA" r="8"/>
+    <circle class="b halo" id="haloB" r="13"/><circle class="b grip" id="gripB" r="8"/>
+    <circle class="g halo" id="haloG" r="13"/><circle class="g grip" id="gripG" r="8"/>
+    <text id="nameA">α</text><text id="nameB">β</text><text id="nameG">γ</text>
+  </svg>
+</div>
+<p class="hint">Drag the corners to make another triangle.</p>
+
+<div class="slider move">
+  <label for="move"><span>move the angles</span><output for="move"></output></label>
+  <input id="move" type="range" min="0" max="100" step="1">
+</div>
+
+<script class="rules">
+// The numbers, words and questions. Nothing here touches the page.
+// The corners are on a grid, so that a right angle can be exact: a and b on the base, (x, y) above it. x goes in steps of
+// 0.5, so that it can be right in the middle.
+const START = { a: 3, b: 18, x: 8, y: 9, move: 0 };
+const WIDE = 21, LOW = 4, HIGH = 11, APART = 7, OUT = 4; // OUT: how far the upper corner may hang over the base
+
+/** The corners back within their limits. */
+function keep(state) {
+  state.a = limit(Math.round(state.a), 0, state.b - APART);
+  state.b = limit(Math.round(state.b), state.a + APART, WIDE);
+  state.x = limit(snap(state.x, 0.5), Math.max(0, state.a - OUT), Math.min(WIDE, state.b + OUT));
+  state.y = limit(Math.round(state.y), LOW, HIGH);
+}
+
+/** The angles at a, at b and above, in degrees. */
+function anglesOf({ a, b, x, y }) {
+  const DEGREE = Math.PI / 180, left = Math.atan2(y, x - a) / DEGREE, right = Math.atan2(y, b - x) / DEGREE;
+  // The one above by itself, from its two sides, and not as what is left of 180°.
+  const above = Math.atan2(y * (b - a), y * y - (x - a) * (b - x)) / DEGREE;
+  return [left, right, above];
+}
+
+/** Whole degrees that still add up to 180: those cut off the most get one more. */
+function inDegrees(angles) {
+  const whole = angles.map((v) => Math.floor(v + 1e-9)), left = 180 - whole.reduce((sum, v) => sum + v, 0);
+  const order = angles.map((v, i) => [v - whole[i], i]).sort((one, other) => other[0] - one[0]);
+  for (let i = 0; i < left; i++) whole[order[i][1]]++;
+  return whole;
+}
+
+const isRight = ({ a, b, x, y }) => x === a || x === b || y * y === (x - a) * (b - x);
+/** Two sides as long as each other, and so two angles the same. */
+function isEven({ a, b, x, y }) {
+  const left = (x - a) ** 2 + y * y, right = (b - x) ** 2 + y * y, base = (b - a) ** 2;
+  return left === right || left === base || right === base;
+}
+const largest = (state) => Math.max(...anglesOf(state));
+
+function kindOf(state) {
+  const size = isRight(state) ? 'A right angle, 90°' : largest(state) > 90 ? 'One angle over 90°' : 'Every angle under 90°';
+  return isEven(state) ? `${size}, and two the same` : size;
+}
+
+const WORDS = {
+  move: (move) => (move === 0 ? 'in the triangle' : move === 100 ? 'on the line' : 'on the way'),
+};
+
+const QUESTIONS = [
+  (start) => {
+    const back = start.move >= 98;
+    return {
+      ask: back ? 'Move the angles back into the triangle.' : 'Put the three angles side by side on the line.',
+      hint: 'The slider moves them.',
+      solved: (state) => (back ? state.move === 0 : state.move >= 98),
+      why: back ? 'Each goes back to its corner. Only γ has to turn.' : 'They fill it exactly: 180°, half of a whole turn.',
+    };
+  },
+  (start) => {
+    const wanted = !isRight(start);
+    return {
+      ask: wanted ? 'Give the triangle a right angle, 90°.' : 'Make every angle smaller than 90°.',
+      hint: 'Drag the corners.',
+      solved: (state) => (wanted ? isRight(state) : largest(state) < 90 && !isRight(state)),
+      why: wanted ? 'The other two share what is left: 90° together.' : 'What one angle loses, the other two get.',
+    };
+  },
+  (start) => {
+    const same = !isEven(start);
+    if (!same && largest(start) > 120) {
+      return {
+        ask: 'Make every angle smaller than 70°.',
+        hint: 'About as high as it is wide.',
+        solved: (state) => largest(state) < 70,
+        why: 'Three angles of 60° each would be exactly the same.',
+      };
+    }
+    return {
+      ask: same ? 'Make two of the angles the same.' : 'Make one angle larger than 120°.',
+      hint: same ? 'Try one corner right in the middle.' : 'Drag the corner above down.',
+      solved: (state) => (same ? isEven(state) : largest(state) > 120),
+      why: same ? 'The sides across from them are then the same length too.' : 'Less than 60° is left for the other two.',
+    };
+  },
+];
+</script>
+<script>
+// The drawing.
+const state = { ...START };
+const UNIT = 12, X = 22, Y = 150; // the length of 1, and the left end of the base
+let R = 32; // how far an angle's piece goes from its corner
+const at = (x, y) => [X + x * UNIT, Y - y * UNIT];
+const LINE = [148, 226];
+const toward = ([x, y], degrees, far) => [x + far * Math.cos(degrees * Math.PI / 180), y - far * Math.sin(degrees * Math.PI / 180)];
+const text = (point) => point.map((n) => n.toFixed(1)).join(' ');
+const piece = (tip, from, wide) => `M${text(tip)}L${text(toward(tip, from, R))}A${R} ${R} 0 0 0 ${text(toward(tip, from + wide, R))}z`;
+
+function draw() {
+  keep(state);
+  const { a, b, x, y } = state, moved = state.move / 100, angles = anglesOf(state), [left, right, above] = angles;
+  const A = at(a, 0), B = at(b, 0), G = at(x, y);
+  // Not past the middle of a side, where it would meet the next piece.
+  R = Math.min(32, Math.min(Math.hypot(x - a, y), Math.hypot(b - x, y)) * UNIT / 2);
+  $('triangle').setAttribute('d', `M${text(A)}L${text(B)}L${text(G)}z`);
+  // On the line α is on the right and β on the left, as they are in their corners. γ turns by half a turn between them.
+  let places = '';
+  for (const [name, tip, from, wide, turn] of [['A', A, 0, left, 0], ['B', B, 180 - right, right, 0], ['G', G, 180 + left, above, -180]]) {
+    const now = tip.map((v, i) => v + (LINE[i] - v) * moved), start = from + turn * moved;
+    $(`wedge${name}`).setAttribute('d', piece(now, start, wide));
+    places += piece(tip, from, wide);
+    // Its letter is in the piece, or past its round end where that is too narrow.
+    const [nx, ny] = toward(now, start + wide / 2, wide < 44 ? R + 9 : R * 0.68);
+    place(`name${name}`, { x: nx, y: ny + 5 });
+    for (const id of ['grip', 'halo']) place(id + name, { cx: tip[0], cy: tip[1] });
+  }
+  $('places').setAttribute('d', moved ? places : '');
+  const [first, second, third] = inDegrees(angles);
+  write('sum', ['a', `${first}°`], ' + ', ['b', `${second}°`], ' + ', ['g', `${third}°`], ' = 180°');
+  write('kind', kindOf(state));
+  refresh();
+}
+
+const check = questions(QUESTIONS, state);
+sliders(state, WORDS, draw, check);
+const spoken = (i) => () => `${inDegrees(anglesOf(state))[i]}°`;
+handle({
+  letters: 'a b g', moved: draw, settled: check, at: () => at(state.x, state.y),
+  to: (x, y) => { state.x = (x - X) / UNIT; state.y = (Y - y) / UNIT; },
+  axes: [
+    { label: 'Corner above, left and right', min: 0, max: WIDE, step: 0.5, get: () => state.x, set: (v) => { state.x = v; }, say: spoken(2) },
+    { label: 'Corner above, up and down', min: LOW, max: HIGH, step: 1, get: () => state.y, set: (v) => { state.y = v; }, say: spoken(2) },
+  ],
+});
+for (const [key, label, i] of [['a', 'Corner on the left', 0], ['b', 'Corner on the right', 1]]) {
+  handle({
+    letters: 'a b g', sideways: true, moved: draw, settled: check, at: () => at(state[key], 0),
+    // Within its own limits, so that it never pushes the other one.
+    to: (x) => { state[key] = key === 'a' ? Math.min((x - X) / UNIT, state.b - APART) : Math.max((x - X) / UNIT, state.a + APART); },
+    axes: [{ label, min: 0, max: WIDE, step: 1, get: () => state[key], set: (v) => { state[key] = key === 'a' ? Math.min(v, state.b - APART) : Math.max(v, state.a + APART); }, say: spoken(i) }],
+  });
+}
+steady.observe(document.querySelector('.numbers'));
+draw();
+</script>
+</template>
+
+<template id="vectors">
+<style>
+  .b { --c: var(--warn); }
+  .c { --c: var(--info); }
+  .v { --c: var(--bad); }
+  math mover { padding-top: 2px; }
+  .drawing svg .water { stroke: none; fill: var(--info); fill-opacity: .12; }
+  .drawing svg .arrow { stroke-width: 3; fill: var(--c); }
+  .drawing svg .flow { stroke-opacity: .45; }
+  .drawing svg .boat { fill: var(--text); stroke: var(--card); stroke-width: 1.5; }
+  .drawing svg .flag { stroke: var(--text); stroke-width: 2; fill: var(--accent); }
+</style>
+<div class="top">
+  <p class="said">vector v equals vector b plus vector c</p>
+  <math aria-hidden="true">
+    <mover><mi class="v" data-letter="v" mathvariant="normal">v</mi><mo stretchy="false">→</mo></mover><mo>=</mo>
+    <mover><mi class="b" data-letter="b" mathvariant="normal">b</mi><mo stretchy="false">→</mo></mover><mo>+</mo>
+    <mover><mi class="c" data-letter="c" mathvariant="normal">c</mi><mo stretchy="false">→</mo></mover>
+  </math>
+  <button id="play"></button>
+</div>
+<div class="numbers"><p><span id="added"></span></p><p><span id="lands"></span></p></div>
+
+<div class="drawing">
+  <svg viewBox="0 0 296 194" role="img" aria-label="A boat crosses a river. One arrow is where the boat steers, one is the current. Put one after the other, they lead to where the boat really goes.">
+    <rect class="water" x="0" y="34" width="296" height="144"/>
+    <path class="faint" id="banks" d="M0 34H296M0 178H296"/>
+    <path class="c flow" id="flow"/>
+    <path class="flag" id="flag"/>
+    <clipPath id="frame"><rect x="0" y="22" width="296" height="164"/></clipPath>
+    <path class="v dashed" id="track" clip-path="url(#frame)"/>
+    <path class="dashed" id="other"/>
+    <path class="b arrow" data-letter="b" id="arrowB"/>
+    <path class="c arrow" data-letter="c" id="arrowC"/>
+    <path class="v arrow" data-letter="v" id="arrowV"/>
+    <text class="b" data-letter="b" id="nameB" text-anchor="middle">b</text>
+    <text class="c" data-letter="c" id="nameC" text-anchor="middle">c</text>
+    <text class="v" data-letter="v" id="nameV" text-anchor="middle">v</text>
+    <path class="boat" id="boat" d="M-7 -7H4Q10 -5 13 0Q10 5 4 7H-7z"/>
+    <circle class="b halo" id="halo" r="13"/>
+    <circle class="b grip" id="grip" r="8"/>
+  </svg>
+</div>
+<p class="hint">Drag the arrow b to steer the boat.</p>
+
+<div class="slider c">
+  <label for="c"><span><b>c</b> current of the river</span><output for="c"></output></label>
+  <input id="c" type="range" min="0" max="4" step="0.5">
+</div>
+
+<script class="rules">
+// The numbers, words and questions. Nothing here touches the page.
+// b is where the boat steers, [across, up], in squares a minute, and c is the current, which only goes to the right.
+const START = { b: [1, 3], c: 2 };
+const FAST = 5, SIDE = 4, RIVER = 6; // the boat's most, its most to the side, and how wide the river is
+
+/** What the boat does over the ground: both arrows added, each part by itself. */
+const sumOf = ({ b: [x, y], c }) => [x + c, y];
+/** The arrow b nearest to [x, y] that the boat can do, in steps of 0.5. */
+function steer(x, y) {
+  const far = Math.hypot(x, Math.max(0, y)), k = far > FAST ? FAST / far : 1;
+  let to = [limit(snap(x * k, 0.5), -SIDE, SIDE), Math.max(0, snap(Math.max(0, y) * k, 0.5))];
+  if (Math.hypot(...to) > FAST) to = [to[0], snap(Math.floor(Math.sqrt(FAST * FAST - to[0] ** 2) * 2) / 2, 0.5)];
+  return to.map((n) => n + 0);
+}
+/** The minutes to the other side; null where it never gets there. */
+const minutesOf = ({ b: [, y] }) => (y > 0 ? RIVER / y : null);
+/** How far from straight across it lands, to the right. */
+const landsAt = (state) => (minutesOf(state) === null ? null : sumOf(state)[0] * minutesOf(state));
+
+function inWords(state) {
+  const time = minutesOf(state), side = landsAt(state);
+  if (time === null) return sumOf(state)[0] === 0 ? 'The boat stays where it is' : 'The boat only goes along the bank';
+  const where = Math.abs(side) < 1e-9 ? 'at the flag' : `${say(Math.abs(side), 1)} ${side > 0 ? 'right' : 'left'} of the flag`;
+  return `Lands ${where}, after ${say(time, 1)} minutes`;
+}
+const pair = ([x, y]) => `(${say(x)}, ${say(y)})`;
+
+const WORDS = {
+  c: (c) => (c === 0 ? '0, still water' : `${say(c)} a minute`),
+};
+
+const isStill = (state) => sumOf(state).every((n) => n === 0);
+const QUESTIONS = [
+  (start) => {
+    const straight = landsAt(start) !== 0;
+    return {
+      ask: straight ? 'Land at the flag, straight across.' : 'Land 3 squares to the right of the flag.',
+      hint: 'Steer against the current, or with it.',
+      solved: (state) => landsAt(state) !== null && Math.abs(landsAt(state) - (straight ? 0 : 3)) < 0.3,
+      why: straight ? 'The boat steers as far to the left as the current goes to the right.' : 'Both arrows add up, sideways and forward.',
+    };
+  },
+  (start) => {
+    const fast = start.b[1] !== FAST;
+    return {
+      ask: fast ? 'Get across in the shortest time.' : 'Take exactly 2 minutes to get across.',
+      hint: `The boat goes ${FAST} squares a minute at most.`,
+      solved: (state) => state.b[1] === (fast ? FAST : 3),
+      why: fast ? 'Straight ahead is the fastest. The current only moves it sideways.' : 'Only the part of b that goes across counts: 6 ÷ 3 = 2.',
+    };
+  },
+  (start) => {
+    const still = !isStill(start);
+    return {
+      ask: still ? 'Make the boat stay in one place.' : 'Let the boat go again.',
+      hint: still ? 'What must b be for v to be 0?' : 'Drag the arrow b.',
+      solved: (state) => isStill(state) === still,
+      why: still ? 'b and c are equally long and opposite, so their sum is 0.' : 'v is no longer 0.',
+    };
+  },
+];
+</script>
+<script>
+// The drawing.
+const state = { b: [...START.b], c: START.c };
+const UNIT = 24, X = 100, Y = 178; // the length of 1, and where the boat starts
+const at = ([x, y]) => [X + x * UNIT, Y - y * UNIT];
+const text = (point) => point.map((n) => n.toFixed(1)).join(' ');
+let sailed = 0; // the minutes since the boat left, or a little below 0 while it waits
+
+$('flag').setAttribute('d', `M${X} 34V10h13l-4 5l4 5h-13`);
+
+/** An arrow from one place to another, with a head that is never longer than it. */
+function arrow([x, y], [toX, toY]) {
+  const far = Math.hypot(toX - x, toY - y);
+  if (far < 1) return '';
+  const head = Math.min(10, far * 0.7), [i, j] = [(toX - x) / far, (toY - y) / far], [bx, by] = [toX - i * head, toY - j * head];
+  return `M${text([x, y])}L${text([bx, by])}M${text([toX, toY])}L${text([bx - j * head / 2, by + i * head / 2])}L${text([bx + j * head / 2, by - i * head / 2])}z`;
+}
+
+function draw() {
+  const { b, c } = state, v = sumOf(state), from = at([0, 0]), tip = at(b), end = at(v), time = minutesOf(state);
+  $('arrowB').setAttribute('d', arrow(from, tip));
+  $('arrowC').setAttribute('d', arrow(tip, end));
+  $('arrowV').setAttribute('d', arrow(from, end));
+  // The other way round, first c and then b, leads to the same place.
+  $('other').setAttribute('d', c && b[1] ? `M${text(from)}L${text(at([c, 0]))}L${text(end)}` : '');
+  $('track').setAttribute('d', time === null ? '' : `M${text(end)}L${text(at([landsAt(state), RIVER]))}`);
+  // The names beside the middle of each, b's on its left and v's on its right.
+  const long = Math.hypot(...b), wide = Math.hypot(...v);
+  show('nameB', long >= 1.5 && b[1] > 0);
+  if (long) place('nameB', { x: (from[0] + tip[0]) / 2 - 12 * b[1] / long, y: (from[1] + tip[1]) / 2 - 12 * b[0] / long + 4 });
+  show('nameV', wide >= 1.5 && b[1] > 0 && c > 0);
+  if (wide) place('nameV', { x: (from[0] + end[0]) / 2 + 12 * v[1] / wide, y: (from[1] + end[1]) / 2 + 12 * v[0] / wide + 4 });
+  show('nameC', c >= 1.5);
+  place('nameC', { x: (tip[0] + end[0]) / 2 + 4, y: tip[1] - 9 });
+  let flow = '';
+  if (c) for (const [x, y] of [[16, 62], [236, 74], [28, 118], [246, 128], [20, 158], [200, 160]]) flow += `M${x} ${y}h${c * 7}m-4 -3l4 3l-4 3`;
+  $('flow').setAttribute('d', flow);
+  for (const id of ['grip', 'halo']) place(id, { cx: tip[0], cy: tip[1] });
+  write('added', ['b', pair(b)], ' + ', ['c', pair([c, 0])], ' = ', ['v', pair(v)]);
+  write('lands', inWords(state));
+  drawBoat();
+  refresh();
+}
+
+/** What changes with time: the boat goes along v and points along b. */
+function drawBoat() {
+  const v = sumOf(state), t = Math.max(0, Math.min(sailed, minutesOf(state) ?? Infinity)), [x, y] = at([v[0] * t, v[1] * t]);
+  const turn = Math.hypot(...state.b) ? Math.atan2(-state.b[1], state.b[0]) * 180 / Math.PI : -90;
+  $('boat').setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${turn.toFixed(1)})`);
+}
+
+const check = questions(QUESTIONS, state);
+const sailing = motion((seconds) => {
+  if (isStill(state)) return;
+  sailed += seconds;
+  const x = at([sumOf(state)[0] * sailed, 0])[0], time = minutesOf(state) ?? Infinity;
+  // Over there it waits a moment, and one that left the drawing starts again at once.
+  if (sailed > time + 0.8 || x > 310 || x < -14) sailed = -0.5;
+  drawBoat();
+});
+const moved = () => { sailed = 0; draw(); };
+sliders(state, WORDS, moved, check);
+const axis = (label, i) => ({
+  label, min: i ? 0 : -SIDE, max: i ? FAST : SIDE, step: 0.5, get: () => state.b[i],
+  set: (value) => { state.b = steer(...state.b.map((n, j) => (i === j ? value : n))); },
+  say: () => `b is ${pair(state.b)}. ${inWords(state)}`,
+});
+handle({
+  letters: 'b v', at: () => at(state.b), to: (x, y) => { state.b = steer((x - X) / UNIT, (Y - y) / UNIT); },
+  moved: () => { sailing.hold(true); moved(); }, settled: () => { sailing.hold(false); check(); },
+  axes: [axis('Steer left and right', 0), axis('Steer across', 1)],
+});
+steady.observe(document.querySelector('.numbers'));
+draw();
+</script>
+</template>
+
+<template id="sum">
+<style>
+  .n { --c: var(--info); }
+  .copy { --c: var(--warn); }
+  math { --size: 20px; }
+  .drawing svg .squares { stroke-width: 1; }
+  .drawing svg #rows text { font-size: 11px; }
+</style>
+<div class="top">
+  <p class="said">1 plus 2 plus 3 and so on, up to n, equals: n times n plus 1, divided by 2</p>
+  <math aria-hidden="true" displaystyle="true">
+    <mn>1</mn><mo>+</mo><mn>2</mn><mo>+</mo><mo>…</mo><mo>+</mo><mi class="n" data-letter="n" mathvariant="normal">n</mi><mo>=</mo>
+    <mfrac>
+      <mrow><mi class="n" data-letter="n" mathvariant="normal">n</mi><mo stretchy="false">(</mo><mi class="n" data-letter="n" mathvariant="normal">n</mi><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo></mrow>
+      <mn>2</mn>
+    </mfrac>
+  </math>
+</div>
+<div class="numbers"><p><span id="adds"></span></p><p><span id="half"></span></p></div>
+
+<div class="drawing">
+  <svg viewBox="0 0 296 178" role="img" aria-label="Stairs of squares, with 1 in the top row and one more in each row below. The same stairs once more, upside down, fit onto them and make a rectangle.">
+    <g id="rows"></g>
+    <path class="n area squares" data-letter="n" id="stairs"/>
+    <path class="copy area squares" data-letter="d" id="copy"/>
+    <path class="n bold" data-letter="n" id="wide"/>
+    <text class="n" data-letter="n" id="wideText" y="173" text-anchor="middle">n + 1</text>
+    <circle class="copy halo" id="halo" r="13"/>
+    <circle class="copy grip" id="grip" r="8"/>
+  </svg>
+</div>
+<p class="hint">Drag the second stairs onto the first.</p>
+
+<div class="slider n">
+  <label for="n"><span><b>n</b> rows</span><output for="n"></output></label>
+  <input id="n" type="range" min="1" max="10" step="1">
+</div>
+
+<script class="rules">
+// The numbers, words and questions. Nothing here touches the page.
+const START = { n: 5, apart: 1 }; // apart: 1 with the second stairs beside the first, 0 with both together
+const sumTo = (n) => n * (n + 1) / 2;
+
+/** The squares of the stairs, [column, row] from the lower left: n in the lowest row and 1 in the highest. */
+const stairsOf = (n) => Array.from({ length: n }, (_, row) => Array.from({ length: n - row }, (_, i) => [i, row])).flat();
+/** The same stairs turned by half a turn, where they fill up the rectangle, which is n + 1 wide and n high. */
+const copyOf = (n) => stairsOf(n).map(([x, y]) => [n - x, n - 1 - y]);
+/** Near one of its two ends, the second stairs are there. */
+const slid = (apart) => (apart < 0.06 ? 0 : apart > 0.97 ? 1 : round(apart, 4));
+
+/** 1 + 2 + 3, and with dots from 7 on. */
+const added = (n) => (n <= 6 ? Array.from({ length: n }, (_, i) => i + 1).join(' + ') : `1 + 2 + 3 + … + ${n}`);
+
+const WORDS = {
+  n: (n) => (n === 1 ? '1 row' : `${n} rows`),
+};
+
+const QUESTIONS = [
+  (start) => {
+    const together = start.apart > 0;
+    return {
+      ask: together ? 'Slide the two stairs together.' : 'Take the two stairs apart again.',
+      hint: 'Drag the point on the second stairs.',
+      solved: (state) => state.apart === (together ? 0 : 1),
+      why: together ? 'A rectangle with n rows, each n + 1 long. The sum is half of it.' : 'Each has half of the rectangle, and so the sum.',
+    };
+  },
+  (start) => {
+    const n = start.n === 7 ? 8 : 7;
+    return {
+      ask: `Make the sum ${sumTo(n)}.`,
+      hint: 'How many rows does that take?',
+      solved: (state) => state.n === n,
+      why: `${n} · ${n + 1} ÷ 2 = ${sumTo(n)}. For 1 to 100 it is 100 · 101 ÷ 2 = 5050.`,
+    };
+  },
+  (start) => {
+    const n = start.n === 5 ? 3 : 5;
+    return {
+      ask: `${n + 1} friends all shake hands. Show how many times.`,
+      hint: 'The first one shakes the hands of all the others.',
+      solved: (state) => state.n === n,
+      why: `The first shakes ${n} hands, the next ${n - 1} new ones, and so on: ${sumTo(n)}.`,
+    };
+  },
+];
+</script>
+<script>
+// The drawing.
+const state = { ...START };
+const X = 24, Y = 148; // the lower left corner
+const unit = () => Math.min(22, 268 / (2 * state.n + 1)); // both stairs side by side have room
+const squares = (list, by) => { const u = unit(); return list.map(([x, y]) => `M${(X + (x + by) * u).toFixed(2)} ${(Y - y * u).toFixed(2)}h${u.toFixed(2)}v${(-u).toFixed(2)}h${(-u).toFixed(2)}z`).join(''); };
+const middle = () => [X + (0.5 + state.n / 2 + state.n * state.apart + 0.5) * unit(), Y - state.n * unit() / 2];
+
+for (let i = 0; i < 10; i++) {
+  const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+  text.setAttribute('text-anchor', 'end');
+  $('rows').append(text);
+}
+
+function draw() {
+  const { n, apart } = state, u = unit(), [cx, cy] = middle();
+  $('stairs').setAttribute('d', squares(stairsOf(n), 0));
+  $('copy').setAttribute('d', squares(copyOf(n), n * apart));
+  [...$('rows').children].forEach((text, row) => {
+    text.textContent = row < n ? n - row : '';
+    text.setAttribute('x', X - 6);
+    text.setAttribute('y', (Y - (row + 0.5) * u + 4).toFixed(1));
+  });
+  // Together they are a rectangle, and so wide.
+  show('wide', apart === 0);
+  show('wideText', apart === 0);
+  $('wide').setAttribute('d', `M${X} ${Y + 9}h${((n + 1) * u).toFixed(1)}`);
+  place('wideText', { x: X + (n + 1) * u / 2 });
+  for (const id of ['grip', 'halo']) place(id, { cx, cy });
+  write('adds', added(n), ` = ${sumTo(n)}`);
+  write('half', ['n', String(n)], ' · ', ['n', String(n + 1)], ` ÷ 2 = ${n * (n + 1)} ÷ 2 = ${sumTo(n)}`);
+  refresh();
+}
+
+const check = questions(QUESTIONS, state);
+sliders(state, WORDS, draw, check);
+handle({
+  letters: 'd', sideways: true, moved: draw, settled: check, at: middle,
+  to: (x) => { state.apart = slid(limit(((x - X) / unit() - 1 - state.n / 2) / state.n, 0, 1)); },
+  axes: [{
+    label: 'Second stairs', min: 0, max: 100, step: 10, get: () => Math.round(state.apart * 100), set: (v) => { state.apart = v / 100; },
+    say: (v) => (v === 0 ? 'on the first, together a rectangle' : `${v}% of the way apart`),
+  }],
+});
+steady.observe(document.querySelector('.numbers'));
+draw();
+</script>
+</template>
+
+<template id="interest">
+<style>
+  .r { --c: var(--warn); }
+  .t { --c: var(--accent); }
+  .steady { --c: var(--bad); }
+  .drawing svg .curve { stroke: var(--text); stroke-width: 2.5; }
+  .drawing svg .steady { stroke-width: 2.5; stroke-dasharray: 5 6; }
+  .drawing svg .more { stroke: none; fill-opacity: .25; }
+  .drawing svg .double { stroke: var(--info); stroke-width: 2; }
+  .drawing svg text.double { stroke: var(--card); stroke-width: 4px; fill: var(--info); }
+</style>
+<div class="top">
+  <p class="said">y equals 100 times: 1 plus r, to the power of t</p>
+  <math aria-hidden="true">
+    <mi mathvariant="normal">y</mi><mo>=</mo><mn>100</mn><mo>·</mo>
+    <msup>
+      <mrow><mo stretchy="false">(</mo><mn>1</mn><mo>+</mo><mi class="r" data-letter="r" mathvariant="normal">r</mi><mo stretchy="false">)</mo></mrow>
+      <mi class="t" data-letter="t" mathvariant="normal">t</mi>
+    </msup>
+  </math>
+</div>
+<div class="numbers"><p><span id="grows"></span></p><p><span id="adds"></span></p><p><span id="rule"></span></p></div>
+
+<div class="drawing">
+  <svg viewBox="0 0 296 222" role="img" aria-label="A curve of 100 that grows by interest each year, and a dashed straight line without interest on the interest. The curve leaves the line, and doubles again and again in the same number of years.">
+    <path class="faint" id="grid"/>
+    <path id="axes" d="M34 190H290"/>
+    <g id="numbers"></g>
+    <text x="0" y="218">year</text>
+    <clipPath id="frame"><rect x="30" y="4" width="266" height="187"/></clipPath>
+    <g clip-path="url(#frame)">
+      <path class="r area more" data-letter="r" id="more"/>
+      <path class="steady" id="line"/>
+      <path class="curve" id="curve"/>
+      <path class="t dashed" data-letter="t" id="year"/>
+    </g>
+    <path class="double" id="doubles"/>
+    <text class="double" id="doubled" text-anchor="end">double</text>
+    <circle class="dot" id="now" r="6"/>
+    <circle class="t halo" id="halo" cy="190" r="13"/>
+    <circle class="t grip" id="grip" cy="190" r="8"/>
+  </svg>
+</div>
+<p class="hint">Drag along the years. A fixed rate, no fees.</p>
+
+<div class="slider r">
+  <label for="r"><span><b>r</b> interest each year</span><output for="r"></output></label>
+  <input id="r" type="range" min="2" max="12" step="1">
+</div>
+
+<script class="rules">
+// The numbers, words and questions. Nothing here touches the page.
+const START = { r: 6, t: 5 }; // r in percent
+const YEARS = 36;
+
+/** What 100 becomes with interest on the interest, and without. */
+const compound = ({ r }, t) => 100 * (1 + r / 100) ** t;
+const simple = ({ r }, t) => 100 + r * t;
+/** The year, a whole one, in which it is nearest to [times] as much. */
+const yearOf = (r, times) => Math.round(Math.log(times) / Math.log(1 + r / 100));
+
+const thousands = (text) => text.replace(/\B(?=(\d{3})+$)/g, ',');
+const money = (n) => thousands(say(n, 0));
+const power = (t) => String(t).replace(/\d/g, (d) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[d]);
+
+const WORDS = {
+  r: (r) => `${r}%`,
+};
+
+const QUESTIONS = [
+  (start) => {
+    const times = start.t === yearOf(start.r, 2) ? 4 : 2;
+    return {
+      ask: `Find the year with about ${times === 2 ? 'twice' : 'four times'} as much as at the start.`,
+      hint: 'Drag the point along the years.',
+      solved: (state) => state.t === yearOf(state.r, times),
+      why: times === 2 ? 'Years times percent is now near 72. Try it with another r.' : 'It doubles, and after as many years again it has doubled again.',
+    };
+  },
+  (start) => {
+    const years = yearOf(start.r, 2) === 9 ? 6 : 9;
+    return {
+      ask: `Make 100 double in ${years} years.`,
+      hint: 'Years times percent is about 72.',
+      solved: (state) => yearOf(state.r, 2) === years,
+      why: `72 ÷ ${years} = ${72 / years}. This is the rule of 72, a good guess for small rates.`,
+    };
+  },
+  (start) => {
+    const ahead = (state) => compound(state, state.t) - simple(state, state.t), far = ahead(start) < 100;
+    return {
+      ask: far ? 'Find a year where the curve is 100 above the line.' : 'Find a year where the curve and the line meet.',
+      hint: 'The line is interest on the first 100 alone.',
+      solved: (state) => (far ? ahead(state) >= 100 : ahead(state) < 1e-6),
+      why: far ? 'All of that is interest on interest. It needs time.' : 'In the first year there is no interest on interest yet.',
+    };
+  },
+];
+</script>
+<script>
+// The drawing.
+const state = { ...START };
+const X = 34, YEAR = 7, Y = 190, HUNDRED = 45; // year 0, a year's width, the axis, and the height of 100
+const at = (t, y) => [X + t * YEAR, Y - Math.min(y, 1000) / 100 * HUNDRED]; // far out of the frame is as good as further out
+const text = (point) => point.map((n) => n.toFixed(1)).join(' ');
+
+$('grid').setAttribute('d', [1, 2, 3, 4].map((k) => `M34 ${Y - k * HUNDRED}H290`).join(''));
+numbers([0, 10, 20, 30], (n) => [[X + n * YEAR, 218, 'middle']]);
+numbers([100, 200, 300, 400], (n) => [[28, Y - n / 100 * HUNDRED + 4, 'end']]);
+
+function draw() {
+  const { r, t } = state, y = compound(state, t), [px, py] = at(t, y), seen = y <= 410;
+  const years = Array.from({ length: YEARS + 1 }, (_, i) => i);
+  const curve = years.map((i) => text(at(i, compound(state, i)))).join('L');
+  $('curve').setAttribute('d', `M${curve}`);
+  $('line').setAttribute('d', `M${text(at(0, 100))}L${text(at(YEARS, simple(state, YEARS)))}`);
+  // Up to the year: what is interest on interest.
+  const passed = years.slice(0, t + 1);
+  $('more').setAttribute('d', `M${passed.map((i) => text(at(i, compound(state, i)))).join('L')}L${text(at(t, simple(state, t)))}L${text(at(0, 100))}z`);
+  $('year').setAttribute('d', `M${px} ${Y}V${seen ? py.toFixed(1) : 4}`);
+  // Each time it has doubled: so many years later, on 200 and on 400.
+  const each = Math.log(2) / Math.log(1 + r / 100);
+  $('doubles').setAttribute('d', [1, 2].filter((k) => k * each <= YEARS).map((k) => `M${text(at(k * each, 100 * 2 ** k))}m-5 0h10m-5 -5v10`).join(''));
+  place('doubled', { x: at(each, 0)[0] - 9, y: Y - 2 * HUNDRED - 6 });
+  show('doubled', each * YEAR > 50);
+  show('now', seen);
+  place('now', { cx: px, cy: py });
+  for (const id of ['grip', 'halo']) place(id, { cx: px });
+
+  write('grows', `Year ${t}: 100 · `, ['r', say(1 + r / 100)], ['t', power(t)], ` ${is(y, 0).slice(0, 1)} ${money(y)}`);
+  write('adds', ['steady', `Interest on the first 100 alone: ${money(simple(state, t))}`]);
+  write('rule', 'Years times percent: ', ['t', String(t)], ' · ', ['r', String(r)], ` = ${t * r}`);
+  refresh();
+}
+
+const check = questions(QUESTIONS, state);
+sliders(state, WORDS, draw, check);
+handle({
+  letters: 't', sideways: true, moved: draw, settled: check, at: () => [X + state.t * YEAR, Y],
+  to: (x) => { state.t = limit(Math.round((x - X) / YEAR), 0, YEARS); },
+  axes: [{ label: 'Year', min: 0, max: YEARS, step: 1, get: () => state.t, set: (v) => { state.t = v; }, say: (v) => `year ${v}, ${money(compound(state, v))}` }],
+});
+steady.observe(document.querySelector('.numbers'));
+draw();
+</script>
+</template>
+
+<template id="average">
+<style>
+  .a { --c: var(--info); }
+  .b { --c: var(--warn); }
+  .c { --c: var(--bad); }
+  .m { --c: var(--accent); }
+  math { --size: 20px; }
+  .drawing svg .beam { stroke: var(--text); stroke-width: 4; }
+  .drawing svg .support { fill: var(--c); stroke: none; }
+  .drawing svg .ball { fill: var(--c); stroke: var(--card); stroke-width: 2; }
+  .drawing svg .ball.lit { stroke: var(--text); stroke-width: 2; }
+  .drawing text { text-anchor: middle; }
+  .drawing svg .name { fill: var(--card); stroke: none; font-size: 15px; font-weight: 600; }
+</style>
+<div class="top">
+  <p class="said">m equals: a plus b plus c, divided by 3</p>
+  <math aria-hidden="true" displaystyle="true">
+    <mi class="m" data-letter="m" mathvariant="normal">m</mi><mo>=</mo>
+    <mfrac>
+      <mrow><mi class="a" data-letter="a" mathvariant="normal">a</mi><mo>+</mo><mi class="b" data-letter="b" mathvariant="normal">b</mi><mo>+</mo><mi class="c" data-letter="c" mathvariant="normal">c</mi></mrow>
+      <mn>3</mn>
+    </mfrac>
+  </math>
+</div>
+<div class="numbers"><p><span id="mean"></span></p><p><span id="sides"></span></p></div>
+
+<div class="drawing">
+  <svg viewBox="0 0 296 160" role="img" aria-label="Three equal weights on a beam, each at the place of its number. The beam is level when its support is at the average, and tips over otherwise.">
+    <path class="faint" id="scale"/>
+    <g id="numbers"></g>
+    <path class="m support" data-letter="m" id="support"/>
+    <g id="tips">
+      <path class="beam" id="beam"/>
+      <g id="weightA"><circle class="a ball" data-letter="a" r="12"/><text class="name" y="5">a</text></g>
+      <g id="weightB"><circle class="b ball" data-letter="b" r="12"/><text class="name" y="5">b</text></g>
+      <g id="weightC"><circle class="c ball" data-letter="c" r="12"/><text class="name" y="5">c</text></g>
+    </g>
+    <circle class="m halo" id="halo" cy="114" r="13"/>
+    <circle class="m grip" id="grip" cy="114" r="8"/>
+  </svg>
+</div>
+<p class="hint">Drag the weights and the support.</p>
+
+<script class="rules">
+// The numbers, words and questions. Nothing here touches the page.
+const START = { a: 1, b: 3, c: 8, at: 6 }; // at: where the support is
+const END = 10, STEEP = 7; // the last number, and the most degrees the beam tips
+
+const three = ({ a, b, c }) => [a, b, c];
+const total = (state) => three(state).reduce((sum, n) => sum + n, 0);
+const averageOf = (state) => total(state) / 3;
+/** The distances to the support added up, on its left and on its right. */
+function sidesOf(state) {
+  const add = (sign) => three(state).reduce((sum, n) => sum + Math.max(0, sign * (n - state.at)), 0);
+  return { left: add(-1), right: add(1) };
+}
+const isLevel = (state) => Math.abs(averageOf(state) - state.at) < 1e-6;
+/** How far the beam tips, in degrees: to the right above 0. A little is seen as well. */
+function tilt(state) {
+  if (isLevel(state)) return 0;
+  const { left, right } = sidesOf(state);
+  return limit(Math.sign(right - left) + (right - left) * 0.6, -STEEP, STEEP);
+}
+/** The support goes in steps of 0.1. Within [near] of the average it is there, as that may lie between two steps. */
+function supportAt(state, x, near) {
+  const m = averageOf(state);
+  return Math.abs(x - m) <= near + 1e-9 ? m : limit(snap(x, 0.1), 0, END);
+}
+
+/** How many weights lie at the same place under each one: they are stacked. */
+const under = (state) => three(state).map((n, i, all) => all.slice(0, i).filter((other) => other === n).length);
+
+const QUESTIONS = [
+  (start) => {
+    const level = !isLevel(start);
+    return {
+      ask: level ? 'Move the support until the beam is level.' : 'Move the support until the beam tips to the left.',
+      hint: 'Drag the point under the beam.',
+      solved: (state) => (level ? isLevel(state) : tilt(state) < 0),
+      why: level ? 'It is at the average. The distances on both sides are the same.' : 'The distances on the left are now longer together.',
+    };
+  },
+  (start) => {
+    const wanted = total(start) === 18 ? 4 : 6;
+    return {
+      ask: `Make the average ${wanted}.`,
+      hint: 'Drag the weights.',
+      solved: (state) => total(state) === wanted * 3,
+      why: `Together the three are ${wanted * 3}, and ${wanted * 3} ÷ 3 = ${wanted}.`,
+    };
+  },
+  (start) => {
+    const count = (state, sign) => three(state).filter((n) => sign * (averageOf(state) - n) > 1e-6).length;
+    const above = count(start, 1) !== 2;
+    return {
+      ask: `Make two of the numbers ${above ? 'smaller' : 'larger'} than the average.`,
+      hint: `Put one far to the ${above ? 'right' : 'left'}.`,
+      solved: (state) => count(state, above ? 1 : -1) === 2,
+      why: `One very ${above ? 'large' : 'small'} number pulls the average ${above ? 'up' : 'down'}.`,
+    };
+  },
+];
+</script>
+<script>
+// The drawing.
+const state = { ...START };
+const X = 23, UNIT = 25, BEAM = 84; // the place of 0, the length of 1, and the height of the beam
+const across = (n) => X + n * UNIT;
+/** Where something [up] above the beam at [n] is, as the beam tips around its support. */
+function onBeam(n, up) {
+  const angle = tilt(state) * Math.PI / 180, far = (n - state.at) * UNIT;
+  return [across(state.at) + far * Math.cos(angle) + up * Math.sin(angle), BEAM + far * Math.sin(angle) - up * Math.cos(angle)];
+}
+
+let scale = `M${X} 134H${across(END)}`;
+for (let n = 0; n <= END; n++) scale += `M${across(n)} 131v6`;
+$('scale').setAttribute('d', scale);
+numbers([0, 2, 4, 6, 8, 10], (n) => [[across(n), 154, 'middle']]);
+$('beam').setAttribute('d', `M${X - 14} ${BEAM}H${across(END) + 14}`);
+
+function draw() {
+  const x = across(state.at), m = averageOf(state), { left, right } = sidesOf(state), stack = under(state);
+  $('support').setAttribute('d', `M${x.toFixed(1)} ${BEAM + 2}l14 32h-28z`);
+  $('tips').setAttribute('transform', `rotate(${tilt(state).toFixed(2)} ${x.toFixed(1)} ${BEAM})`);
+  ['A', 'B', 'C'].forEach((name, i) => $(`weight${name}`).setAttribute('transform', `translate(${across(three(state)[i])} ${BEAM - 14 - 24 * stack[i]})`));
+  for (const id of ['grip', 'halo']) place(id, { cx: x });
+  write('mean', ['m', 'm'], ' = (', ['a', say(state.a)], ' + ', ['b', say(state.b)], ' + ', ['c', say(state.c)], `) ÷ 3 = ${total(state)} ÷ 3 `, ['m', is(m)]);
+  write('sides', `Distances: left ${say(left)}, right ${say(right)}${isLevel(state) ? ', level' : ''}`);
+  refresh();
+}
+
+const check = questions(QUESTIONS, state);
+['a', 'b', 'c'].forEach((letter, i) => handle({
+  letters: `${letter} m`, sideways: true, moved: draw, settled: check, at: () => onBeam(state[letter], 14 + 24 * under(state)[i]),
+  to: (x) => { state[letter] = limit(Math.round((x - X) / UNIT), 0, END); },
+  axes: [{ label: `Number ${letter}`, min: 0, max: END, step: 1, get: () => state[letter], set: (v) => { state[letter] = v; }, say: (v) => `${letter} is ${v}, the average ${say(averageOf(state))}` }],
+}));
+handle({
+  letters: 'm', sideways: true, moved: draw, settled: check, at: () => [across(state.at), 114],
+  to: (x) => { state.at = supportAt(state, (x - X) / UNIT, 0.15); },
+  axes: [{
+    label: 'Support', min: 0, max: END, step: 0.1, get: () => state.at, set: (v) => { state.at = supportAt(state, v, 0.05); },
+    say: () => `at ${say(state.at)}, the beam ${isLevel(state) ? 'is level' : `tips to the ${tilt(state) < 0 ? 'left' : 'right'}`}`,
+  }],
+});
+steady.observe(document.querySelector('.numbers'));
+draw();
+</script>
+</template>
+
+<div class="question">
+  <p class="ask" aria-live="polite"><small class="count"></small><span></span></p>
+  <div class="answer"><p aria-live="polite"></p><button hidden></button></div>
+</div>
+
+<script>
+// The lesson comes out of its template: what it shows now, and its own scripts once lesson.js is there.
+const CHOSEN = { name: kolahal.data.lesson };
+{
+  const parts = document.getElementById(CHOSEN.name).content;
+  CHOSEN.scripts = [...parts.querySelectorAll('script')];
+  for (const script of CHOSEN.scripts) script.remove();
+  document.querySelector('.question').before(parts);
+  for (const other of document.querySelectorAll('template')) other.remove(); // their ids may be those of parts of the page
+  // Another lesson of this file is the same page with other data to Kolahal, so the page starts again with that.
+  kolahal.ondata = (data) => { if (data.lesson !== CHOSEN.name) location.reload(); };
+}
+</script>
+<script src="lesson.js"></script>
+<script>document.body.append(...CHOSEN.scripts);</script>
