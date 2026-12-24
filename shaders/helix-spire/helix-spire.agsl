@@ -69,20 +69,35 @@ float grain(float2 p) {
     return fract((q.x + q.y) * q.z);
 }
 
+// A direction for each corner of the squares that noise is made of.
+float2 slope(float2 p) {
+    float3 q = fract(float3(p.xyx) * float3(0.1031, 0.1030, 0.0973));
+    q += dot(q, q.yzx + 33.33);
+    return fract((q.xx + q.yz) * q.zy) * 2.0 - 1.0;
+}
+
+// Smooth noise around 0.5 (gradient noise). It has slopes at the corners and not heights, and blends them by a
+// curve with no kink, so its squares don't show in a slow, dark gradient.
 float noise(float2 p) {
     float2 i = floor(p);
     float2 f = p - i;
-    f = f * f * (3.0 - 2.0 * f);
-    return mix(mix(hash(i), hash(i + float2(1.0, 0.0)), f.x),
-               mix(hash(i + float2(0.0, 1.0)), hash(i + float2(1.0, 1.0)), f.x), f.y);
+    float2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    float a = dot(slope(i), f);
+    float b = dot(slope(i + float2(1.0, 0.0)), f - float2(1.0, 0.0));
+    float c = dot(slope(i + float2(0.0, 1.0)), f - float2(0.0, 1.0));
+    float d = dot(slope(i + float2(1.0, 1.0)), f - float2(1.0, 1.0));
+    return 0.5 + 0.95 * mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
 }
 
+// Four sizes of noise, each turned by 37 degrees from the last, so no two have their squares in line, and none
+// has them in line with the screen.
 float fbm(float2 p) {
     float s = 0.0;
     float a = 0.5;
     for (int i = 0; i < 4; i++) {
+        p = float2(0.7986 * p.x - 0.6018 * p.y, 0.6018 * p.x + 0.7986 * p.y);
         s += a * noise(p);
-        p = p * 2.03 + 17.1;
+        p = p * 2.03 + float2(17.1, 5.3);
         a *= 0.5;
     }
     return s;
@@ -224,16 +239,17 @@ float3 tower(float3 seen, float3 ray, float2 at, float radius, float eye, float 
     return seen;
 }
 
-// Roughly how much of the light the near tower takes at q, for the shafts of shadow it throws in the air.
-float shade(float2 q) {
+// Roughly how much of the light the near tower takes at q, for the shafts of shadow it throws in the air. The
+// farther the shadow has come, the softer it is: soft is its width, in radii of the tower.
+float shade(float2 q, float soft) {
     float r = NEAR_R / NEAR_Z * LENS;
     float x = (q.x - NEAR_X) / r;
-    if (abs(x) > 1.2) return 0.0;
     float a = (NEAR_EYE + (q.y - HORIZON) / r) / CLIMB + NEAR_TURN;
     float2 at = float2(a, a + PHI);
     float2 s = sin(at) / CLIMB;
     float2 off = abs(x - cos(at)) / sqrt(1.0 + s * s);
-    return 1.0 - smoothstep(0.16, 0.34, min(off.x, off.y));
+    float2 veil = exp(-off * off / (soft * soft));
+    return (veil.x + veil.y - veil.x * veil.y) * 0.26 / soft;
 }
 
 // How much of the page is the theme's own toward the newest lines, over the log, with fade counted in.
@@ -274,9 +290,9 @@ half4 main(float2 xy) {
     // From the front to the back. First the rock, and the person on it.
     float x = q.x + 0.5;
     float rock = -2.0;
-    if (q.y < -0.50) rock = -0.60 - 0.42 * smoothstep(0.02, 0.62, x) - 0.05 * (fbm(float2(x * 7.0, 2.0)) - 0.5) - 0.018 * noise(float2(x * 42.0, 5.0));
-    float2 m = (q - float2(-0.352, -0.600)) / 1.5;
-    float man = min(length(m - float2(0.0, 0.0245)) - 0.0034,
+    if (q.y < -0.50) rock = -0.585 - 0.42 * smoothstep(0.02, 0.62, x) - 0.05 * (fbm(float2(x * 7.0, 2.0)) - 0.5) - 0.034 * fbm(float2(x * 19.0, x * 8.0 + 5.0));
+    float2 m = (q - float2(-0.352, -0.640)) / 1.5;
+    float man = min(length(m - float2(0.0, 0.0232)) - 0.0034,
                     max(abs(m.x) - 0.0042 + 0.10 * max(m.y - 0.012, 0.0), abs(m.y - 0.006) - 0.0145));
     float ink = max(inside(q.y - rock, px * 1.6), inside(man, px * 1.3));
     if (ink > 0.0) light = ink * (0.012 + 0.05 * power * exp(-max(rock - q.y, 0.0) * 90.0));
@@ -286,22 +302,24 @@ half4 main(float2 xy) {
     light += open * 0.10 * power * exp(-dot(g, g * float2(3.0, 9.0)));
 
     // The sea of cloud: six banks, each lit along its top, darker and calmer toward us.
-    if (up < 0.16) {
+    if (up < 0.20) {
+        // The air drifts, so a crest doesn't throw its light straight down.
+        float2 drift = float2(noise(float2(q.x * 2.1 + q.y * 5.2, q.y * 4.3 - q.x * 1.3) + 3.0), noise(float2(q.x * 2.6 - q.y * 4.1, q.y * 5.0 + q.x * 1.7) + 11.0)) - 0.5;
         for (int i = 0; i < 6; i++) {
             if (open < 0.004) break;
             float f = 5.0 - float(i);
             float size = 6.5 / (1.0 + f * 0.85);
             float top = HORIZON + 0.055 - 0.035 * f - 0.018 * f * f;
-            if (q.y > top + 0.16) continue;
-            float along = q.x * size + f * 7.7;
-            float bank = top + (0.10 + 0.012 * f) / sqrt(size) * (fbm(float2(along, f * 3.1)) - 0.45) * 2.2
-                - 0.060 / size * abs(noise(float2(along * 5.0, f)) - 0.5);
+            if (q.y > top + 0.20) continue;
+            float along = (q.x + 0.16 * drift.x) * size + f * 7.7;
+            float bank = top + (0.10 + 0.012 * f) / sqrt(size) * (fbm(float2(along, f * 3.1)) - 0.46) * 2.5
+                - 0.060 / size * abs(noise(float2(along * 4.0 + f, along * 3.0 - q.y * size * 3.0)) - 0.5);
             float deep = bank - q.y;
             float cover = smoothstep(-0.004 - 0.003 * f, 0.020 + 0.016 * f, deep);
             if (cover <= 0.0) continue;
             float close = f / 5.0;
-            float toward = exp(-abs(q.x - lamp.x) * (1.6 + close));
-            float puff = fbm(float2(along * 1.7, q.y * size * 3.4 + f));
+            float toward = exp(-(sqrt((q.x - lamp.x) * (q.x - lamp.x) + 0.03) - 0.12) * (1.6 + close));
+            float puff = fbm(float2(along * 1.7, (q.y + 0.07 * drift.y) * size * 3.4 + f));
             float body = mix(0.46, 0.055, pow(close, 0.62)) * (0.55 + 0.55 * toward) * (0.72 + 0.55 * puff);
             float lip = exp(-max(deep, 0.0) * (20.0 - 8.0 * close)) * (0.50 - 0.40 * close) * (0.25 + toward) * (0.5 + 0.8 * puff);
             light += open * cover * (body + lip) * power;
@@ -313,7 +331,7 @@ half4 main(float2 xy) {
     if (open > 0.004) {
         float low = 1.0 - smoothstep(-0.02, 0.42, up);
         float sky = power * (0.10 + 0.62 * exp(-away * 2.6) + 0.20 * exp(-max(up, 0.0) * 2.4));
-        sky += 0.05 * power * (fbm(q * float2(1.6, 9.0) + 3.0) - 0.5) * (1.0 - smoothstep(0.1, 0.9, up));
+        sky += 0.05 * power * (fbm(float2(q.x * 1.6 + q.y * 0.9, q.y * 6.0 - q.x * 0.8) + 3.0) - 0.5) * (1.0 - smoothstep(0.1, 0.9, up));
         float air = sky * 0.92 + 0.02 * power;
         float3 ray = float3(q.x, up, LENS);
         float3 seen = float3(0.0, 1.0, 0.0);
@@ -344,7 +362,10 @@ half4 main(float2 xy) {
         // Shafts: what the near tower takes from the light between it and us.
         float taken = 0.0;
         float jitter = 0.6 * (grain(xy + 7.0) - 0.5) - 0.5;
-        for (int i = 1; i <= 9; i++) taken += shade(q + (lamp - q) * 0.62 * (float(i) + jitter) / 9.0);
+        for (int i = 1; i <= 9; i++) {
+            float f = (float(i) + jitter) / 9.0;
+            taken += shade(q + (lamp - q) * 0.62 * f, 0.34 + 0.75 * f);
+        }
         seen.x *= 1.0 - 0.34 * taken / 9.0 * (1.0 - smoothstep(0.2, 1.2, away));
         seen.x += 0.10 * power * exp(-away * 3.4);
         light += open * seen.x;
@@ -383,7 +404,8 @@ half4 main(float2 xy) {
         color = mix(back, color, mix(0.45, 0.85, dark));
         amount *= 1.0 - ground(down);
     }
-    // Dither, so the long gradients have no bands.
-    color += (grain(xy) - 0.5) / 255.0;
-    return half4(float4(mix(under.rgb, clamp(color, 0.0, 1.0), amount), mix(under.a, 1.0, amount)));
+    // Dither, last of all, so the long gradients have no steps: noise of one level of the screen to either side.
+    color = mix(under.rgb, clamp(color, 0.0, 1.0), amount) + (grain(xy) + grain(xy + 41.0) - 1.0) / 255.0;
+    float alpha = mix(under.a, 1.0, amount);
+    return half4(float4(clamp(color, 0.0, alpha), alpha));
 }
