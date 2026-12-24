@@ -140,6 +140,64 @@ Six double helices are here too (Kolahal 1.12.0):
 
 `helix-spire` and `helix-relief` are still pictures that change with the hour. The other four turn slowly.
 
+Ten jellyfish and their kin are here (Kolahal 1.12.0):
+
+- `jellyfish`: a sea nettle swims slowly up into the light, its frilled arms and long threads trailing into deep water.
+- `moon-jelly`: a moon jelly from below, nearly clear, against the round window of sky that the sea shows from underneath.
+- `jelly-bloom`: moon jellies at every depth under the last warm light of the day, near ones clear, far ones pale marks in the haze.
+- `jelly-lions-mane`: the widest jellyfish there is from below, its hundreds of hair-thin threads a veil that sinks into the deep.
+- `jelly-compass-rose`: a compass jellyfish from straight above, open like a flower, its arms and long tentacles in one slow turn.
+- `jelly-two-passing`: two mauve stingers pass each other at night, one close and one farther down, their threads crossing in the moonlight.
+- `jelly-atolla`: a crown jelly of the deep sea, seen from above in the dark as blue light runs around its ring.
+- `jelly-phantom`: a giant phantom jelly far down in the dark, its four long arms like cloths, found by the one light of a small submersible.
+- `crystal-jelly`: a crystal jelly drifts in the dark, clear as glass, with a ring of small green lights along its rim.
+- `comb-jelly`: a clear ball in dark water, its eight rows of combs running with rainbow light and two long threads behind it.
+
+Eleven more from the sea:
+
+- `siphonophore`: a colony of thousands hangs in the deep as one long glowing spiral, fishing with a curtain of threads.
+- `glass-octopus`: an octopus as clear as glass hangs in the deep, only its eyes, its nerves and its gut to be seen.
+- `anglerfish`: an anglerfish a thousand meters down, lit by nothing but the lure she carries before her own teeth.
+- `sea-angel`: a small clear sea snail rows through cold water on two wings, its insides glowing orange.
+- `manta`: a manta ray glides overhead, its pale belly toward you and the bright, broken surface behind it.
+- `humpback`: a humpback whale and her calf pass overhead in blue haze, under shafts of light from the surface.
+- `shoal`: hundreds of small silver fish turn as one slow wheel in the blue, and flash where the light finds them.
+- `cuttlefish`: a cuttlefish hovers at night while dark bands run over its skin, made by thousands of tiny color cells.
+- `sea-dragon`: a leafy sea dragon hangs among the kelp, and its leaves of skin sway with the weed.
+- `anemone`: a sea anemone seen close, its green arms tipped with glowing pink and bent by a slow swell.
+- `nautilus`: a nautilus shell cut in half: chamber after chamber in one spiral, with a light in its heart, turning slowly.
+
+Life at night, and life from very close:
+
+- `luna-moth`: a luna moth crosses the full moon, which shines through its pale green wings, the long tails trailing after it.
+- `firefly-meadow`: fireflies over tall grass after dusk, their flashes running through the field in waves.
+- `glowworm-cave`: glowworms on the roof of a river cave, their threads of sticky drops lit blue by their own lamps, and far ones like stars.
+- `glowing-mushrooms`: a tuft of mushrooms that shine by themselves on a rotting log, their gills the only light in the wood.
+- `queen-of-the-night`: the cactus flower that opens for one night: a bud by day, wide open around midnight, closed again at dawn.
+- `owl-eye`: an eagle owl's eye from very close, with the moon in it. The pupil is wide at night and small by day, and now and then it blinks.
+- `chameleon`: a chameleon's eye from very close: a turret of small scales, open only at a hole in front, that swings to look somewhere else now and then.
+- `dew-web`: a garden spider's web before sunrise, heavy with dew. Every drop shows the dawn upside down.
+- `dandelion`: a dandelion clock in front of the low sun, with every hair of its seeds drawn, letting some of them go on the wind.
+- `orchid`: a moth orchid in a dark room with a low light behind it: the light comes through the petals and shows their veins.
+- `butterfly-wing`: the wing of a blue butterfly from so near that you see its scales, with an eyespot laid in single ones.
+- `leaf-veins`: a broad leaf held against the sun, with light in every vein, and at night against the moon. It follows the hour.
+- `iris`: an eye's iris from very close, lit low from one side. The pupil is small at noon and wide at night.
+- `tree-rings`: the end of a felled trunk from close by, a ring for every year, in low light that rakes over the grain.
+- `mycelium`: small mushrooms in the last light of a forest, and under them the net of threads they belong to, which grows down through the day.
+- `slime-mold`: a golden slime mold has found its food and joined it by veins, and a slow pulse runs along them.
+
+What a microscope shows, drawn as scenes:
+
+- `cell-city`: inside a living cell: folded sheets cradle the open nucleus, and small lights travel out along threads.
+- `cell-division`: a cell divides once an hour: its chromosomes gather in the middle and are drawn apart to two bright poles.
+- `motor-protein`: a walking protein draws a bubble many times its size along a track inside a cell, one small step after another.
+- `neurons`: a forest of nerve cells in mist. Now and then a signal runs down one of them, through its body and out below.
+- `bloodstream`: red blood cells tumble slowly past through a small vessel, out of the dark and into the light.
+- `heart-fibers`: the wall of a heart from close by: strands of muscle in layers, and a slow wave that tightens them as it goes by.
+- `virus`: a single adenovirus turns in light from the side, its shell of small blocks and its twelve fibers half in shadow.
+- `diatoms`: algae in shells of glass, lit from behind: a large wheel of ribs and pores, and smaller ones that drift far off.
+- `radiolarian`: the glass skeleton of a plankton cell: three lattice spheres one within the other, turning slowly in the light.
+
 Each one describes itself in its first lines:
 
 ```glsl

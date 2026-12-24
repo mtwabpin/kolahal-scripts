@@ -6,7 +6,7 @@
 // @requires 1.12.0
 // @tags biology, eye, nature
 // @suits dark good, light good, wallpaper poor
-// @param eye blue|green|brown|grey = blue Eye color
+// @param eye blue|green|brown|gray = blue Eye color
 // @param fade 0.0..1.0 = 1.0 Fade toward the newest lines
 //
 // From the pupil outward: a dark beaded hem, a zone of fine threads, the collarette (the raised zigzag), and the
