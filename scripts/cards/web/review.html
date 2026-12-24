@@ -1,0 +1,144 @@
+<!-- Goes through the cards that are due: turn one, then say whether you knew it. cards.js keeps the answers. -->
+<style>
+  body { padding: 16px; }
+  #card {
+    display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 12px;
+    width: 100%; min-height: 220px; box-sizing: border-box; padding: 20px; border-radius: 24px;
+    background: var(--tile); color: var(--text); text-align: center; overflow-wrap: anywhere;
+  }
+  /* --fit is less than 1 only for long words at a very large font size: see fit(). */
+  #small { color: var(--muted); font-size: calc(16px * var(--fit, 1)); line-height: 1.4; }
+  #large { font-size: calc(var(--size, 32px) * var(--fit, 1)); line-height: 1.25; font-weight: 500; }
+  #large.long { --size: 24px; }
+  #large.longer { --size: 18px; font-weight: 400; }
+  #hint { color: var(--muted); font-size: 14px; }
+  .in { animation: in .18s ease-out; }
+  @keyframes in { from { opacity: 0; transform: scaleX(.92); } }
+  @media (prefers-reduced-motion: reduce) { .in { animation: none; } }
+  #row { display: flex; gap: 8px; margin-top: 12px; }
+  #row button { flex: 1 1 0; min-width: 0; min-height: 64px; padding: 8px; border-radius: 32px; line-height: 1.25; }
+  #row small { display: block; font-size: 13px; }
+  #again { background: var(--tile); color: var(--text); }
+  #left { margin: 12px 0 0; text-align: center; color: var(--muted); font-size: 14px; }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+</style>
+<button id="card">
+  <span id="small"></span>
+  <span id="large"></span>
+  <span id="hint"></span>
+</button>
+<div id="row">
+  <button id="again">Again<small>today</small></button>
+  <button id="turn">Show answer</button>
+  <button id="knew">I knew it<small id="when"></small></button>
+</div>
+<p id="left"></p>
+<script>
+const $ = (id) => document.getElementById(id);
+const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+// The answers that cards.js hasn't taken yet. A run can be left out when taps come quickly, so each has a number and is
+// sent again with the next touch until its number comes back in the data.
+const visit = Math.random().toString(36).slice(2, 10);
+let sent = 0, waiting = [];
+function send() {
+  if (!waiting.length) return;
+  let words = `got ${visit} ${waiting[0].n}`;
+  for (const a of waiting) {
+    if (words.length + a.word.length + 1 > 200) break;
+    words += ` ${a.word}`;
+  }
+  kolahal.run(words);
+}
+
+let queue = [], turned = false, again = 0, data;
+const known = new Set();
+
+// Takes the cards that are due now. The order of those that are here already stays: one to ask again is at the end.
+function take(d) {
+  data = d;
+  if (d.visit && d.visit.id === visit) waiting = waiting.filter((a) => a.n > d.visit.n);
+  const answered = new Set(waiting.map((a) => parseInt(a.word, 10)));
+  const due = new Map(d.cards.map((c) => [c.id, c]));
+  const before = queue[0];
+  const here = new Set(queue.map((c) => c.id));
+  queue = queue.filter((c) => due.has(c.id) || answered.has(c.id)).map((c) => due.get(c.id) || c);
+  const more = d.cards.filter((c) => !here.has(c.id) && !answered.has(c.id));
+  // One that was known and is due again is back by Undo: it comes first. The others go to the end.
+  const undone = more.filter((c) => known.delete(c.id));
+  queue = [...undone, ...queue, ...more.filter((c) => !undone.includes(c))];
+  if (!queue[0] || !before || queue[0].id !== before.id || queue[0].front !== before.front || queue[0].back !== before.back) turned = false;
+  draw(false);
+}
+
+function draw(moved) {
+  const c = queue[0];
+  $('turn').hidden = !c || turned;
+  $('again').hidden = $('knew').hidden = !c || !turned;
+  $('row').hidden = !c;
+  $('hint').hidden = !!c && turned;
+  if (c) {
+    const text = turned ? c.back : c.front;
+    $('small').textContent = turned ? c.front : c.fresh ? 'New' : '';
+    $('large').textContent = text;
+    $('large').className = text.length > 90 ? 'longer' : text.length > 28 ? 'long' : '';
+    $('hint').textContent = 'Tap to turn';
+    const days = 2 ** Math.min(data.boxes - 1, c.box);
+    $('when').textContent = days === 1 ? 'tomorrow' : `in ${days} days`;
+    const left = Math.max(queue.length, data.due - waiting.filter((a) => a.word.endsWith('+')).length);
+    $('left').textContent = `${count(left, 'card')} left today`;
+  } else {
+    $('small').textContent = '';
+    $('large').textContent = known.size + again ? 'Done for today' : 'Nothing due today';
+    $('large').className = '';
+    $('hint').textContent = data.next;
+    $('left').textContent = known.size + again ? `${known.size} known, ${again} asked again` : '';
+  }
+  $('small').hidden = !$('small').textContent;
+  $('left').hidden = !$('left').textContent;
+  $('card').disabled = !c;
+  fit();
+  if (moved) {
+    $('card').classList.remove('in');
+    void $('card').offsetWidth; // so that the animation starts anew
+    $('card').classList.add('in');
+  }
+}
+
+// A card is cut off past 1200 dp, and the buttons are at the end: words that would push them out get smaller.
+function fit() {
+  let f = 1;
+  document.body.style.removeProperty('--fit');
+  while (f > 0.4 && document.body.getBoundingClientRect().height > 1100) document.body.style.setProperty('--fit', (f -= 0.1).toFixed(1));
+}
+addEventListener('resize', fit);
+
+function turn() {
+  if (!queue[0]) return;
+  turned = !turned;
+  draw(true);
+  send();
+}
+function say(right) {
+  const c = queue.shift();
+  if (!c) return;
+  waiting.push({ n: ++sent, word: c.id + (right ? '+' : '-') });
+  if (right) known.add(c.id);
+  else {
+    again++;
+    queue.push({ ...c, box: 0, fresh: false });
+  }
+  turned = false;
+  draw(true);
+  send();
+}
+
+$('card').addEventListener('click', turn);
+$('turn').addEventListener('click', turn);
+$('again').addEventListener('click', () => say(false));
+$('knew').addEventListener('click', () => say(true));
+$('card').setAttribute('aria-live', 'polite');
+kolahal.ondata = take;
+take(kolahal.data);
+</script>
