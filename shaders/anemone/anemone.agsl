@@ -166,7 +166,7 @@ float3 paint(float2 p, float px) {
         float2 ax = line / ll;
         float2 q = p - root;
         float h = dot(q, ax) / ll;                               // 0 at the root, 1 at the tip
-        if (h < -0.35 || h > 1.25) continue;
+        if (h < -0.35 || h > 1.40) continue;
         float s = dot(q, float2(-ax.y, ax.x));
         if (abs(s) > 0.17) continue;
 
@@ -183,7 +183,7 @@ float3 paint(float2 p, float px) {
         float pinch = (h - 0.885) / 0.040;
         float neck = w * (1.0 - 0.32 * exp(-pinch * pinch));
         float tube = h < 0.0 ? length(float2(h * ll, s)) - neck : max(abs(s) - neck, (h - 0.955) * ll);
-        glow += exp(-max(tip, 0.0) * 42.0) * (0.35 + 0.65 * closer);
+        glow += exp(-max(tip, 0.0) * 42.0) * (0.35 + 0.65 * closer) * (1.0 - smoothstep(1.12, 1.40, h));
         float cover = sat(0.5 - min(tube, tip) / px);
         if (cover <= 0.0) continue;
 
@@ -239,7 +239,8 @@ half4 main(float2 xy) {
         color = back + over * mix(0.60, 0.80, dark) / (1.0 + 1.7 * l);
         amount *= 1.0 - ground(y);
     }
-    // Dither, so the long gradients have no bands.
-    color += (hash2(xy) - 0.5) / 255.0;
-    return half4(float4(mix(under.rgb, clamp(color, 0.0, 1.0), amount), mix(under.a, 1.0, amount)));
+    // Dither, last of all, so the long gradients have no steps: noise of one level of the screen to either side.
+    color = mix(under.rgb, clamp(color, 0.0, 1.0), amount) + (hash2(xy) + hash2(xy + 41.0) - 1.0) / 255.0;
+    float alpha = mix(under.a, 1.0, amount);
+    return half4(float4(clamp(color, 0.0, alpha), alpha));
 }
