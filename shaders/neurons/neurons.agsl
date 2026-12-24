@@ -37,6 +37,27 @@ float noise(float2 p) {
     return mix(mix(hash2(i), hash2(i + float2(1, 0)), f.x), mix(hash2(i + float2(0, 1)), hash2(i + float2(1, 1)), f.x), f.y);
 }
 
+// A direction for each corner of the squares that noise is made of.
+float2 slant(float2 p) {
+    float3 q = fract(float3(p.xyx) * float3(0.1031, 0.1030, 0.0973));
+    q += dot(q, q.yzx + 33.33);
+    return fract((q.xx + q.yz) * q.zy) * 2.0 - 1.0;
+}
+
+// Smooth noise around 0.5 (gradient noise), for what is wide and dim. It has slopes at the corners and not heights,
+// blends them by a curve with no kink, and is turned by 37 degrees, so its squares don't show.
+float billow(float2 p) {
+    p = float2(0.7986 * p.x - 0.6018 * p.y, 0.6018 * p.x + 0.7986 * p.y);
+    float2 i = floor(p);
+    float2 f = p - i;
+    float2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    float a = dot(slant(i), f);
+    float b = dot(slant(i + float2(1.0, 0.0)), f - float2(1.0, 0.0));
+    float c = dot(slant(i + float2(0.0, 1.0)), f - float2(0.0, 1.0));
+    float d = dot(slant(i + float2(1.0, 1.0)), f - float2(1.0, 1.0));
+    return 0.5 + 1.2 * mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+
 // The nearest branch so far: gap to its skin, how far out on the tube (0 middle, 1 edge), its
 // place along the path (above 0 toward the body, below 0 on the axon), and whether it is the one a signal takes.
 // `way` is the signal's path alone: gap and place.
@@ -161,7 +182,9 @@ float3 scene(float2 p, float px, float3 back) {
     float2 sun = float2(0.16, 0.50);
     // On a wide screen the light reaches farther to the sides.
     float beside = abs(p.x - sun.x);
-    float away = length(float2(min(beside, 0.66) + 0.35 * max(beside - 0.66, 0.0), 0.72 * (p.y - sun.y)));
+    float past = clamp((beside - 0.36) / 0.60, 0.0, 1.0);
+    beside -= 0.195 * past * past + 0.65 * max(beside - 0.96, 0.0);    // with no kink, which would show as a line
+    float away = length(float2(beside, 0.72 * (p.y - sun.y)));
 
     float3 deep = back * mix(float3(0.918, 0.914, 0.938), float3(0.30, 0.30, 0.36), dark);
     float3 mist = mix(mix(float3(0.985, 0.955, 0.925), back, 0.3), mix(float3(0.215, 0.345, 0.420), back, 0.15), dark);
@@ -169,7 +192,7 @@ float3 scene(float2 p, float px, float3 back) {
     float3 spark = mix(float3(0.90, 0.50, 0.30), float3(1.0, 0.78, 0.50), dark);
     float air = exp(-away * away * 1.9) + 0.22 * exp(-away * 1.2);
     // Mist hangs in banks, so the light is not a plain disc.
-    float bank = noise(p * float2(1.6, 2.6) + 4.0) * 0.6 + noise(p * float2(3.7, 5.0) + 9.0) * 0.4;
+    float bank = billow(p * float2(1.6, 2.6) + 4.0) * 0.6 + billow(p * float2(3.7, 5.0) + 9.0) * 0.4;
     air *= 0.62 + 0.72 * bank;
     float3 sky = mix(deep, mist, clamp(air, 0.0, 1.0));
     sky = mix(sky, lamp, 0.55 * exp(-away * away * 11.0) * (0.6 + 0.6 * bank));
@@ -270,7 +293,8 @@ half4 main(float2 xy) {
         color = max(back + part / (1.0 + 1.9 * l * dark), 0.0);
         amount *= 1.0 - ground(y);
     }
-    // Dither, so the long gradients have no bands.
-    color += (hash2(xy) - 0.5) / 200.0;
-    return half4(float4(mix(under.rgb, clamp(color, 0.0, 1.0), amount), mix(under.a, 1.0, amount)));
+    // Dither, last of all, so the long gradients have no steps: noise of one level of the screen to either side.
+    color = mix(under.rgb, clamp(color, 0.0, 1.0), amount) + (hash2(xy) + hash2(xy + 41.0) - 1.0) / 255.0;
+    float alpha = mix(under.a, 1.0, amount);
+    return half4(float4(clamp(color, 0.0, alpha), alpha));
 }
