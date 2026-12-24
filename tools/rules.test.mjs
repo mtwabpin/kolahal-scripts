@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import { deepStrictEqual } from 'node:assert';
 import { examples } from './examples.mjs';
-import { PACK_BYTES, checkScript, checkShader, codeOnly, commentLang, languageOf, namesIn, packIssues, scriptHeader, shaderHeader } from './rules.mjs';
+import { EVENTS, EVENTS_NEW, EVENTS_NEW_USES, PACK_BYTES, USES, checkScript, checkShader, codeOnly, commentLang, languageOf, namesIn, packIssues, scriptHeader, shaderHeader } from './rules.mjs';
 
 const said = (issues) => issues.map((x) => `${x.line}: ${x.text}`);
 
@@ -258,6 +258,24 @@ test('@on vpn is an event, and needs Kolahal 1.15.0', () => {
   deepStrictEqual(issues('vpn', '1.15.0'), []);
   deepStrictEqual(issues('wifi, vpn', '1.14.0').length, 1);
   deepStrictEqual(issues('wifi', '1.14.0'), []);
+});
+
+test('the events of Kolahal 1.17.0 need it, and todo and reminder need their @uses line', () => {
+  const check = (header) => checkScript({ name: 'gate', lang: 'lua', code: `${header}\nlog(event.name)\n` });
+  for (const event of EVENTS_NEW) {
+    const uses = EVENTS_NEW_USES[event];
+    const head = `-- @on unlock, ${event}${uses ? `\n-- @uses ${uses}` : ''}`;
+    const old = (r) => said(check(`${head}\n-- @requires ${r}`).library).filter((x) => x.includes(`@on ${event}`));
+    deepStrictEqual(old('1.17.0'), []);
+    deepStrictEqual(old('1.16.0').length, 1);
+    deepStrictEqual(said(check(head).kolahal), []);
+  }
+  deepStrictEqual(said(check('-- @on todo, reminder').kolahal), [
+    '1: @on todo needs a `-- @uses todos` line', '1: @on reminder needs a `-- @uses reminders` line',
+  ]);
+  // The @uses item and the event have names of their own.
+  deepStrictEqual(check('-- @on dnd').kolahal.length, 1);
+  deepStrictEqual(EVENTS.filter((e) => USES.includes(e)), []);
 });
 
 // What Kolahal's own tests check too, case by case, is in its site/scripts/plugin-cases.json.

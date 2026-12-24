@@ -183,7 +183,8 @@ whole site, a folder for each version branch, as GitHub publishes it.
 - An `@uses` line for everything that needs one: `internet` as [above](#a-plugin-that-uses-the-internet),
   `apps` for `apps.list()`, `clipboard` for
   `clipboard.get()` and `.set()`, `notifications` for `notifications.recent()` and
-  `@on notification`, `commands` for `launcher.run()`, `dnd` for `device.dnd()` and `.setDnd()`,
+  `@on notification`, `todos` for `todos.list()`, `todos.setDone()` and `@on todo`, `reminders` for `reminders.list()` and
+  `@on reminder`, `commands` for `launcher.run()`, `dnd` for `device.dnd()` and `.setDnd()`,
   `work` for `device.work()` and `.setWork()`, `usage` for `usage.*`, `tty` for `tty.screen()`,
   `effects` for `shader.play()`, `termux` for `termux.run()`, `backup` for `backup.text()`, `.zip()` and `.files()`,
   `schedule` for `schedule.*`, `files` for `files.*` (but `files.zip()`, see below) and `wallpaper` for `wallpaper.set()`, as
@@ -235,6 +236,8 @@ whole site, a folder for each version branch, as GitHub publishes it.
   `shader` or `web`. A `pager` is `"arrows"` or `"names"`.
 - An `@shaders` line that names each file in the plugin's `shaders` folder, and an `@web` line that names each in its `web`
   folder, and no other.
+- `@requires 1.17.0` or newer for a plugin on one of the events `battery`, `screen-off`, `do-not-disturb`, `ringer`,
+  `power-saver`, `airplane`, `theme`, `alarm`, `todo` and `reminder`.
 - `@requires 1.17.0` or newer for an `@modules` line, which names each file in the plugin's `modules` folder and no other.
   Each is taken in with `require` somewhere, and has no header lines.
 - `@requires 1.9.0` or newer for `@uses termux`, `@requires 1.12.0` for `@uses backup` and `@uses schedule`,
