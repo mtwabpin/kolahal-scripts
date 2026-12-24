@@ -135,7 +135,7 @@ float3 paint(float2 p, float px) {
         float stem = sat((w - abs(s - 0.0035 * sin(arc * 90.0))) / (e * 1.15) + 0.5) * smoothstep(0.25, 0.45, turns);
         cover = max(cover, stem * seen);
         body += white * stem * seen * 0.85;
-        light += ice * exp(-abs(s) * 60.0) * 0.16 * seen * grow;
+        light += ice * exp(-abs(s) * 60.0) * 0.16 * seen * grow * (1.0 - smoothstep(END - 0.12, END, turns));
         if (turns < END - 0.295) {
             // Threads fall outward and trail behind. Never thinner than a pixel and a half: fainter instead.
             if (s > 0.0 && s < 0.23) {
@@ -226,7 +226,8 @@ half4 main(float2 xy) {
         color = back + over * mix(0.60, 0.80, dark) / (1.0 + 1.7 * l);
         amount *= 1.0 - ground(y);
     }
-    // Dither, so the long gradients have no bands.
-    color += (hash2(xy) - 0.5) / 255.0;
-    return half4(float4(mix(under.rgb, clamp(color, 0.0, 1.0), amount), mix(under.a, 1.0, amount)));
+    // Dither, last of all, so the long gradients have no steps: noise of one level of the screen to either side.
+    color = mix(under.rgb, clamp(color, 0.0, 1.0), amount) + (hash2(xy) + hash2(xy + 41.0) - 1.0) / 255.0;
+    float alpha = mix(under.a, 1.0, amount);
+    return half4(float4(clamp(color, 0.0, alpha), alpha));
 }
