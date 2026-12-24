@@ -1,0 +1,179 @@
+<title>Mines</title>
+<link rel="stylesheet" href="game.css">
+<style>
+  .drawing rect { fill: var(--accent); fill-opacity: .3; }
+  .drawing .open rect { fill: var(--tile); fill-opacity: .45; }
+  .drawing .hit rect { fill: var(--bad); fill-opacity: 1; }
+  .drawing text { font-size: 24px; font-weight: 600; fill: var(--c, var(--text)); }
+  .n1 { --c: var(--info); } .n2 { --c: var(--good); } .n3 { --c: var(--bad); } .n4 { --c: var(--accent); } .n5 { --c: var(--warn); }
+  .drawing path { fill: var(--text); }
+  .drawing .hit path { fill: var(--card); }
+  .drawing .flag path { fill: var(--bad); transform-origin: center; transform-box: fill-box; animation: plant .15s ease-out; }
+  .drawing .wrong path { fill: var(--muted); }
+  .drawing .cross { stroke: var(--bad); stroke-width: 3; stroke-linecap: round; }
+  @keyframes plant { from { transform: scale(1.7); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .drawing .flag path { animation: none; } }
+</style>
+
+<div class="top"><p id="state" aria-live="polite"></p><p id="time"></p></div>
+<div class="board drawing"><svg aria-hidden="true"></svg><div class="fields"></div></div>
+<div class="stack">
+  <div id="play" class="row"><button id="new">New</button><button id="flags" aria-pressed="false">Flag</button></div>
+  <div id="levels" class="row" hidden>
+    <button data-level="e">Easy</button><button data-level="m">Medium</button><button data-level="h">Hard</button>
+    <button id="back">Back</button>
+  </div>
+</div>
+
+<script src="game.js"></script>
+<script src="rules.js"></script>
+<script>
+const HOLD = 350; // how long a finger rests on a field for a flag, in milliseconds
+const FLAG = 'M17 11v27h3V28h14l-4-7 4-7H20v-3z';
+const MINE = 'M24 11l3 5 5-2-2 5 5 3-5 3 2 5-5-2-3 5-3-5-5 2 2-5-5-3 5-3-2-5 5 2z';
+
+let level = 'e', game = null, toLay = 0, seconds = 0, flags = false, best = {}, ticking = 0;
+const board = document.querySelector('.board'), svg = document.querySelector('svg'), grid = document.querySelector('.fields');
+
+/** The room for a board: the card's width, and what the screen has under the page's title and over the buttons. */
+const room = () => [document.body.clientWidth - 16, (screen.height || 740) - 330];
+
+let drawn = [], drawnOf = '';
+/** Makes the fields, once for each size of the board. */
+function build() {
+  const { wide, fields } = game, high = fields.length / wide;
+  if (drawnOf === `${wide} ${high}`) return;
+  drawnOf = `${wide} ${high}`;
+  svg.setAttribute('viewBox', `0 0 ${wide * 48} ${high * 48}`);
+  svg.innerHTML = fields.map(() => '<g></g>').join('');
+  board.style.maxWidth = `${wide * 56}px`;
+  grid.style.gridTemplate = `repeat(${high}, 1fr) / repeat(${wide}, 1fr)`;
+  grid.replaceChildren();
+  drawn = fields.map((_, i) => {
+    const button = document.createElement('button');
+    grid.append(button);
+    touch(button, i);
+    return { g: svg.children[i], button, was: '' };
+  });
+}
+
+/** A tap opens field [i], and a finger that rests on it sets a flag or takes it away, as soon as it rested long enough. */
+function touch(button, i) {
+  let timer = 0, held = false;
+  button.addEventListener('pointerdown', () => {
+    held = false;
+    clearTimeout(timer);
+    timer = setTimeout(() => { held = true; turn(flag, i); }, HOLD);
+  });
+  for (const end of ['pointerup', 'pointercancel', 'pointerleave']) button.addEventListener(end, () => clearTimeout(timer));
+  press(button, () => {
+    if (held) { held = false; return; }
+    turn(flags && !game?.fields[i].open ? flag : open, i);
+  });
+}
+
+const isPlaying = () => game && !isWon(game) && !isLost(game) && !$('play').hidden;
+
+function turn(what, i) {
+  if (!isPlaying()) return;
+  if (what === open && !isLaid(game) && !game.fields[i].flag) {
+    const mine = lay(game.wide, game.fields.length / game.wide, toLay, i);
+    game = { wide: game.wide, fields: game.fields.map((f, n) => ({ ...f, mine: mine[n] })) };
+  }
+  const next = what(game, i);
+  if (!next) return;
+  game = next;
+  const won = isWon(game);
+  if (won && !(best[level] <= seconds)) best[level] = seconds;
+  // Nothing to keep before the first field is open.
+  if (isLaid(game)) changed(won || isLost(game));
+  draw();
+  tick();
+}
+
+function draw() {
+  const { fields } = game, won = isWon(game), lost = isLost(game), over = won || lost;
+  build();
+  drawn.forEach((field, i) => {
+    const f = fields[i], near = f.open && !f.mine ? minesAround(game, i) : 0;
+    const mine = f.mine && (f.open || (lost && !f.flag)), flagged = f.flag || (won && f.mine), wrong = lost && f.flag && !f.mine;
+    const now = `${f.open} ${near} ${mine} ${flagged} ${wrong}`, x = i % game.wide * 48, y = Math.floor(i / game.wide) * 48;
+    if (field.was !== now) {
+      field.was = now;
+      field.g.setAttribute('class', `${f.open ? 'open' : ''} ${f.open && f.mine ? 'hit' : ''} ${flagged && !mine ? 'flag' : ''} ${wrong ? 'wrong' : ''} n${near}`);
+      field.g.setAttribute('transform', `translate(${x} ${y})`);
+      field.g.innerHTML = `<rect x="1.5" y="1.5" width="45" height="45" rx="8"/>${near ? `<text x="24" y="25">${near}</text>` : ''}`
+        + (mine ? `<path d="${MINE}"/>` : flagged ? `<path d="${FLAG}"/>` : '') + (wrong ? '<path class="cross" d="M13 13L35 35M35 13L13 35"/>' : '');
+    }
+    const what = f.open ? (f.mine ? 'mine' : near ? `${near} near` : 'nothing near') : wrong ? 'wrong flag' : flagged ? 'flag' : mine ? 'mine' : 'closed';
+    field.button.setAttribute('aria-label', `Row ${Math.floor(i / game.wide) + 1}, column ${i % game.wide + 1}: ${what}`);
+  });
+  $('flags').hidden = over;
+  $('flags').setAttribute('aria-pressed', flags);
+  $('new').className = over ? 'main' : '';
+  $('new').textContent = over ? 'New game' : 'New';
+  const mines = isLaid(game) ? fields.filter((f) => f.mine).length : toLay, left = mines - fields.filter((f) => f.flag).length;
+  write('state', won ? 'All clear' : lost ? 'That was a mine' : isLaid(game) ? `${left} ${left === 1 ? 'mine' : 'mines'} left` : `${mines} mines. Tap to open, hold to flag`);
+  time();
+}
+
+function time() {
+  const has = best[level] !== undefined, started = game && isLaid(game);
+  write('time', isWonNow() && best[level] === seconds ? `${clock(seconds)}, your best` : started ? clock(seconds) : has ? `Best ${clock(best[level])}` : '');
+}
+const isWonNow = () => game && isWon(game);
+
+/** The clock goes while a game does, and the page is seen. */
+function tick() {
+  clearInterval(ticking);
+  if (isPlaying() && isLaid(game) && !document.hidden) ticking = setInterval(() => { if (seconds < 5999) seconds++; time(); }, 1000);
+}
+document.addEventListener('visibilitychange', tick);
+
+function choose() {
+  $('back').hidden = !game || !isLaid(game) || isWon(game) || isLost(game);
+  only('levels');
+  write('state', 'Pick a level');
+  tick();
+}
+function begin(to) {
+  level = to;
+  const size = sizeOf(level, ...room());
+  game = newGame(size);
+  toLay = size.mines;
+  seconds = 0;
+  flags = false;
+  only('play');
+  draw();
+  tick();
+}
+
+function load(data) {
+  level = LEVELS[data?.level] ? data.level : 'e';
+  best = { ...data?.best };
+  const kept = fromText(data?.game, data?.wide);
+  if (!kept) { begin(level); choose(); return; }
+  game = kept;
+  seconds = data.seconds ?? 0;
+  only('play');
+  draw();
+  tick();
+}
+const changed = keeper(() => `${level} ${isWon(game) ? 'won' : isLost(game) ? 'lost' : 'on'} ${seconds} ${game.wide} ${toText(game)}`, load);
+
+// The card can get its width only after the page has loaded: a board nobody touched is made again to fit.
+addEventListener('resize', () => {
+  if (!game || isLaid(game) || game.fields.some((f) => f.flag)) return;
+  const size = sizeOf(level, ...room());
+  if (size.wide === game.wide && size.wide * size.high === game.fields.length) return;
+  game = newGame(size);
+  toLay = size.mines;
+  draw();
+  if (!$('levels').hidden) write('state', 'Pick a level');
+});
+press($('new'), choose);
+press($('back'), () => { only('play'); draw(); tick(); });
+press($('flags'), () => { flags = !flags; draw(); });
+for (const button of document.querySelectorAll('[data-level]')) press(button, () => begin(button.dataset.level));
+load(kolahal.data);
+</script>
