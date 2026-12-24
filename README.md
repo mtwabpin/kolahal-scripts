@@ -129,6 +129,17 @@ Three planets and two watches are here too (Kolahal 1.12.0), made for the home s
 - `movement`: a watch movement laid open, with a cage that turns once a minute. A small dial tells the time.
 - `openwork`: a skeleton watch whose hands show the time. In both watches the mainspring shows the battery.
 
+Six double helices are here too (Kolahal 1.12.0):
+
+- `helix-spire`: towers of girders above a sea of cloud. The sun crosses behind them with the hour, and the moon at night.
+- `helix-relief`: cut in a stone wall, under one low light that walks round it with the hour.
+- `helix-stairwell`: the view along the axis, with lace plates drifting past toward one far light.
+- `helix-close`: a lens close to dark strands, with glowing pairs between them. It asks the most of the phone.
+- `helix-silk`: fine threads, held tight at the top and coming loose below.
+- `helix-stars`: stars and dust, as large as an arm of a galaxy.
+
+`helix-spire` and `helix-relief` are still pictures that change with the hour. The other four turn slowly.
+
 Each one describes itself in its first lines:
 
 ```glsl
