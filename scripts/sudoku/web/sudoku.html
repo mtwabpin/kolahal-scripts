@@ -1,0 +1,149 @@
+<title>Sudoku</title>
+<link rel="stylesheet" href="game.css">
+<style>
+  .board { max-width: 440px; }
+  .fields { grid-template: repeat(9, 1fr) / repeat(9, 1fr); }
+  .drawing rect { fill: var(--accent); fill-opacity: 0; }
+  .drawing rect.near { fill: var(--tile); fill-opacity: .6; }
+  .drawing rect.same { fill-opacity: .25; }
+  .drawing rect.on { fill-opacity: .45; }
+  .drawing .number { font-size: 23px; fill: var(--accent); }
+  .drawing .given { font-weight: 600; fill: var(--text); }
+  .drawing .clash { fill: var(--bad); text-decoration: underline; }
+  .drawing .note { font-size: 10.5px; fill: var(--muted); }
+  .drawing path { fill: none; stroke: var(--line); stroke-width: 1; }
+  .drawing path.box { stroke: var(--muted); stroke-width: 1.8; stroke-linecap: square; }
+  .pad button { flex-basis: 17%; font-size: 20px; }
+  .pad { margin-bottom: 8px; }
+  #erase { font-size: 15px; }
+</style>
+
+<div class="top"><p id="state" aria-live="polite"></p><p id="solved"></p></div>
+<div class="board drawing"><svg viewBox="0 0 360 360" aria-hidden="true"></svg><div class="fields"></div></div>
+<div class="stack">
+  <div id="play">
+    <div class="row pad"></div>
+    <div class="row">
+      <button id="new">New</button><button id="notes" aria-pressed="false">Notes</button><button id="undo">Undo</button>
+    </div>
+  </div>
+  <div id="levels" class="row" hidden>
+    <button data-level="e">Easy</button><button data-level="m">Medium</button><button data-level="h">Hard</button>
+    <button id="back">Back</button>
+  </div>
+</div>
+
+<script src="game.js"></script>
+<script src="rules.js"></script>
+<script>
+let level = 'm', fields = null, at = -1, notes = false, before = [], won = false, wins = {};
+
+const svg = document.querySelector('svg'), grid = document.querySelector('.fields'), pad = document.querySelector('.pad');
+const make = (name, attributes, parent) => {
+  const e = document.createElementNS('http://www.w3.org/2000/svg', name);
+  for (const key in attributes) e.setAttribute(key, attributes[key]);
+  parent.append(e);
+  return e;
+};
+const drawn = ROW.map((row, i) => {
+  const x = COLUMN[i] * 40, y = row * 40;
+  const back = make('rect', { x, y, width: 40, height: 40 }, svg), number = make('text', { x: x + 20, y: y + 21 }, svg);
+  const small = make('g', {}, svg), button = document.createElement('button');
+  grid.append(button);
+  press(button, () => { if (fields && !won) { at = i; draw(); } });
+  return { back, number, small, button };
+});
+let thin = '', thick = '';
+for (let k = 0; k <= 9; k++) {
+  const line = `M${k * 40} 0V360M0 ${k * 40}H360`;
+  if (k % 3) thin += line; else thick += line;
+}
+make('path', { d: thin }, svg);
+make('path', { class: 'box', d: thick }, svg);
+
+const keys = Array.from({ length: 10 }, (_, k) => {
+  const button = document.createElement('button'), number = (k + 1) % 10;
+  button.textContent = number || 'Erase';
+  if (!number) button.id = 'erase';
+  pad.append(button);
+  press(button, () => type(number));
+  return button;
+});
+
+function type(number) {
+  if (at < 0 || won) return;
+  const next = enter(fields, at, number, notes);
+  if (!next) return;
+  before.push(fields);
+  fields = next;
+  won = isSolved(fields);
+  if (won) { wins[level] = (wins[level] ?? 0) + 1; at = -1; before = []; }
+  changed(won);
+  draw();
+}
+
+function draw() {
+  const wrong = fields ? clashes(fields) : new Set(), now = at >= 0 ? fields[at].number : 0;
+  drawn.forEach(({ back, number, small, button }, i) => {
+    const field = fields?.[i] ?? { given: false, number: 0, notes: 0 };
+    back.setAttribute('class', i === at ? 'on' : now && field.number === now ? 'same' : at >= 0 && PEERS[at].includes(i) ? 'near' : '');
+    number.textContent = field.number || '';
+    number.setAttribute('class', `number${field.given ? ' given' : ''}${wrong.has(i) ? ' clash' : ''}`);
+    const noted = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter((n) => field.notes & bit(n));
+    if (small.dataset.notes !== String(field.notes)) {
+      small.dataset.notes = field.notes;
+      small.replaceChildren();
+      for (const n of noted) make('text', { class: 'note', x: COLUMN[i] * 40 + 8.5 + (n - 1) % 3 * 11.5, y: ROW[i] * 40 + 9 + Math.floor((n - 1) / 3) * 11.5 }, small).textContent = n;
+    }
+    const what = field.number ? `${field.number}${field.given ? ', given' : ''}${wrong.has(i) ? ', twice' : ''}` : noted.length ? `notes ${noted.join(' ')}` : 'empty';
+    button.setAttribute('aria-label', `Row ${ROW[i] + 1}, column ${COLUMN[i] + 1}: ${what}`);
+    button.setAttribute('aria-pressed', i === at);
+  });
+  // A number that is there nine times is done, so its key goes.
+  keys.forEach((key, k) => key.classList.toggle('none', !fields || (k < 9 && fields.filter((f, i) => f.number === k + 1 && !wrong.has(i)).length === 9)));
+  $('undo').classList.toggle('none', !before.length);
+  // Once it is solved there is only one thing left to do.
+  pad.hidden = $('notes').hidden = $('undo').hidden = won;
+  $('notes').setAttribute('aria-pressed', notes);
+  $('new').textContent = won ? 'New sudoku' : 'New';
+  $('new').className = won ? 'main' : '';
+  const left = fields ? leftIn(fields) : 0;
+  write('state', !fields ? 'Pick a level' : won ? 'Solved' : wrong.size && !left ? 'A number is there twice' : at < 0 && !before.length ? 'Tap a field, then a number' : `${left} left`);
+  const solved = Object.values(wins).reduce((a, b) => a + b, 0);
+  write('solved', solved ? `${solved} solved` : '');
+}
+
+function choose() {
+  $('back').hidden = !fields || won;
+  only('levels');
+  write('state', 'Pick a level');
+}
+
+function load(data) {
+  fields = fromText(data?.game);
+  level = LEVELS[data?.level] ? data.level : 'm';
+  wins = data?.wins ?? {};
+  won = !!fields && isSolved(fields);
+  [at, before] = [-1, []];
+  draw();
+  if (fields) only('play'); else choose();
+}
+
+const changed = keeper(() => `${level} ${won ? 'won' : 'on'} ${toText(fields)}`, load);
+
+press($('new'), choose);
+press($('back'), () => { only('play'); draw(); });
+press($('notes'), () => { notes = !notes; draw(); });
+press($('undo'), () => { if (before.length) { fields = before.pop(); changed(); draw(); } });
+for (const button of document.querySelectorAll('[data-level]')) {
+  press(button, () => {
+    level = button.dataset.level;
+    fields = gameOf(newSudoku(level));
+    [at, before, notes, won] = [-1, [], false, false];
+    changed(true);
+    only('play');
+    draw();
+  });
+}
+load(kolahal.data);
+</script>

@@ -1,0 +1,30 @@
+/* What every game looks like. The colors are the theme's, which Kolahal gives the page. The same file is in sudoku,
+   2048, mines and typing, as a plugin reads only its own files: change all four together. */
+html { direction: ltr; } /* a board, its fields and the numbers are from left to right in every language */
+body { padding: 8px 8px 12px; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+p { margin: 0; }
+[hidden]:not(.stack > *) { display: none !important; }
+:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+
+/* The line over the board: how the game stands on the left, and one more thing on the right. */
+.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; column-gap: 12px; min-height: 40px; padding: 0 4px; font-variant-numeric: tabular-nums; }
+.top :last-child:not(:first-child) { color: var(--muted); }
+
+/* The board. What is drawn in it is as large as its place, whatever the phone's font size. */
+.board { position: relative; margin: 0 auto 8px; touch-action: manipulation; }
+.drawing svg { display: block; width: 100%; overflow: visible; }
+.drawing text { text-anchor: middle; dominant-baseline: central; fill: var(--text); }
+
+/* Over the board: a button for each field, with its words for a screen reader. */
+.fields { position: absolute; inset: 0; display: grid; }
+.fields button { min-width: 0; min-height: 0; padding: 0; border-radius: 0; background: none; touch-action: manipulation; }
+
+/* The buttons under the board, in rows that they fill evenly. What isn't there keeps its place, so nothing jumps. */
+.stack { display: grid; }
+.stack > * { grid-area: 1 / 1; align-self: start; min-width: 0; }
+.stack > [hidden] { display: block; visibility: hidden; }
+.row, .stack > .row[hidden] { display: flex; flex-wrap: wrap; gap: 8px; }
+.row button { flex: 1 1 28%; min-width: 0; padding: 0 8px; background: var(--tile); color: var(--text); }
+#levels button { flex-basis: 20%; padding: 0 4px; }
+.row button.main, .row button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.row button.none { visibility: hidden; }
