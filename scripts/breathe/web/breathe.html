@@ -1,0 +1,185 @@
+<title>Breathe</title>
+<style>
+  body { padding: 16px; text-align: center; }
+  p { margin: 0; }
+  .stage { position: relative; width: min(100%, 288px); aspect-ratio: 1; margin: 0 auto; }
+  .stage svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .stage circle { fill: none; stroke-width: 4; }
+  .track { stroke: var(--line); }
+  .way { stroke: var(--accent); stroke-linecap: round; transform: rotate(-90deg); transform-origin: center; }
+  /* The breath: a wide pale circle and a smaller, stronger one, which grow together. */
+  .breath { position: absolute; inset: 8%; border-radius: 50%; background: var(--accent); will-change: transform; }
+  .wide { opacity: .16; }
+  .near { opacity: .22; inset: 16%; }
+  .words { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  /* Line heights have no unit, so they grow with a large font. */
+  .step { font-size: 22px; line-height: 1.27; font-weight: 500; }
+  .count { font-size: 40px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .under { color: var(--muted); min-height: 1.5em; margin-top: 12px; font-variant-numeric: tabular-nums; }
+  .rounds { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; margin: 8px 0; }
+  .rounds span { min-width: 7em; font-variant-numeric: tabular-nums; }
+  .rounds button { width: 48px; padding: 0; background: var(--tile); color: var(--text); font-size: 24px; line-height: 1; }
+  .hidden { visibility: hidden; }
+  #go { min-width: 160px; }
+  .note { color: var(--muted); font-size: 14px; line-height: 1.43; margin-top: 12px; }
+  .said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+</style>
+
+<div class="stage" aria-hidden="true">
+  <svg viewBox="0 0 288 288">
+    <circle class="track" cx="144" cy="144" r="141"/>
+    <circle class="way" id="way" cx="144" cy="144" r="141" pathLength="100" stroke-dasharray="0 200"/>
+  </svg>
+  <div class="breath wide" id="wide"></div>
+  <div class="breath near" id="near"></div>
+  <div class="words"><p class="step" id="step"></p><p class="count" id="count"></p></div>
+</div>
+<p class="said" id="said" aria-live="polite"></p>
+<p class="under" id="under"></p>
+<div class="rounds" id="rounds">
+  <button id="less" aria-label="One round fewer">−</button>
+  <span id="many" aria-live="polite"></span>
+  <button id="more" aria-label="One round more">+</button>
+</div>
+<button id="go"></button>
+<p class="note" id="note"></p>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const WORDS = { in: 'Breathe in', hold: 'Hold', out: 'Breathe out' };
+const READY = 3;                 // seconds to get ready, before the first round
+const SMALL = 0.55;              // the circle after a breath out, of its full size
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+
+let plan = kolahal.data;         // { id, steps: [[what, seconds], …], rounds, most }
+let rounds = plan.rounds;
+let state = 'rest';              // rest, on, paused or done
+let at = 0;                      // seconds since Start
+let last = 0;                    // the time of the last frame
+let frame = 0;
+let spoken = '';
+
+const round = () => plan.steps.reduce((sum, [, seconds]) => sum + seconds, 0);
+const time = (s) => (s < 60 ? `${s} s` : `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60} s` : ''}`);
+const many = (n) => (n === 1 ? '1 round' : `${n} rounds`);
+// Text is set only when it changes, so a frame costs no layout.
+const write = (id, text) => { if ($(id).textContent !== text) $(id).textContent = text; };
+const say = (text) => { if (text !== spoken) { spoken = text; write('said', text); } };
+/** A breath starts and ends slowly. */
+const ease = (x) => (1 - Math.cos(Math.PI * x)) / 2;
+
+/** What [t] seconds after the first breath are: the step, the seconds left in it, the round and how full the lungs are. */
+function moment(t) {
+  const inRound = t % round();
+  let from = 0, full = 0;
+  for (const [what, seconds] of plan.steps) {
+    const gone = inRound - from;
+    if (gone < seconds) {
+      if (what === 'in') full = ease(gone / seconds);
+      if (what === 'out') full = 1 - ease(gone / seconds);
+      return { what, left: Math.ceil(seconds - gone), number: Math.floor(t / round()) + 1, full };
+    }
+    if (what !== 'hold') full = what === 'in' ? 1 : 0;
+    from += seconds;
+  }
+}
+
+function size(full) {
+  // Without motion the circle keeps one size, and the words and the seconds do the work.
+  const scale = calm.matches ? 0.8 : SMALL + (1 - SMALL) * full;
+  $('wide').style.transform = $('near').style.transform = `scale(${scale.toFixed(4)})`;
+}
+const way = (part) => {
+  // A dash of no length would still draw its round end.
+  $('way').style.visibility = part > 0 ? '' : 'hidden';
+  $('way').setAttribute('stroke-dasharray', `${(part * 100).toFixed(2)} 200`);
+};
+
+/** The moment [at], while it runs or is paused. */
+function draw() {
+  const t = at - READY;
+  if (t < 0) {
+    write('step', 'Get ready');
+    write('count', String(Math.ceil(-t)));
+    write('under', '');
+    say('Get ready');
+    size(0);
+    way(0);
+    return;
+  }
+  const now = moment(t);
+  write('step', WORDS[now.what]);
+  write('count', String(now.left));
+  write('under', `Round ${now.number} of ${rounds}`);
+  say(WORDS[now.what]);
+  size(now.full);
+  way(calm.matches ? Math.floor(t) / (round() * rounds) : t / (round() * rounds));
+}
+
+/** Everything that doesn't move: the button, the rounds and the words at rest. */
+function show() {
+  const busy = state === 'on' || state === 'paused';
+  $('rounds').classList.toggle('hidden', busy);
+  write('many', many(rounds));
+  $('less').disabled = rounds <= 1;
+  $('more').disabled = rounds >= plan.most;
+  $('less').classList.toggle('hidden', rounds <= 1 || busy);
+  $('more').classList.toggle('hidden', rounds >= plan.most || busy);
+  write('go', { rest: 'Start', on: 'Stop', paused: 'Resume', done: 'Again' }[state]);
+  write('note', busy ? 'A tap keeps the screen on' : 'Breathe as is comfortable, and stop if you feel dizzy');
+  if (busy) return draw();
+  write('step', state === 'done' ? 'Done' : 'Ready');
+  write('count', '');
+  write('under', time(round() * rounds));
+  if (state === 'done') say('Done');
+  size(0);
+  way(state === 'done' ? 1 : 0);
+}
+
+function tick(now) {
+  // A frame that comes late, after the page was covered, adds a quarter of a second at most.
+  at += Math.min((now - last) / 1000, 0.25);
+  last = now;
+  if (at - READY >= round() * rounds) return turn('done');
+  draw();
+  frame = requestAnimationFrame(tick);
+}
+
+function turn(next) {
+  cancelAnimationFrame(frame);
+  state = next;
+  show();
+  if (state === 'on') {
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+}
+
+function change(by) {
+  rounds = Math.min(plan.most, Math.max(1, rounds + by));
+  state = 'rest';
+  show();
+  kolahal.run(`rounds ${plan.id} ${rounds}`);
+}
+
+$('less').onclick = () => change(-1);
+$('more').onclick = () => change(1);
+$('go').onclick = () => {
+  if (state === 'on') return turn('rest');
+  if (state !== 'paused') { at = 0; spoken = ''; }
+  turn('on');
+};
+// Off the screen the exercise waits, and goes on with a tap.
+document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'on') turn('paused'); });
+
+// Another pattern starts from rest. The same one again changes nothing.
+kolahal.ondata = (data) => {
+  if (data.id === plan.id) return;
+  plan = data;
+  rounds = plan.rounds;
+  spoken = '';
+  turn('rest');
+};
+show();
+</script>
