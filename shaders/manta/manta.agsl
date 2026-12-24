@@ -57,6 +57,27 @@ float noise(float2 p) {
                mix(hash2(i + float2(0.0, 1.0)), hash2(i + float2(1.0, 1.0)), f.x), f.y);
 }
 
+// A direction for each corner of the squares that noise is made of.
+float2 slant(float2 p) {
+    float3 q = fract(float3(p.xyx) * float3(0.1031, 0.1030, 0.0973));
+    q += dot(q, q.yzx + 33.33);
+    return fract((q.xx + q.yz) * q.zy) * 2.0 - 1.0;
+}
+
+// Smooth noise around 0.5 (gradient noise), for what is wide and dim. It has slopes at the corners and not heights,
+// blends them by a curve with no kink, and is turned by 37 degrees, so its squares don't show.
+float billow(float2 p) {
+    p = float2(0.7986 * p.x - 0.6018 * p.y, 0.6018 * p.x + 0.7986 * p.y);
+    float2 i = floor(p);
+    float2 f = p - i;
+    float2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    float a = dot(slant(i), f);
+    float b = dot(slant(i + float2(1.0, 0.0)), f - float2(1.0, 0.0));
+    float c = dot(slant(i + float2(0.0, 1.0)), f - float2(0.0, 1.0));
+    float d = dot(slant(i + float2(1.0, 1.0)), f - float2(1.0, 1.0));
+    return 0.5 + 1.2 * mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+
 float2 turned(float2 p, float a) {
     float c = cos(a);
     float s = sin(a);
@@ -136,13 +157,13 @@ float3 paint(float2 p, float px) {
     float3 color = mix(sea, abyss, smoothstep(0.15, 1.35, wl + 0.35 * sat(0.2 - p.y)));
     float window = exp(-wl * wl * 5.2);
     if (window > 0.004) {
-        float2 g = w * 7.0;
+        float2 g = float2(3.91 * w.x - 2.95 * w.y, 2.95 * w.x + 3.91 * w.y);    // turned, so no wave lies in line with the screen
         g += 0.9 * float2(noise(g * 0.8 + 3.0 * float2(sin(slow * 90.0), cos(slow * 90.0))),
                           noise(g * 0.8 + 9.0 + 3.0 * float2(cos(slow * 80.0), sin(slow * 80.0))));
-        float wave = 1.0 - abs(2.0 * noise(g + 2.0 * float2(sin(slow * 60.0), 0.0)) - 1.0);
-        float small = 1.0 - abs(2.0 * noise(g * 2.3 + 5.0) - 1.0);
+        float wave = 1.0 - abs(2.0 * billow(g + 2.0 * float2(sin(slow * 60.0), 0.0)) - 1.0);
+        float small = 1.0 - abs(2.0 * billow(g * 2.3 + 5.0) - 1.0);
         wave = 0.6 * wave * wave + 0.4 * small * small;
-        color = mix(color, top, sat(window * (0.42 + 0.75 * wave) + 0.55 * exp(-wl * 9.0)));
+        color = mix(color, top, sat((window - 0.004) * (0.42 + 0.75 * wave) + 0.55 * exp(-wl * 9.0)));
     }
     if (p.y > -0.6) color = mix(color, top, sat(0.55 * shafts(p, float2(-0.13, 1.2), slow) * smoothstep(-0.6, 0.6, p.y)));
     float3 water = color;
