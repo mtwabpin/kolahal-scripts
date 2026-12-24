@@ -51,7 +51,7 @@ function cards.body(f)
     lines[1] = f.used .. "% used in " .. fmt.duration(f.now - f.since) .. ", " .. f.usedInUse .. "% of it in use"
   end
   if f.inUse then lines[#lines + 1] = rate(f.inUse) .. " an hour in use" end
-  if f.lying then lines[#lines + 1] = rate(f.lying) .. " an hour lying there" end
+  if f.rest then lines[#lines + 1] = rate(f.rest) .. " an hour not in use" end
   if #lines == 0 then return "It noted the first level just now. How long it lasts comes after two hours without the charger" end
   return table.concat(lines, "\n")
 end
@@ -75,10 +75,10 @@ function cards.page(f, days, charges)
       summary = "The battery's level over the last hours, from " .. f.points[1] .. " to " .. f.level .. " percent" }
   end
 
-  if f.inUse or f.lying then
+  if f.inUse or f.rest then
     local rows = {}
     if f.inUse then rows[1] = { title = "In use", icon = "phone", trailing = rate(f.inUse) .. " an hour", detail = fmt.duration(f.inUseTime) .. " in the last two days" } end
-    if f.lying then rows[#rows + 1] = { title = "Lying there", icon = "bedtime", trailing = rate(f.lying) .. " an hour", detail = fmt.duration(f.lyingTime) .. " in the last two days" } end
+    if f.rest then rows[#rows + 1] = { title = "Not in use", icon = "bedtime", trailing = rate(f.rest) .. " an hour", detail = fmt.duration(f.restTime) .. " in the last two days" } end
     out[#out + 1] = { kind = "list", title = "What it loses", items = rows }
   end
 

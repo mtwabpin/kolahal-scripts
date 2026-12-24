@@ -44,7 +44,7 @@ function cards.card(f)
   if f.last then
     c.value, c.label = fmt.duration(f.last.slept), tip or "Last night, " .. times(f.last)
   elseif f.average then
-    c.value, c.label = fmt.duration(f.average), tip or "On average, no night noted today"
+    c.value, c.label = fmt.duration(f.average), tip or "7-day average"
   else
     c.label = tip or "No night in the last 7 days"
   end

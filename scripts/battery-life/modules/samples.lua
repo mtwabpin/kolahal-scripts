@@ -79,11 +79,11 @@ function samples.facts(now)
     if not f.charging then f.left = f.level / lost * time end
   end
 
-  -- What it loses an hour in use and lying there.
+  -- What it loses an hour in use and not in use.
   local t, p = { [true] = 0, [false] = 0 }, { [true] = 0, [false] = 0 }
   for _, x in ipairs(parts) do t[x[3]], p[x[3]] = t[x[3]] + x[1], p[x[3]] + x[2] end
   if t[true] >= 1800 then f.inUse, f.inUseTime = p[true] / t[true] * 3600, t[true] end
-  if t[false] >= 3600 then f.lying, f.lyingTime = p[false] / t[false] * 3600, t[false] end
+  if t[false] >= 3600 then f.rest, f.restTime = p[false] / t[false] * 3600, t[false] end
 
   -- Since the charger went in or came out.
   local turn = #rows

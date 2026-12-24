@@ -1,6 +1,6 @@
--- battery-life.lua: how long the battery still lasts, and what it loses in use and lying there. No network.
+-- battery-life.lua: how long the battery still lasts, and what it loses in use and not in use. No network.
 -- @command
--- @desc How long the battery still lasts at the pace of the last hours, what it loses an hour in use and lying there, and your charges: a widget, and a page with the last day and two weeks
+-- @desc How long the battery still lasts at the pace of the last hours, what it loses an hour in use and not in use, and your charges: a widget, and a page with the last day and two weeks
 -- @usage []
 -- @title Battery life
 -- @icon battery
