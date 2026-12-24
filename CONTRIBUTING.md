@@ -13,7 +13,7 @@
    ```
 
    Then, as it needs them: `@command` and `@usage`, `@every` or `@at` and `@notify`, `@on`, `@uses`,
-   `@secret`, `@option`, `@widget`, `@page`, `@shaders`, `@web`, `@gives`, `@icon`, `@tags`, `@connects` and the service's lines
+   `@secret`, `@option`, `@widget`, `@page`, `@shaders`, `@web`, `@modules`, `@gives`, `@icon`, `@tags`, `@connects` and the service's lines
    ([below](#a-plugin-that-uses-the-internet)), and `@requires` with the oldest Kolahal it works with.
    [Describing a plugin](https://mtwabpin.github.io/kolahal/scripting/overview/#describing-a-plugin)
    explains each one. [scripts/moon](scripts/moon/moon.lua) is a small example.
@@ -110,6 +110,24 @@ JavaScript of its own, for a lesson, a diagram or a quiz. Its files are installe
 
 Raise the plugin's `@version` when only a web file changes, too.
 
+## A plugin with several code files
+
+A long plugin can be split into modules: more files in the same language, which its main file takes in with
+[`require`](https://mtwabpin.github.io/kolahal/scripting/overview/#several-code-files). They are installed, updated and deleted
+with it.
+
+1. Put them beside the plugin, as `scripts/<name>/modules/<module>.lua`, or `.js` for a JavaScript plugin: small letters, digits
+   and `-`, up to 40. At most 8, 64 KB each and 256 KB together, all UTF-8 text.
+2. Name them all in the main file's header, without the ending, with the Kolahal they need:
+
+   ```lua
+   -- @modules forecast, icons
+   -- @requires 1.17.0
+   ```
+
+3. Keep the header in the main file. A header line in a module counts for nothing, and the check reports it.
+4. Raise `@version` when only a module changes too.
+
 ## Sharing a shader
 
 Add it as `shaders/<name>/<name>.agsl`, with the header lines that the
@@ -168,7 +186,8 @@ whole site, a folder for each version branch, as GitHub publishes it.
 - An `@uses` line for everything that needs one: `internet` as [above](#a-plugin-that-uses-the-internet),
   `apps` for `apps.list()`, `clipboard` for
   `clipboard.get()` and `.set()`, `notifications` for `notifications.recent()` and
-  `@on notification`, `commands` for `launcher.run()`, `dnd` for `device.dnd()` and `.setDnd()`,
+  `@on notification`, `todos` for `todos.list()`, `todos.setDone()` and `@on todo`, `reminders` for `reminders.list()` and
+  `@on reminder`, `commands` for `launcher.run()`, `dnd` for `device.dnd()` and `.setDnd()`,
   `work` for `device.work()` and `.setWork()`, `usage` for `usage.*`, `tty` for `tty.screen()`,
   `effects` for `shader.play()`, `termux` for `termux.run()`, `backup` for `backup.text()`, `.zip()` and `.files()`,
   `schedule` for `schedule.*`, `files` for `files.*` (but `files.zip()`, see below) and `wallpaper` for `wallpaper.set()`, as
@@ -220,6 +239,10 @@ whole site, a folder for each version branch, as GitHub publishes it.
   `shader` or `web`. A `pager` is `"arrows"` or `"names"`.
 - An `@shaders` line that names each file in the plugin's `shaders` folder, and an `@web` line that names each in its `web`
   folder, and no other.
+- `@requires 1.17.0` or newer for a plugin on one of the events `battery`, `screen-off`, `do-not-disturb`, `ringer`,
+  `power-saver`, `airplane`, `theme`, `alarm`, `todo` and `reminder`.
+- `@requires 1.17.0` or newer for an `@modules` line, which names each file in the plugin's `modules` folder and no other.
+  Each is taken in with `require` somewhere, and has no header lines.
 - `@requires 1.9.0` or newer for `@uses termux`, `@requires 1.12.0` for `@uses backup` and `@uses schedule`,
   and `@requires 1.13.0` for `@uses files` and `@uses wallpaper` (`1.15.0` for the `home` of `wallpaper.set()`).
 - `@requires 0.5.23` or newer for a `versus` side's `clock` or `lines`. The check looks for each in a
@@ -238,6 +261,7 @@ whole site, a folder for each version branch, as GitHub publishes it.
 - `@requires 1.11.0` or newer for a `list`'s `emptyDetail` (the smaller line under its `empty` words): an older
   Kolahal refuses it. A `@widget` line names one kind, and `widget.show` may send another, so the check
   looks for the field in any plugin that has a `@widget` line.
+- `@requires 1.17.0` or newer for a `chart`'s `highlight`, on a card or a page: an older Kolahal refuses it.
 - For a page, warnings where it differs from
   [How a page is laid out](https://mtwabpin.github.io/kolahal/scripting/api/#how-a-page-is-laid-out):
   a `page.show()` whose answer the code doesn't use (where it is false no page opens, and the plugin

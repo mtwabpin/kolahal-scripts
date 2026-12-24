@@ -92,6 +92,8 @@ shows, and installs it. It leaves one that you edited as it is.
   [How to make one](CONTRIBUTING.md#a-plugin-that-brings-shaders).
 - `scripts/<name>/web/<file>`: the HTML, CSS, JavaScript and SVG a plugin brings for the web cards of its page (Kolahal
   1.15.0). [How to add them](CONTRIBUTING.md#a-plugin-that-brings-web-files).
+- `scripts/<name>/modules/<module>.lua` or `.js`: the other code files of a plugin that has several (Kolahal 1.17.0).
+  [How to add them](CONTRIBUTING.md#a-plugin-with-several-code-files).
 - `index.json`, published at https://mtwabpin.github.io/kolahal-scripts/index.json, lists every
   plugin and shader with its checksum. Kolahal reads it, and checks each file against it before
   installing.

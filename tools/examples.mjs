@@ -575,7 +575,7 @@ widget.show{ title = "Tokyo" }
     kolahal: [
       '6: @widget clock 3x2 isn\'t a size: 1x1, 2x1, 2x2, 4x1, 4x2, 4x4',
       '7: Unknown directive @evrey: @every?',
-      '8: @on unlok isn\'t an event: unlock, charger, unplug, wifi, offline, vpn, notification, boot, headset',
+      '8: @on unlok isn\'t an event: unlock, charger, unplug, wifi, offline, vpn, notification, boot, headset, battery, screen-off, do-not-disturb, ringer, power-saver, airplane, theme, alarm, todo, reminder',
     ],
     library: [],
   },
@@ -1029,6 +1029,40 @@ const card = {
   tap: { args: "month", page: "plugin" },
 };
 if (!(args[0] === "month" && page.show({ title: "This month", cards: [card] }))) widget.show(card);
+`,
+    kolahal: [],
+    library: [],
+  },
+  {
+    about: 'A chart\'s highlight in a stat plugin for an older Kolahal, which refuses the field',
+    name: 'busy-hours',
+    lang: 'lua',
+    code: `-- @title Busy hours
+-- @desc The hours the phone is used most
+-- @author Kolahal
+-- @version 1.0
+-- @requires 1.16.0
+-- @widget stat 2x2
+widget.show{ kind = "chart", style = "bars", points = { 4, 9, 6 }, highlight = false }
+`,
+    kolahal: [],
+    library: [
+      '5: It uses a chart\'s highlight, so it needs \`-- @requires 1.17.0\` or newer',
+    ],
+  },
+  {
+    about: 'A highlight that is no chart\'s field: nothing to say',
+    name: 'marker',
+    lang: 'js',
+    code: `// @title Marker
+// @desc A color to mark with
+// @author Kolahal
+// @version 1.0
+// @requires 1.16.0
+// @widget stat 2x2
+const colors = { highlight: "warn" };
+widget.show({ kind: "stat", value: "1", color: colors.highlight });
+if (args[0]) widget.show({ kind: "chart", points: [1, 2] });
 `,
     kolahal: [],
     library: [],

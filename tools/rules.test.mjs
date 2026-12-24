@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import { deepStrictEqual } from 'node:assert';
 import { examples } from './examples.mjs';
-import { PACK_BYTES, checkScript, checkShader, codeOnly, commentLang, languageOf, namesIn, packIssues, scriptHeader, shaderHeader } from './rules.mjs';
+import { EVENTS, EVENTS_NEW, EVENTS_NEW_USES, PACK_BYTES, USES, checkScript, checkShader, codeOnly, commentLang, languageOf, namesIn, packIssues, scriptHeader, shaderHeader } from './rules.mjs';
 
 const said = (issues) => issues.map((x) => `${x.line}: ${x.text}`);
 
@@ -113,6 +113,66 @@ test('a plugin\'s @web line and its web files are the same', () => {
   deepStrictEqual(issues(['lesson.html', 70000], ['quiz.js']), ['2: web/lesson.html is 70000 bytes\nA file has 1 to 65536']);
 });
 
+const LONG = 'x'.repeat(200) + '\n';
+const main = (lang, body, header = 'forecast, icons', requires = '1.17.0') => ['title T', 'desc D', 'author a', 'version 1.0', `requires ${requires}`, `modules ${header}`]
+  .map((l) => `${lang === 'lua' ? '--' : '//'} @${l}\n`).join('') + body;
+const place = (issues) => issues.map((x) => `${x.file ? `${x.file}:` : ''}${x.line}: ${x.text}`);
+
+test('a plugin\'s @modules line, its modules and its require calls are the same', () => {
+  for (const lang of ['lua', 'js']) {
+    const issues = (code, modules) => { const r = checkScript({ name: 'plug', lang, code, modules }); return [place(r.kolahal), place(r.library)]; };
+    const both = 'log(require("forecast").a, require("icons").b)\n';
+    const ends = lang === 'lua' ? 'return { a = 1 }\n' : 'exports.a = 1;\n';
+    deepStrictEqual(issues(main(lang, both), { forecast: ends, icons: ends }), [[], []], lang);
+    // A module may take in another, so that one is used.
+    deepStrictEqual(issues(main(lang, 'log(require("forecast").a)\n'), { forecast: `${lang === 'lua' ? 'local' : 'const'} i = require('icons')\n`, icons: ends }), [[], []], lang);
+    // Its files aren't known: nothing is said to be missing.
+    deepStrictEqual(issues(main(lang, both), undefined), [[], []], lang);
+    deepStrictEqual(issues(main(lang, both), { forecast: ends }), [[`6: @modules icons: its file icons.${lang} is missing`], []], lang);
+    deepStrictEqual(issues(main(lang, 'log(require("forecast").a)\n'), { forecast: ends, icons: ends, other: ends }), [
+      ['6: @modules icons isn\'t used: nothing requires it'], [`6: modules/other.${lang} isn't on the plugin's @modules line`],
+    ], lang);
+    deepStrictEqual(issues(main(lang, `${both}log(require("other"))\n`), { forecast: ends, icons: ends }), [['8: require: \'other\' isn\'t on the @modules line'], []], lang);
+    // Without the line there are no modules.
+    deepStrictEqual(issues(`${both}`, {})[0], [`1: require needs a \`${lang === 'lua' ? '--' : '//'} @modules\` line`], lang);
+  }
+});
+
+test('a module needs Kolahal 1.17.0, and what fits a plugin', () => {
+  const library = (code, modules) => place(checkScript({ name: 'plug', lang: 'lua', code, modules }).library);
+  const both = 'log(require("forecast"), require("icons"))\n';
+  deepStrictEqual(library(main('lua', both, 'forecast, icons', '1.16.0')), ['5: It has an @modules line, so it needs `-- @requires 1.17.0` or newer']);
+  deepStrictEqual(library(main('lua', both).replace('-- @requires 1.17.0\n', '')), ['5: It has an @modules line, so it needs `-- @requires 1.17.0` or newer']);
+  deepStrictEqual(library(main('lua', both, 'forecast, icons, forecast')), ['6: @modules names forecast twice']);
+  const large = LONG.repeat(330);
+  deepStrictEqual(library(main('lua', both), { forecast: large, icons: '' }), [`forecast:1: The file is ${large.length} bytes\nThe library takes at most 65536`]);
+  const names = ['a', 'b', 'c', 'd', 'e'];
+  deepStrictEqual(library(main('lua', '', names.join(', ')), Object.fromEntries(names.map((n) => [n, LONG.repeat(300)]))), [`6: The modules are ${LONG.length * 1500} bytes together\nA plugin can have at most ${PACK_BYTES}`]);
+});
+
+test('what a plugin may do comes from its main file, and what its modules do is read with it', () => {
+  const code = main('lua', 'require("forecast")\n', 'forecast');
+  const modules = { forecast: '-- @uses internet, notes\nhttp.get(u)\nnotify("a")\n' };
+  const { kolahal, header } = checkScript({ name: 'plug', lang: 'lua', code, modules });
+  deepStrictEqual(place(kolahal), [
+    'forecast:1: @uses counts for nothing in a module: only the main file has a header',
+    'forecast:2: http.get needs a `-- @uses internet` line',
+  ]);
+  deepStrictEqual([header.uses, header.access, header.modules], [[], ['notify'], ['forecast']]);
+  // A file that the line doesn't name never runs, so it is not read.
+  deepStrictEqual(scriptHeader(code, { other: modules.forecast }).access, []);
+});
+
+test('a name that isn\'t a module\'s never is one', () => {
+  for (const bad of ['../up', 'a/b', 'https://example.com/a.lua', 'forecast.lua', '__proto__', '.', '-a', 'a'.repeat(41)]) {
+    const code = main('lua', '', bad);
+    deepStrictEqual(scriptHeader(code).modules, [], bad);
+    deepStrictEqual(place(checkScript({ name: 'plug', lang: 'lua', code, modules: {} }).kolahal), [`6: @modules ${bad.toLowerCase()} isn't a module's name: small letters, digits and -, at most 40, without its ending`], bad);
+  }
+  // A word every object has is no file.
+  deepStrictEqual(place(checkScript({ name: 'plug', lang: 'js', code: main('js', 'require("constructor")\n', 'constructor'), modules: {} }).kolahal), ['6: @modules constructor: its file constructor.js is missing']);
+});
+
 test('a shader that a plugin brings needs a name of its own, and the rest is the plugin\'s', () => {
   const code = (header) => `${header}uniform shader content;\nhalf4 main(float2 xy) { return content.eval(xy); }\n`;
   const library = (name, header) => said(checkShader({ name, code: code(header), pack: true }).library);
@@ -200,6 +260,24 @@ test('@on vpn is an event, and needs Kolahal 1.15.0', () => {
   deepStrictEqual(issues('wifi', '1.14.0'), []);
 });
 
+test('the events of Kolahal 1.17.0 need it, and todo and reminder need their @uses line', () => {
+  const check = (header) => checkScript({ name: 'gate', lang: 'lua', code: `${header}\nlog(event.name)\n` });
+  for (const event of EVENTS_NEW) {
+    const uses = EVENTS_NEW_USES[event];
+    const head = `-- @on unlock, ${event}${uses ? `\n-- @uses ${uses}` : ''}`;
+    const old = (r) => said(check(`${head}\n-- @requires ${r}`).library).filter((x) => x.includes(`@on ${event}`));
+    deepStrictEqual(old('1.17.0'), []);
+    deepStrictEqual(old('1.16.0').length, 1);
+    deepStrictEqual(said(check(head).kolahal), []);
+  }
+  deepStrictEqual(said(check('-- @on todo, reminder').kolahal), [
+    '1: @on todo needs a `-- @uses todos` line', '1: @on reminder needs a `-- @uses reminders` line',
+  ]);
+  // The @uses item and the event have names of their own.
+  deepStrictEqual(check('-- @on dnd').kolahal.length, 1);
+  deepStrictEqual(EVENTS.filter((e) => USES.includes(e)), []);
+});
+
 // What Kolahal's own tests check too, case by case, is in its site/scripts/plugin-cases.json.
 test('the names of a plugin are its code\'s, not its comments\' and strings\'', () => {
   const names = (code) => namesIn(code).trim().replace(/ +/g, ' ');
@@ -227,10 +305,10 @@ test('a feature that a comment or a text names isn\'t used', () => {
 
 test('odd text is checked in a moment', () => {
   for (const unit of ['(/[', '\n', ' ', 'http.request(', 'http.request{save="', 'cards={', 'page.show ', 'kind="table" ', '{kind="table",', 'local ', '[=', "'\\\n", '`${',
-    '{"a" ', '--[[', '/*', '"a":', '}/', 'options.a ', 'http.zz ', 'status :', 'shader.give("', 'files.zip({"', 'wallpaper.set(a, {', 'secrets.get("a")\n', '-- @uses\n', '1e', '{,']) {
+    '{"a" ', '--[[', '/*', '"a":', '}/', 'options.a ', 'http.zz ', 'status :', 'shader.give("', 'files.zip({"', 'wallpaper.set(a, {', 'secrets.get("a")\n', '-- @uses\n', '1e', '{,', 'require ', 'require("a']) {
     for (const lang of ['lua', 'js']) {
       const start = Date.now();
-      for (const head of ['', lang === 'lua' ? '-- @widget chart\n' : '// @widget chart\n']) checkScript({ name: 'odd', lang, code: head + unit.repeat(64 * 1024 / unit.length), api: { names: ['http.get', 'http.post'], namespaces: ['http'] } });
+      for (const head of ['', lang === 'lua' ? '-- @widget chart\n' : '// @widget chart\n', lang === 'lua' ? '-- @modules a\n' : '// @modules a\n']) checkScript({ name: 'odd', lang, code: head + unit.repeat(64 * 1024 / unit.length), api: { names: ['http.get', 'http.post'], namespaces: ['http'] } });
       const took = Date.now() - start;
       if (took > 2500) throw new Error(`${JSON.stringify(unit)} in ${lang} took ${took} ms`);
     }
