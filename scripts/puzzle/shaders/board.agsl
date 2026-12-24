@@ -1,0 +1,197 @@
+// @name Board
+// @description A chess position: the board in the theme's colors, with the squares of the last move marked
+// @tags chess, board, puzzle
+// @suits dark good, light good, wallpaper poor
+// @data squares 64
+// @param start 0..64 = 0 The square the last move left, from 1 at the top left; 0 marks none
+// @param goal 0..64 = 0 The square it went to; 0 marks none
+// @param foot 0..1 = 0 1 leaves room for a line of words: under the board, or beside it on a wide card
+//
+// squares holds the 64 squares row by row from the top left: 0 is empty, 1 to 6 are White's pawn, knight,
+// bishop, rook, queen and king, 7 to 12 are Black's.
+//
+// Each piece is a silhouette made of a few shapes, measured as distances: the fill is where the distance is
+// under 0, and the outline a narrow band around it, so both stay sharp at any size.
+//
+// What it costs: a pixel works out only the piece on its own square. It is still, so it is drawn once.
+
+uniform shader content;
+uniform float2 resolution;
+uniform float2 cell;
+uniform float dark;
+uniform float start;
+uniform float goal;
+uniform float foot;
+uniform float squares[64];
+layout(color) uniform half4 accent;
+
+// A box around c, h being half its size, with corners of radius r.
+float box(float2 p, float2 c, float2 h, float r) {
+    float2 d = abs(p - c) - h + r;
+    return length(max(d, float2(0.0))) + min(max(d.x, d.y), 0.0) - r;
+}
+
+float disc(float2 p, float2 c, float r) { return length(p - c) - r; }
+
+// An upright shape with straight sides: half as wide as a at the height low, as b at the height high.
+float taper(float2 p, float low, float high, float a, float b) {
+    float middle = (low + high) * 0.5;
+    float tall = (high - low) * 0.5;
+    float2 q = float2(abs(p.x), p.y - middle);
+    float2 k1 = float2(b, tall);
+    float2 k2 = float2(b - a, 2.0 * tall);
+    float2 ca = float2(q.x - min(q.x, q.y < 0.0 ? a : b), abs(q.y) - tall);
+    float2 cb = q - k1 + k2 * clamp(dot(k1 - q, k2) / dot(k2, k2), 0.0, 1.0);
+    float s = (cb.x < 0.0 && ca.y < 0.0) ? -1.0 : 1.0;
+    return s * sqrt(min(dot(ca, ca), dot(cb, cb)));
+}
+
+// One side of a polygon, from a to b, added to d: the squared distance so far, and 1 outside or -1 inside.
+float2 side(float2 d, float2 p, float2 a, float2 b) {
+    float2 e = b - a;
+    float2 w = p - a;
+    float2 q = w - e * clamp(dot(w, e) / dot(e, e), 0.0, 1.0);
+    bool above = p.y >= a.y;
+    bool under = p.y < b.y;
+    bool left = e.x * w.y > e.y * w.x;
+    bool turns = (above && under && left) || (!above && !under && !left);
+    return float2(min(d.x, dot(q, q)), turns ? -d.y : d.y);
+}
+
+float foundation(float2 p) {
+    return min(box(p, float2(0.0, -0.355), float2(0.250, 0.045), 0.020), box(p, float2(0.0, -0.285), float2(0.190, 0.035), 0.020));
+}
+
+float pawn(float2 p) {
+    float d = min(foundation(p), taper(p, -0.29, 0.04, 0.145, 0.055));
+    d = min(d, box(p, float2(0.0, 0.030), float2(0.115, 0.024), 0.020));
+    return min(d, disc(p, float2(0.0, 0.140), 0.118));
+}
+
+float knight(float2 p) {
+    float2 d = float2(1000.0, 1.0);
+    d = side(d, p, float2(-0.170, -0.290), float2(0.200, -0.290));
+    d = side(d, p, float2(0.200, -0.290), float2(0.225, -0.080));
+    d = side(d, p, float2(0.225, -0.080), float2(0.190, 0.100));
+    d = side(d, p, float2(0.190, 0.100), float2(0.105, 0.225));
+    d = side(d, p, float2(0.105, 0.225), float2(0.010, 0.275));
+    d = side(d, p, float2(0.010, 0.275), float2(-0.030, 0.365));
+    d = side(d, p, float2(-0.030, 0.365), float2(-0.085, 0.265));
+    d = side(d, p, float2(-0.085, 0.265), float2(-0.150, 0.200));
+    d = side(d, p, float2(-0.150, 0.200), float2(-0.190, 0.095));
+    d = side(d, p, float2(-0.190, 0.095), float2(-0.275, -0.010));
+    d = side(d, p, float2(-0.275, -0.010), float2(-0.260, -0.080));
+    d = side(d, p, float2(-0.260, -0.080), float2(-0.195, -0.100));
+    d = side(d, p, float2(-0.195, -0.100), float2(-0.110, -0.040));
+    d = side(d, p, float2(-0.110, -0.040), float2(0.010, 0.000));
+    d = side(d, p, float2(0.010, 0.000), float2(-0.040, -0.100));
+    d = side(d, p, float2(-0.040, -0.100), float2(-0.140, -0.190));
+    d = side(d, p, float2(-0.140, -0.190), float2(-0.170, -0.290));
+    return min(foundation(p), d.y * sqrt(d.x) - 0.012);
+}
+
+float bishop(float2 p) {
+    float d = min(foundation(p), taper(p, -0.29, -0.06, 0.150, 0.070));
+    d = min(d, box(p, float2(0.0, -0.055), float2(0.130, 0.024), 0.020));
+    // The head: where two large circles overlap, with a slanted cut.
+    float2 q = float2(abs(p.x), p.y - 0.110);
+    float head = max(length(q + float2(0.090, 0.0)) - 0.225, -(p.y + 0.040));
+    float cut = box(float2(0.80 * p.x - 0.60 * p.y, 0.60 * p.x + 0.80 * p.y), float2(0.000, 0.190), float2(0.016, 0.085), 0.010);
+    d = min(d, max(head, -cut));
+    return min(d, disc(p, float2(0.0, 0.330), 0.042));
+}
+
+float rook(float2 p) {
+    float d = min(foundation(p), taper(p, -0.29, 0.11, 0.165, 0.125));
+    float top = box(p, float2(0.0, 0.190), float2(0.200, 0.090), 0.012);
+    float gaps = box(float2(abs(p.x), p.y), float2(0.070, 0.280), float2(0.028, 0.070), 0.004);
+    return min(d, max(top, -gaps));
+}
+
+float queen(float2 p) {
+    float d = min(foundation(p), taper(p, -0.29, -0.10, 0.180, 0.125));
+    float x = abs(p.x);
+    // Five points: the middle one, and two at each side that lean outward.
+    d = min(d, taper(p, -0.11, 0.02, 0.125, 0.185));
+    float2 t = float2(1000.0, 1.0);
+    float2 q = float2(x, p.y);
+    t = side(t, q, float2(-0.010, -0.090), float2(0.130, -0.090));
+    t = side(t, q, float2(0.130, -0.090), float2(0.285, 0.190));
+    t = side(t, q, float2(0.285, 0.190), float2(0.165, 0.050));
+    t = side(t, q, float2(0.165, 0.050), float2(0.145, 0.245));
+    t = side(t, q, float2(0.145, 0.245), float2(0.060, 0.060));
+    t = side(t, q, float2(0.060, 0.060), float2(0.000, 0.265));
+    t = side(t, q, float2(0.000, 0.265), float2(-0.010, -0.090));
+    d = min(d, t.y * sqrt(t.x));
+    d = min(d, disc(q, float2(0.0, 0.290), 0.040));
+    d = min(d, disc(q, float2(0.150, 0.265), 0.038));
+    return min(d, disc(q, float2(0.292, 0.205), 0.036));
+}
+
+float king(float2 p) {
+    float d = min(foundation(p), taper(p, -0.29, -0.12, 0.180, 0.130));
+    // Two round lobes over the waist, and the cross.
+    float2 q = float2(abs(p.x), p.y);
+    d = min(d, taper(p, -0.13, 0.04, 0.130, 0.215));
+    d = min(d, disc(q, float2(0.128, 0.055), 0.112));
+    d = min(d, disc(q, float2(0.0, 0.090), 0.085));
+    d = min(d, box(p, float2(0.0, 0.265), float2(0.026, 0.110), 0.008));
+    return min(d, box(p, float2(0.0, 0.285), float2(0.080, 0.026), 0.008));
+}
+
+half4 main(float2 xy) {
+    half4 page = content.eval(xy);
+    // Where the board is: the whole of a square card, or with room for words under it or at its left.
+    float w = resolution.x;
+    float h = resolution.y;
+    bool wide = w > h * 1.3;
+    float gap = min(w, h) * 0.035;
+    float strip = (foot > 0.5 && !wide) ? clamp(cell.y * 2.6, h * 0.10, h * 0.27) : 0.0;
+    float size = min(w, h - strip) - gap * 2.0;
+    float left = (foot > 0.5 && wide) ? w - gap - size : (w - size) * 0.5;
+    float top = foot > 0.5 ? gap : (h - size) * 0.5;
+    float2 at = (xy - float2(left, top)) / size;
+    float px = 1.0 / size;
+    float edge = box(at, float2(0.5), float2(0.5), 0.022);
+    if (edge > px) { return page; }
+
+    // Middle tones of the accent, so that light and dark pieces both stand out.
+    float3 a = float3(accent.rgb);
+    float gray = dot(a, float3(0.30, 0.59, 0.11));
+    float3 tint = (a - gray) * 0.40;
+    float3 pale = clamp(tint + mix(0.84, 0.66, dark), 0.0, 1.0);
+    float3 deep = clamp(tint + mix(0.62, 0.44, dark), 0.0, 1.0);
+
+    float2 g = clamp(floor(at * 8.0), float2(0.0), float2(7.0));
+    float number = g.y * 8.0 + g.x + 1.0;
+    float3 c = mod(g.x + g.y, 2.0) < 0.5 ? pale : deep;
+    if (abs(number - start) < 0.5) { c = mix(c, a, 0.40); }
+    if (abs(number - goal) < 0.5) { c = mix(c, a, 0.65); }
+
+    float piece = 0.0;
+    for (int i = 0; i < 64; i++) {
+        if (abs(float(i) + 1.0 - number) < 0.5) { piece = squares[i]; }
+    }
+    if (piece > 0.5) {
+        float2 p = at * 8.0 - g - 0.5;
+        // y goes up, and the piece stands in the middle of its square.
+        p = float2(p.x, -p.y) * 0.94;
+        p.y -= 0.012;
+        bool black = piece > 6.5;
+        float kind = black ? piece - 6.0 : piece;
+        float d = kind < 1.5 ? pawn(p) : kind < 2.5 ? knight(p) : kind < 3.5 ? bishop(p) : kind < 4.5 ? rook(p) : kind < 5.5 ? queen(p) : king(p);
+        float s = 7.6 * px;
+        float3 white = float3(0.97, 0.95, 0.92);
+        float3 ink = float3(0.11, 0.10, 0.12);
+        float3 fill = black ? ink : white;
+        float3 line = black ? mix(ink, white, 0.55) : ink;
+        // A quiet light from above on both.
+        fill = mix(fill, black ? float3(0.27, 0.26, 0.29) : float3(0.80, 0.78, 0.76), black ? clamp(p.y * 1.4 + 0.25, 0.0, 1.0) : clamp(0.25 - p.y * 1.4, 0.0, 1.0));
+        if (kind > 1.5 && kind < 2.5) { fill = mix(line, fill, clamp(disc(p, float2(-0.095, 0.150), 0.024) / s + 0.5, 0.0, 1.0)); }
+        float rim = black ? 0.022 : 0.030;
+        c = mix(c, line, clamp(0.5 - (d - rim) / s, 0.0, 1.0));
+        c = mix(c, fill, clamp(0.5 - d / s, 0.0, 1.0));
+    }
+    float cover = clamp(0.5 - edge / px, 0.0, 1.0);
+    return mix(page, half4(half3(c), 1.0), half(cover));
+}
