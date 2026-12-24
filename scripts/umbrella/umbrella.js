@@ -185,15 +185,18 @@ if (started === "page" || words === "day") {
   const hours = sky.hours;
   const cards = [
     { kind: "stat", size: "4x1", icon: said.now ? (said.snow ? "snow" : "rain") : "umbrella", value: said.short, label: said.detail, color: sky.spells.length ? "info" : undefined },
-    {
+  ];
+  // With no chance at all it would be an empty frame.
+  if (hours.some((h) => h.chance > 0)) {
+    cards.push({
       kind: "chart", size: "4x4", title: "Chance of rain", style: "bars", min: 0, max: 100, highlight: false, color: "muted",
       points: hours.map((h) => h.chance),
       labels: hours.map((h) => fmt.clock(h.from + sky.shift)),
       texts: hours.map((h) => (h.mm >= 0.05 ? `${h.chance}%, ${mm(h.mm)} mm` : `${h.chance}%`)),
       zones: [{ from: chance, color: "info" }],
       summary: `The chance of rain for each of the next ${hours.length} hours. ${said.title}`.slice(0, 200),
-    },
-  ];
+    });
+  }
   if (sky.spells.length > 1) {
     cards.push({
       kind: "list", title: "Rain and snow",
