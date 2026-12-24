@@ -2,7 +2,7 @@
 // @icon chess_knight
 // @desc The daily chess puzzle of Lichess on a board: find the best move, then see the moves one by one. puzzle logs it, puzzle solution its moves
 // @author Kolahal
-// @version 1.0
+// @version 1.1
 // @command
 // @usage [solution]
 // @widget shader 4x4
@@ -211,7 +211,7 @@ function showPage(p, step) {
   if (p.rating) about.push({ title: "Rating", icon: "leaderboard", trailing: String(p.rating) });
   if (p.plays) about.push({ title: "Times played", icon: "group", trailing: count(p.plays) });
   // What the puzzle is about gives the answer away, so it waits for the last move.
-  if (step === all && p.themes.length) about.push({ title: "Themes", icon: "sell", detail: p.themes.map(theme).join(", ") });
+  if (step === all && p.themes.length) about.push({ title: "Themes", icon: "sell", detail: p.themes.map(theme).join(", ").replace(/^./, (c) => c.toUpperCase()) });
   about.push({ title: "Solve on Lichess", icon: "open_in_new", tap: { url: link(p) } });
   cards.push({ kind: "list", title: "About", items: about, ...(p.late ? { footer: "Can't reach Lichess: this is the last puzzle" } : {}) });
 
