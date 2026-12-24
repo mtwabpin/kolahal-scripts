@@ -131,6 +131,7 @@ Three planets and some watches are here too (Kolahal 1.12.0), made for the home 
 - `movement`: a watch movement laid open, with a cage that turns once a minute. A small dial tells the time.
 - `openwork`: a skeleton watch whose hands show the time. Here and in `movement` the mainspring shows the battery.
 - `chronograph`: a chronograph from its works side. It times each minute, and a small dial tells the time.
+- `repeater`: a minute repeater. At each minute its racks fall and two hammers strike the time on wire gongs.
 
 Six double helices are here too (Kolahal 1.12.0):
 
