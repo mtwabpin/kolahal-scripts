@@ -1,0 +1,282 @@
+<!-- Teaches Morse a few letters at a time: read a code, tap a letter in. morse.js keeps what you know. -->
+<style>
+  body { padding: 16px; }
+  p { margin: 0; }
+  #ask { color: var(--muted); font-size: 14px; text-align: center; }
+  #big { display: flex; align-items: center; justify-content: center; min-height: 96px; font-size: 64px; line-height: 1; font-weight: 500; }
+  .code { direction: ltr; display: inline-flex; align-items: center; gap: var(--u); --u: 10px; min-height: var(--u); }
+  .code i { width: var(--u); height: var(--u); border-radius: var(--u); background: currentColor; }
+  .code i.dash { width: calc(var(--u) * 3); }
+  .code i.none { opacity: .25; }
+  #big .code { --u: 16px; }
+  #said { min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 10px; text-align: center; font-size: 16px; line-height: 22px; }
+  .right::before { content: "✓ "; color: var(--good); }
+  .wrong::before { content: "✕ "; color: var(--bad); }
+  /* The answers and the key take the same room, so nothing jumps between the two kinds of question. */
+  #room { height: 136px; }
+  #choices, #two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; height: 100%; }
+  #choices button, #two button { background: var(--tile); color: var(--text); font-size: 24px; font-weight: 500; min-height: 64px; min-width: 0; }
+  #choices .is { outline: 3px solid var(--good); outline-offset: -3px; }
+  #choices .not { outline: 3px dashed var(--bad); outline-offset: -3px; }
+  #key {
+    position: relative; overflow: hidden; width: 100%; height: 100%; border-radius: 28px; background: var(--tile); color: var(--text);
+    touch-action: none; user-select: none; -webkit-user-select: none; font-size: 16px;
+  }
+  /* Fills while it is held: full is a dash. */
+  #fill { position: absolute; inset: 0; background: var(--accent); opacity: .35; transform: scaleX(0); transform-origin: left; }
+  #key.held #fill { transform: scaleX(1); transition: transform var(--long) linear; }
+  #key.dash #fill { opacity: .7; }
+  #next { width: 100%; margin-top: 12px; }
+  #steps { display: flex; gap: 8px; justify-content: center; margin-top: 12px; flex-wrap: wrap; }
+  #steps div { flex: 1 1 0; min-width: 48px; max-width: 72px; text-align: center; font-size: 18px; line-height: 24px; font-weight: 500; }
+  #steps .now { color: var(--accent); }
+  #steps .bar { display: flex; gap: 3px; margin-top: 4px; }
+  #steps .bar i { flex: 1; height: 5px; border-radius: 3px; background: var(--line); }
+  #steps .bar i.on { background: var(--good); }
+  #intro { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 0; }
+  #intro div { display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 0 16px; border-radius: 20px; background: var(--tile); font-size: 24px; font-weight: 500; }
+  #intro .code { --u: 8px; }
+  h2 { margin: 0; font-size: 20px; text-align: center; }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+</style>
+
+<section id="start" hidden>
+  <h2 id="title"></h2>
+  <div id="intro"></div>
+  <button id="go" style="width:100%;margin-top:12px">Start</button>
+</section>
+
+<section id="drill" hidden>
+  <p id="ask"></p>
+  <div id="big"></div>
+  <div id="said" aria-live="polite"></div>
+  <div id="room">
+    <div id="choices"></div>
+    <div id="two" hidden><button data-sign=".">Dot</button><button data-sign="-">Dash</button></div>
+    <button id="key"><span id="fill"></span><span style="position:relative">Short for a dot, long for a dash</span></button>
+  </div>
+  <button id="next">Next</button>
+  <div id="steps"></div>
+</section>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const LONG = 220; // ms that make a dash
+document.documentElement.style.setProperty('--long', `${LONG}ms`);
+let d = kolahal.data;
+
+// The answers that morse.js hasn't taken yet. A run can be left out when taps come quickly, so each has a number and is
+// sent again with the next touch until its number comes back in the data.
+const visit = Math.random().toString(36).slice(2, 10);
+let sent = 0, waiting = [];
+function send() {
+  if (waiting.length) kolahal.run(`got ${visit} ${waiting[0].n} ${waiting.slice(0, 40).map((a) => a.word).join(' ')}`);
+}
+
+// This page counts for itself too, so that it needn't wait for a run.
+let known = {}, step = 0;
+const row = (c) => (known[c] ? known[c][2] : 0);
+const isKnown = (c) => !!(known[c] && known[c][3]);
+function count(c, right) {
+  const k = known[c] ? [...known[c]] : [0, 0, 0, 0];
+  if (right) { k[0]++; k[2]++; } else { k[1]++; k[2] = 0; }
+  if (k[2] >= d.row) k[3] = 1;
+  known[c] = k;
+}
+const stepNow = () => {
+  const i = d.steps.findIndex((s) => ![...s].every(isKnown));
+  return i < 0 ? d.steps.length : i;
+};
+
+/** Dots and dashes as shapes. [size]: how many places to show, the empty ones faint. */
+function code(text, size = 0) {
+  const e = document.createElement('span');
+  e.className = 'code';
+  e.setAttribute('role', 'img');
+  e.setAttribute('aria-label', [...text].map((c) => (c === '.' ? 'dot' : 'dash')).join(' ') || 'nothing yet');
+  for (let i = 0; i < Math.max(size, text.length); i++) {
+    const s = document.createElement('i');
+    s.className = i >= text.length ? 'none' : text[i] === '-' ? 'dash' : '';
+    e.append(s);
+  }
+  return e;
+}
+
+let two = false; // whether Dot and Dash are buttons
+let q = null, last = '', tapped = '', over = false, timer = 0;
+
+function intro() {
+  const letters = d.steps[step] || '';
+  $('start').hidden = false;
+  $('drill').hidden = true;
+  $('title').textContent = !letters ? 'You know them all' : Object.keys(known).length ? 'Your next letters' : 'Your first letters';
+  $('intro').replaceChildren(...[...letters].map((c) => {
+    const e = document.createElement('div');
+    e.append(c, code(d.codes[c]));
+    return e;
+  }));
+  $('go').textContent = letters ? 'Start' : 'Practise';
+}
+
+/** A letter to ask: this step's come most, a known one now and then, and one with mistakes more often. */
+function pick() {
+  const pool = [...d.steps.slice(0, step + 1).join('')].filter((c) => c !== last);
+  const weight = (c) => {
+    const k = known[c] || [0, 0, 0, 0], now = (d.steps[step] || '').includes(c);
+    return (now ? 6 : 1) / (1 + Math.min(4, k[2])) + (k[2] < 2 ? Math.min(4, k[1]) : 0);
+  };
+  let left = Math.random() * pool.reduce((n, c) => n + weight(c), 0);
+  return pool.find((c) => (left -= weight(c)) < 0) || pool[0];
+}
+const shuffle = (list) => {
+  for (let i = list.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [list[i], list[j]] = [list[j], list[i]];
+  }
+  return list;
+};
+
+function ask() {
+  clearTimeout(timer);
+  const c = pick();
+  last = c;
+  over = false;
+  tapped = '';
+  // A letter is read first, then tapped in, by turns.
+  const k = known[c];
+  q = { c, tap: !!k && (k[0] + k[1]) % 2 === 1 };
+  $('start').hidden = true;
+  $('drill').hidden = false;
+  $('ask').textContent = q.tap ? 'Tap this in' : 'Which one is this?';
+  $('big').replaceChildren(q.tap ? c : code(d.codes[c]));
+  $('said').className = '';
+  $('said').replaceChildren(...(q.tap ? [code('', 1)] : []));
+  $('choices').hidden = q.tap;
+  $('key').hidden = !q.tap || two;
+  $('two').hidden = !q.tap || !two;
+  $('next').style.visibility = 'hidden';
+  if (!q.tap) {
+    const all = [...d.steps.slice(0, Math.max(step + 1, 1)).join('')];
+    const others = shuffle(all.filter((o) => o !== c)).slice(0, 3);
+    $('choices').replaceChildren(...shuffle([c, ...others]).map((o) => {
+      const b = document.createElement('button');
+      b.textContent = o;
+      b.addEventListener('click', () => { if (!over) finish(o === c, b); });
+      return b;
+    }));
+  }
+  steps();
+}
+
+/** The letters of this step, each with how often in a row it was right. */
+function steps() {
+  const letters = d.steps[step];
+  $('steps').hidden = !letters;
+  $('steps').replaceChildren(...[...(letters || '')].map((c) => {
+    const e = document.createElement('div'), bar = document.createElement('div');
+    e.className = q && q.c === c && over ? 'now' : '';
+    e.style.minWidth = '40px';
+    bar.className = 'bar';
+    const n = isKnown(c) ? d.row : Math.min(d.row, row(c));
+    for (let i = 0; i < d.row; i++) {
+      const s = document.createElement('i');
+      s.className = i < n ? 'on' : '';
+      bar.append(s);
+    }
+    e.append(c, bar);
+    e.setAttribute('role', 'img');
+    e.setAttribute('aria-label', `${c}: ${n} of ${d.row}`);
+    return e;
+  }));
+}
+
+function finish(right, button) {
+  over = true;
+  count(q.c, right);
+  waiting.push({ n: ++sent, word: q.c + (right ? '+' : '-') });
+  $('said').className = right ? 'right' : 'wrong';
+  if (q.tap) $('said').replaceChildren(right ? 'Right' : `${q.c} is`, ...(right ? [code(tapped)] : [code(d.codes[q.c])]));
+  else {
+    $('said').replaceChildren(right ? `Right, ${q.c}` : `It is ${q.c}`);
+    for (const b of $('choices').children) b.classList.toggle('is', b.textContent === q.c);
+    if (!right) button.classList.add('not');
+  }
+  $('next').style.visibility = 'visible';
+  steps();
+  send();
+  // A right answer goes on by itself.
+  if (right) timer = setTimeout(next, 900);
+}
+function next() {
+  clearTimeout(timer);
+  const now = stepNow();
+  if (now > step) {
+    step = now;
+    intro();
+  } else ask();
+}
+
+// The key. A click without a finger is from a screen reader or a keyboard, which can't hold it: from then on there are
+// two buttons in its place, Dot and Dash.
+let down = 0, finger = null, long = 0, lifted = -1000;
+const key = $('key');
+key.addEventListener('pointerdown', (e) => {
+  if (over || finger !== null) return;
+  finger = e.pointerId;
+  key.setPointerCapture(finger);
+  down = e.timeStamp;
+  key.classList.add('held');
+  long = setTimeout(() => key.classList.add('dash'), LONG);
+});
+function up(e, counts) {
+  if (e.pointerId !== finger) return;
+  finger = null;
+  clearTimeout(long);
+  key.classList.remove('held', 'dash');
+  lifted = e.timeStamp;
+  if (counts) sign(e.timeStamp - down >= LONG ? '-' : '.');
+}
+key.addEventListener('pointerup', (e) => up(e, true));
+key.addEventListener('pointercancel', (e) => up(e, false));
+key.addEventListener('click', (e) => { 
+  if (e.timeStamp - lifted <= 500) return;
+  two = true;
+  key.hidden = true;
+  $('two').hidden = false;
+  $('two').firstElementChild.focus();
+});
+for (const b of $('two').children) b.addEventListener('click', () => sign(b.dataset.sign));
+key.addEventListener('contextmenu', (e) => e.preventDefault());
+
+function sign(s) {
+  if (over || !q || !q.tap) return;
+  tapped += s;
+  const right = d.codes[q.c];
+  $('said').replaceChildren(code(tapped, tapped.length + (tapped.length < right.length ? 1 : 0)));
+  // At the first wrong sign there is nothing left to get right.
+  if (!right.startsWith(tapped)) finish(false);
+  else if (tapped === right) finish(true);
+}
+
+$('next').addEventListener('click', () => { next(); send(); });
+$('go').addEventListener('click', () => { ask(); send(); });
+
+function take(data, first) {
+  d = data;
+  const mine = d.visit && d.visit.id === visit;
+  if (mine) waiting = waiting.filter((a) => a.n > d.visit.n);
+  // Start over and Undo change what is known without an answer of this page.
+  const before = JSON.stringify(known);
+  known = JSON.parse(JSON.stringify(d.known));
+  if (Array.isArray(known)) known = {};
+  for (const a of waiting) count(a.word[0], a.word[1] === '+');
+  if (first || (!mine && JSON.stringify(known) !== before)) {
+    clearTimeout(timer);
+    step = stepNow();
+    intro();
+  }
+}
+kolahal.ondata = (data) => take(data, false);
+take(kolahal.data, true);
+</script>
