@@ -6,6 +6,8 @@ local KEEP = 15 * DAY
 -- Between two notes further apart than this the phone was off, or Kolahal wasn't running: what was lost there isn't
 -- known to be of any use of it.
 local GAP = 14 * 3600
+-- More than this many percent gone within a minute wasn't used: Android corrected what it takes the level to be.
+local JUMP = 5
 
 -- use is 1 from an unlock to the screen going off. A row says how it is from its time on.
 if db.query("PRAGMA user_version")[1].user_version == 0 then
@@ -51,7 +53,8 @@ local function losses(rows, each)
   for i = 2, #rows do
     local a, b = rows[i - 1], rows[i]
     -- A level that went up without a charger is a charge that nobody noted.
-    if a.charging == 0 and b.at - a.at <= GAP and b.level <= a.level then each(b.at - a.at, a.level - b.level, a.use == 1, a.at, b.at) end
+    local lost = a.level - b.level
+    if a.charging == 0 and b.at - a.at <= GAP and lost >= 0 and (lost <= JUMP or b.at - a.at > 60) then each(b.at - a.at, lost, a.use == 1, a.at, b.at) end
   end
 end
 

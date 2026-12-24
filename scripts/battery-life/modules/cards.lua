@@ -63,7 +63,7 @@ function cards.page(f, days, charges)
   local out = {}
   local words = outlook(f)
   local more = {}
-  if f.used then more[1] = { value = f.used .. "%", label = "used in " .. fmt.duration(f.now - f.since) } end
+  if f.used and f.now - f.since >= 60 then more[1] = { value = f.used .. "%", label = "used in " .. fmt.duration(f.now - f.since) } end
   if f.pace then more[#more + 1] = { value = rate(f.pace), label = "an hour" } end
   out[1] = { kind = "stat", size = "4x1", icon = f.charging and "bolt" or "battery", value = f.level, unit = "%", color = role(f),
     label = words and upper(words) or "How long it lasts comes after two hours without the charger", more = #more > 0 and more or nil, progress = f.level / 100 }
