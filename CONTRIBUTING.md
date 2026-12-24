@@ -131,6 +131,9 @@ and `_`, up to 40. It can't be a word of the `shader` command (`ls`, `use`, `get
   refuses the shader), none named after a uniform that Kolahal sets.
 - `@animated` (or `@once`) for one that reads `time`.
 
+A moving shader is drawn 30 times a second, or as often as its `@fps` says, from 1 to 120. Write 10 or 20 for slow motion, and 60 only for
+fast motion, such as rain, in a shader that is quick to draw: it uses twice the battery. Kolahal 1.16 and older draw one with more than 30 at 30.
+
 To update a shader, change it and raise its `@version`: phones that have it install the new one within a day, unless the
 person edited theirs. Keep the names of its parameters, as people's settings are stored under them.
 
