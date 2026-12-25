@@ -44,6 +44,9 @@ monitor's scanlines, a glow, rain behind the text. They need Android 13 and Kola
   and installs them. `shader get <name>` does the same. Installing one doesn't turn it on.
 - **Or by hand**: download the `.agsl` file, then Settings → Shaders → Add shader → Import a file.
 
+The shaders of newer versions that Kolahal 0.5.22 can draw are here too. The [README of `main`](https://github.com/mtwabpin/kolahal-scripts#shaders)
+describes them.
+
 Each one describes itself in its first lines:
 
 ```glsl
