@@ -227,6 +227,8 @@ What a microscope shows, drawn as scenes:
 Two for Christmas:
 
 - `night-pine`: a tall fir on a snowy ridge, small warm lights in its branches and snow falling slowly around it.
+- `snowed-in`: a small village deep in snow under a mountain, with warm windows, a thread of smoke and light lying on the
+  snow. More windows are lit as the evening goes on.
 
 Each one describes itself in its first lines:
 
