@@ -224,6 +224,10 @@ What a microscope shows, drawn as scenes:
 - `bell-animals`: seven clear bells sway on thin stalks with hairs beating at their mouths; now and then one takes fright and coils up.
 - `star-alga`: a single green cell cut into a star of lobes, two halves that mirror each other, turning in still water.
 
+Two for Christmas:
+
+- `night-pine`: a tall fir on a snowy ridge, small warm lights in its branches and snow falling slowly around it.
+
 Each one describes itself in its first lines:
 
 ```glsl
