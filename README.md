@@ -200,6 +200,9 @@ What a microscope shows, drawn as scenes:
 - `diatoms`: algae in shells of glass, lit from behind: a large wheel of ribs and pores, and smaller ones that drift far off.
 - `radiolarian`: the glass skeleton of a plankton cell: three lattice spheres one within the other, turning slowly in the light.
 
+The shaders of newer versions that Kolahal 1.17.0 can draw are here too. The [README of `main`](https://github.com/mtwabpin/kolahal-scripts#shaders)
+describes them.
+
 Each one describes itself in its first lines:
 
 ```glsl
