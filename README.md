@@ -105,6 +105,9 @@ Three planets and two watches are here too (Kolahal 1.12.0), made for the home s
 - `movement`: a watch movement laid open, with a cage that turns once a minute. A small dial tells the time.
 - `openwork`: a skeleton watch whose hands show the time. In both watches the mainspring shows the battery.
 
+The shaders of newer versions that Kolahal 1.15.0 can draw are here too. The [README of `main`](https://github.com/mtwabpin/kolahal-scripts#shaders)
+describes them.
+
 Each one describes itself in its first lines:
 
 ```glsl
