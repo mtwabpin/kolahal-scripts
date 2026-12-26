@@ -1,0 +1,57 @@
+{
+  "forms": [
+    {
+      "args": "add",
+      "form": {
+        "name": "On my way",
+        "text": "On my way, there in about ten minutes"
+      }
+    },
+    {
+      "args": "add",
+      "form": {
+        "name": "Home address",
+        "text": "12 Example Road, Sampletown"
+      }
+    },
+    {
+      "args": "add",
+      "form": {
+        "name": "Account number",
+        "text": "EXAMPLE 0000 1234 5678"
+      }
+    },
+    {
+      "args": "add",
+      "form": {
+        "name": "Working hours",
+        "text": "I'm in from 9:00 to 17:00, Monday to Friday"
+      }
+    },
+    {
+      "args": "add",
+      "form": {
+        "name": "Thank you",
+        "text": "Thanks a lot, that helps!"
+      }
+    },
+    {
+      "args": "add",
+      "form": {
+        "name": "Call you back",
+        "text": "Can't talk right now, I'll call you back tonight"
+      }
+    },
+    {
+      "args": "add",
+      "form": {
+        "name": "Notes of the day",
+        "text": "Notes of {date}, {time}"
+      }
+    }
+  ],
+  "pages": [
+    ""
+  ],
+  "command": "list"
+}

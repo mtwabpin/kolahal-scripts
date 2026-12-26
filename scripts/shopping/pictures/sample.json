@@ -1,0 +1,11 @@
+{
+  "commands": [
+    "bananas, 4 tomatoes, basil, 1 loaf bread, 2 l milk, 6 eggs, 500 g pasta, olive oil, coffee, toothpaste",
+    "got bananas",
+    "got bread"
+  ],
+  "pages": [
+    ""
+  ],
+  "command": "list"
+}

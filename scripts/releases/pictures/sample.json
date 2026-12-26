@@ -1,0 +1,10 @@
+{
+  "store": {
+    "repos": "godotengine/godot\nfish-shell/fish-shell\nzellij-org/zellij\njj-vcs/jj\nhelix-editor/helix"
+  },
+  "pages": [
+    "",
+    "repo zellij-org/zellij"
+  ],
+  "command": "check"
+}

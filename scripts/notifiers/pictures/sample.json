@@ -1,0 +1,12 @@
+{
+  "store": {
+    "start": "1795145400",
+    "day": "2026-12-26",
+    "counts": "24\tcom.google.android.apps.messaging\tMessages\n17\tcom.google.android.gm\tGmail\n12\tcom.google.android.calendar\tCalendar\n8\tcom.google.android.youtube\tYouTube\n5\tcom.google.android.apps.photos\tPhotos\n4\tcom.google.android.deskclock\tClock\n3\tcom.google.android.apps.maps\tMaps\n2\tcom.android.chrome\tChrome",
+    "last": "4102444800000",
+    "totals": "2026-11-27=84 2026-11-28=91 2026-11-29=63 2026-11-30=58 2026-12-01=102 2026-12-02=97 2026-12-03=110 2026-12-04=88 2026-12-05=95 2026-12-06=52 2026-12-07=47 2026-12-08=99 2026-12-09=104 2026-12-10=86 2026-12-11=92 2026-12-12=118 2026-12-13=61 2026-12-14=55 2026-12-15=90 2026-12-16=107 2026-12-17=83 2026-12-18=96 2026-12-19=101 2026-12-20=66 2026-12-21=49 2026-12-22=93 2026-12-23=112 2026-12-24=89 2026-12-25=78 2026-12-26=75"
+  },
+  "pages": [
+    ""
+  ]
+}

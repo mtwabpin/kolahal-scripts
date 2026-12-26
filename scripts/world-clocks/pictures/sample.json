@@ -1,0 +1,9 @@
+{
+  "options": {
+    "zones": "Asia/Tokyo Europe/Lisbon America/New_York Australia/Sydney"
+  },
+  "widgets": [
+    "2x2",
+    "4x2"
+  ]
+}
