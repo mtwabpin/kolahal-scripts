@@ -110,7 +110,7 @@ test('sample.json: its keys, each of its shape', () => {
   for (const v of ['[]', 'null', '3']) match(said(v)[0], /^it has to be an object/);
   for (const key of ['taps', 'skip', 'constructor']) match(said({ [key]: 1 })[0], new RegExp(`^Kolahal knows no key "${key}"\\. Use options, store, db`));
   const wrong = {
-    options: [[], { a: null }, { a: {} }, 'x'], store: [[], 'x'], db: ['INSERT', [1]], commands: ['add', {}, [null]], pages: ['', [1]],
+    options: [[], { a: null }, { a: {} }, 'x'], store: [[], 'x'], db: ['INSERT', [1]], commands: ['add', {}, [null]], pages: ['', [1], ['', 'a', 'b', 'c']],
     forms: [{}, [{ args: 'new' }], [{ args: 'new', form: [] }], [{ args: 'new', form: {}, more: 1 }], [null]],
     command: ['', [], ['a', 'b', 'c'], 'a\nb', 1], widgets: ['4x2', [], ['3x3'], ['1x1', '2x2', '4x4']],
   };
