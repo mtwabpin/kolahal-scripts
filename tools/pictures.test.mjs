@@ -269,8 +269,8 @@ const words = rest.join(' ');
 if (words.startsWith('pm list packages')) process.stdout.write(phone.apps.filter((a) => a.includes(rest[3])).map((a) => 'package:' + a + '\\n').join(''));
 else if (words.startsWith('dumpsys package')) process.stdout.write('  versionCode=88 minSdk=28\\n  versionName=' + phone.version + '\\n');
 else if (words.startsWith('am start')) { fs.writeFileSync(at('started'), ''); process.stdout.write(phone.start ?? 'Starting: Intent { cmp=x }\\nStatus: ok\\nComplete\\n'); }
-else if (words.startsWith('content write')) {
-  if (kind !== 'exec-in') process.exit(9);
+else if (words.startsWith('-T content write')) {
+  if (kind !== 'shell') process.exit(9);
   fs.writeFileSync(at('in.zip'), fs.readFileSync(0));
   process.stdout.write(phone.write ?? '');
 } else if (words.includes('/status/')) {
@@ -329,7 +329,7 @@ test('pictures.mjs does the steps in order, and puts the pictures in place of th
     ['-s', 'one', 'shell', 'pm', 'list', 'packages', APP],
     ['-s', 'one', 'shell', 'dumpsys', 'package', APP],
     read,
-    ['-s', 'one', 'exec-in', 'content', 'write', '--uri', uri('in/spent.zip')],
+    ['-s', 'one', 'shell', '-T', 'content', 'write', '--uri', uri('in/spent.zip')],
     ['-s', 'one', 'shell', 'am', 'start', '-W', '-n', `${APP}/com.mtwabpin.kolahal.ui.pictures.PluginPicturesActivity`, '--es', 'plugin', 'spent', '--ez', 'sample', 'true'],
     read, read, read,
     ['-s', 'one', 'exec-out', 'content', 'read', '--uri', uri('out/spent.zip')],
