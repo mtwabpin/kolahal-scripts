@@ -1,9 +1,15 @@
 {
   "commands": [
-    "add 2027-02-03 Trip",
-    "add yearly 1990-05-06 Birthday"
+    "add 2027-02-03 Trip to the coast",
+    "add 2027-01-15 Exam",
+    "add yearly 1990-05-06 Mia's birthday",
+    "add 2027-06-19 Concert",
+    ""
   ],
   "pages": [
     ""
+  ],
+  "widgets": [
+    "2x2"
   ]
 }

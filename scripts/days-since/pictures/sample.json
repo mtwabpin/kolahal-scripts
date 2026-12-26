@@ -1,8 +1,10 @@
 {
+  "store": {
+    "items": "[{\"id\":1,\"what\":\"Sheets\",\"since\":\"2026-12-07\",\"every\":14},{\"id\":2,\"what\":\"Water filter\",\"since\":\"2026-11-04\",\"every\":60},{\"id\":3,\"what\":\"Haircut\",\"since\":\"2026-11-23\",\"every\":35},{\"id\":4,\"what\":\"Backup\",\"since\":\"2026-12-22\",\"every\":30},{\"id\":5,\"what\":\"Called Grandma\",\"since\":\"2026-12-20\"}]",
+    "next": "6"
+  },
   "commands": [
-    "add 2026-12-01 Sheets",
-    "add Plants",
-    "every 1 14"
+    ""
   ],
   "pages": [
     ""

@@ -1,6 +1,6 @@
 {
   "db": [
-    "INSERT INTO plant (name, place, every, last, before, at) VALUES ('Fern', 'Bathroom', 5, date('now','localtime','-7 days'), NULL, 0), ('Basil', 'Kitchen', 2, date('now','localtime','-2 days'), NULL, 0), ('Monstera', 'Living room', 7, date('now','localtime','-7 days'), NULL, 0), ('Mint', 'Balcony', 3, date('now','localtime','-0 days'), date('now','localtime','-3 days'), CAST(strftime('%s','now') AS INTEGER)-600), ('Snake plant', 'Hall', 14, date('now','localtime','-4 days'), NULL, 0), ('The big fiddle-leaf fig by the window', 'Study', 10, date('now','localtime','-3 days'), NULL, 0), ('Aloe', '', 21, date('now','localtime','-9 days'), NULL, 0)"
+    "INSERT INTO plant (name, place, every, last, before, at) VALUES ('Fern', 'Bathroom', 5, date('now','localtime','-7 days'), NULL, 0), ('Basil', 'Kitchen', 2, date('now','localtime','-2 days'), NULL, 0), ('Monstera', 'Living room', 7, date('now','localtime','-7 days'), NULL, 0), ('Mint', 'Balcony', 3, date('now','localtime','-0 days'), date('now','localtime','-3 days'), CAST(strftime('%s','now') AS INTEGER)-600), ('Snake plant', 'Hall', 14, date('now','localtime','-4 days'), NULL, 0), ('Fiddle-leaf fig', 'Study', 10, date('now','localtime','-3 days'), NULL, 0), ('Aloe', '', 21, date('now','localtime','-9 days'), NULL, 0)"
   ],
   "pages": [
     ""

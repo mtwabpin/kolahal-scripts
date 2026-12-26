@@ -1,9 +1,10 @@
 {
   "commands": [
-    "add hola = hello",
-    "add #spanish gracias = thank you",
     "add #spanish la ventana = the window",
-    "add mitochondria = the part of a cell that makes its energy"
+    "add #spanish gracias = thank you",
+    "add #biology mitochondria = the part of a cell that makes its energy",
+    "add #biology enzyme = a protein that speeds up a reaction",
+    "add #spanish la luna = the moon"
   ],
   "pages": [
     ""
