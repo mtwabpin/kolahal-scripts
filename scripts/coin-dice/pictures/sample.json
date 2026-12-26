@@ -1,0 +1,12 @@
+{
+  "store": {
+    "coin": "Heads",
+    "coinRun": "2",
+    "die": "5",
+    "sides": "6"
+  },
+  "command": [
+    "coin",
+    "die"
+  ]
+}

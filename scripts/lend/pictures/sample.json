@@ -1,0 +1,26 @@
+{
+  "commands": [
+    "30 Sam 2026-10-30 cinema and popcorn",
+    "120 Tom 2026-11-08 concert tickets",
+    "80 Leo 2026-11-14 train to the coast",
+    "back 30 Sam 2026-11-15",
+    "35 Ana 2026-11-21 dinner",
+    "back 80 Leo 2026-12-02",
+    "60 Mia 2026-12-04 her part of the gift",
+    "back 50 Tom 2026-12-06",
+    "240 Nina 2026-12-10 deposit for the flat",
+    "back 35 Ana 2026-12-12",
+    "45.50 Ana 2026-12-18 groceries",
+    "18 Tom 2026-12-20 taxi home",
+    "back 100 Nina 2026-12-22"
+  ],
+  "pages": [
+    "",
+    "Tom",
+    "settled"
+  ],
+  "command": [
+    "list",
+    "Tom"
+  ]
+}

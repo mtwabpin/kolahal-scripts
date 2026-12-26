@@ -1,0 +1,11 @@
+{
+  "options": {
+    "from": "USD",
+    "to": "EUR GBP INR JPY CHF CAD"
+  },
+  "pages": [
+    "",
+    "rates 250 EUR USD GBP INR JPY"
+  ],
+  "command": "100 usd eur gbp inr jpy"
+}
