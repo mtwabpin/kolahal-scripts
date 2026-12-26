@@ -343,6 +343,13 @@ test('pictures.mjs does the steps in order, and puts the pictures in place of th
   match(r.said, /page-1\.webp {2}33 x 70, 1 KB\n {2}widget-1\.webp {2}33 x 70, 1 KB$/);
 });
 
+test('pictures.mjs prints what the phone says at the end, once', onUnix, async () => {
+  const why = 'The command has no picture: spent week printed nothing';
+  const r = await tool({ phone: { status: [status('working', 'Drawing'), status('done', why)] } });
+  strictEqual(r.code, 0, r.said);
+  strictEqual(r.said.split(`spent: ${why}`).length, 2, r.said);
+});
+
 test('pictures.mjs: --as-is sends nothing, and --yes, --app and --serial are passed on', onUnix, async () => {
   const r = await tool({ phone: { devices: ['one device', 'two device'] }, args: ['--as-is', '--yes', '--serial', 'two', '--app', `${APP}.debug`] });
   strictEqual(r.code, 0, r.said);

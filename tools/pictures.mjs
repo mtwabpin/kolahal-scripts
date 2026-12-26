@@ -241,7 +241,8 @@ async function picture({ folder, name }, { adb, app, asIs, yes, limits, say }) {
       since = Date.now();
       if (state === 'asking') say(`${name}: look at the phone. It shows what ${name} uses, and asks. Tap Make pictures there`);
     }
-    if (state === 'working' && plain(status?.said) && plain(status.said) !== told) say(`${name}: ${told = plain(status.said)}`);
+    // At the end, it says what has no picture, and why.
+    if (['working', 'done'].includes(state) && plain(status?.said) && plain(status.said) !== told) say(`${name}: ${told = plain(status.said)}`);
     if (state === 'done') break;
     if (state === 'failed') throw new Problem(plain(status.said) || 'the phone couldn\'t make the pictures, and doesn\'t say why');
     if (state === 'cancelled') throw new Problem(plain(status.said) || 'cancelled on the phone');
