@@ -1,0 +1,81 @@
+{
+  "forms": [
+    {
+      "args": "new",
+      "form": {
+        "name": "Goa",
+        "people": "Ana, Leo, Mia, Tom"
+      }
+    },
+    {
+      "args": "cost 1",
+      "form": {
+        "what": "Beach house, three nights",
+        "amount": 480,
+        "payer": "1",
+        "people": "",
+        "date": "2026-12-18"
+      }
+    },
+    {
+      "args": "cost 1",
+      "form": {
+        "what": "Dinner at the shack",
+        "amount": 96,
+        "payer": "2",
+        "people": "",
+        "date": "2026-12-18"
+      }
+    },
+    {
+      "args": "cost 1",
+      "form": {
+        "what": "Taxi from the station",
+        "amount": 30,
+        "payer": "3",
+        "people": "Mia, Tom",
+        "date": "2026-12-19"
+      }
+    },
+    {
+      "args": "cost 1",
+      "form": {
+        "what": "Groceries",
+        "amount": 74,
+        "payer": "4",
+        "people": "",
+        "date": "2026-12-19"
+      }
+    },
+    {
+      "args": "cost 1",
+      "form": {
+        "what": "Scooter for two days",
+        "amount": 40,
+        "payer": "2",
+        "people": "Ana, Leo",
+        "date": "2026-12-20"
+      }
+    },
+    {
+      "args": "cost 1",
+      "form": {
+        "what": "Boat ride to the island with lunch on board",
+        "amount": 128,
+        "payer": "3",
+        "people": "",
+        "date": "2026-12-20"
+      }
+    },
+    {
+      "args": "paid 1 4 1",
+      "form": {
+        "amount": 100,
+        "date": "2026-12-21"
+      }
+    }
+  ],
+  "pages": [
+    ""
+  ]
+}

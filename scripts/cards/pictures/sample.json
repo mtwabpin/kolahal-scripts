@@ -1,0 +1,11 @@
+{
+  "commands": [
+    "add hola = hello",
+    "add #spanish gracias = thank you",
+    "add #spanish la ventana = the window",
+    "add mitochondria = the part of a cell that makes its energy"
+  ],
+  "pages": [
+    ""
+  ]
+}

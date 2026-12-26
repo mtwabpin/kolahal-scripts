@@ -1,0 +1,9 @@
+{
+  "commands": [
+    "add 2027-02-03 Trip",
+    "add yearly 1990-05-06 Birthday"
+  ],
+  "pages": [
+    ""
+  ]
+}

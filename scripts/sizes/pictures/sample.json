@@ -1,0 +1,11 @@
+{
+  "store": {
+    "mine-shoes": "{\"col\":1,\"size\":\"8\"}",
+    "mine-women": "{\"col\":0,\"size\":\"6\"}"
+  },
+  "pages": [
+    "",
+    "list",
+    "women"
+  ]
+}

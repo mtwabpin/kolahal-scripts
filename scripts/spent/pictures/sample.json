@@ -1,0 +1,18 @@
+{
+  "commands": [
+    "650 rent 2026-12-01",
+    "45 electricity bill 2026-12-05",
+    "72 train tickets 2026-11-14",
+    "30 dinner with Ana 2026-11-28",
+    "86.40 winter jacket repair and a new scarf for Tom 2026-12-19",
+    "24 cinema with Mia #fun 2026-12-20",
+    "54 gifts for Leo 2026-12-21",
+    "12 bus yesterday",
+    "38.20 groceries at the market",
+    "4.50 coffee"
+  ],
+  "pages": [
+    "",
+    "month 2026-11"
+  ]
+}

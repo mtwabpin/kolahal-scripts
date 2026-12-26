@@ -1,0 +1,14 @@
+{
+  "commands": [
+    "add 1987-12-23 Ana",
+    "add 12-26 Leo",
+    "add 1995-12-31 Mia",
+    "add 2019-01-04 Tom",
+    "add 1948-03-17 Grandma Rosalind from the lake house"
+  ],
+  "pages": [
+    "",
+    "person 1",
+    "person 5"
+  ]
+}

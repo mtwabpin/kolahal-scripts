@@ -1,0 +1,10 @@
+{
+  "commands": [
+    "add 2026-12-01 Sheets",
+    "add Plants",
+    "every 1 14"
+  ],
+  "pages": [
+    ""
+  ]
+}

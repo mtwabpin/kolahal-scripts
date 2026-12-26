@@ -1,0 +1,12 @@
+{
+  "db": [
+    "INSERT OR REPLACE INTO lines (day, text) VALUES (date('now','localtime','-1 year'), 'First snow on the hills, soup at Ana''s and cards until late'), (date('now','localtime','-1 year','-1 days'), 'Packed the last parcels and missed the bus twice'), (date('now','localtime','-1 days'), 'Rain till noon, then the market for oranges'), (date('now','localtime','-2 days'), 'Leo came over and we fixed the shelf'), (date('now','localtime','-3 days'), 'Slow day, read by the window'), (date('now','localtime','-5 days'), 'Long call with Mia about the new year'), (date('now','localtime','-6 days'), 'Office lunch, too much cake'), (date('now','localtime','-8 days'), 'Took the early train and saw the sun come up over the fields, then a whole day of meetings that could have been one short note'), (date('now','localtime','-9 days'), 'Cold morning, hot tea, clear head'), (date('now','localtime','-11 days'), 'Tom beat me at chess again'), (date('now','localtime','-14 days'), 'Bought a small lamp for the desk'), (date('now','localtime','-16 days'), 'Nothing much, and that was good'), (date('now','localtime','-19 days'), 'Walked the lake path both ways'), (date('now','localtime','-24 days'), 'Made bread that actually rose'), (date('now','localtime','-27 days'), 'Cinema with Ana'), (date('now','localtime','-31 days'), 'Power cut, candles and stories'), (date('now','localtime','-38 days'), 'The fig has a new leaf'), (date('now','localtime','-45 days'), 'Finished the report at last'), (date('now','localtime','-52 days'), 'A quiet Sunday with the radio')"
+  ],
+  "commands": [
+    "Frost on the roof in the morning, baked cinnamon rolls with Mia, then a long walk by the river before it got dark"
+  ],
+  "pages": [
+    "",
+    "month 2026-11"
+  ]
+}

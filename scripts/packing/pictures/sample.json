@@ -1,0 +1,49 @@
+{
+  "forms": [
+    {
+      "args": "new",
+      "form": {
+        "name": "Goa beach",
+        "items": "Swimsuit, Towel, Sunscreen, Sunglasses, Hat, Sandals, Phone charger, Camera, Book, Medicine, A light jacket for the windy evenings on the beach, Toothbrush",
+        "basics": false,
+        "day": "2026-12-27"
+      }
+    },
+    {
+      "args": "new",
+      "form": {
+        "name": "Weekend at Tom's",
+        "items": "Sleeping bag, Board game, Cake tin",
+        "basics": true
+      }
+    },
+    {
+      "args": "tick 1 1 all",
+      "form": {}
+    },
+    {
+      "args": "tick 1 2 all",
+      "form": {}
+    },
+    {
+      "args": "tick 1 4 all",
+      "form": {}
+    },
+    {
+      "args": "tick 1 7 all",
+      "form": {}
+    },
+    {
+      "args": "tick 1 9 all",
+      "form": {}
+    },
+    {
+      "args": "tick 1 12 all",
+      "form": {}
+    }
+  ],
+  "pages": [
+    "",
+    "list"
+  ]
+}

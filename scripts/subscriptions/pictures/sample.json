@@ -1,0 +1,10 @@
+{
+  "commands": [
+    "add 10.99 15 Music",
+    "add 36 03-03 Password manager",
+    "add 5 2027-04-02 monthly Trial"
+  ],
+  "pages": [
+    ""
+  ]
+}
