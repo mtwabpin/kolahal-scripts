@@ -103,6 +103,8 @@ shows, and installs it. It leaves one that you edited as it is.
   1.15.0). [How to add them](CONTRIBUTING.md#a-plugin-that-brings-web-files).
 - `scripts/<name>/modules/<module>.lua` or `.js`: the other code files of a plugin that has several (Kolahal 1.17.0).
   [How to add them](CONTRIBUTING.md#a-plugin-with-several-code-files).
+- `scripts/<name>/pictures/<picture>.webp`: pictures of a plugin's pages, widgets and output, which Get plugins shows
+  (Kolahal 1.19.0). [How to make them](CONTRIBUTING.md#pictures).
 - `index.json`, published at https://mtwabpin.github.io/kolahal-scripts/index.json, lists every
   plugin and shader with its checksum. Kolahal reads it, and checks each file against it before
   installing.

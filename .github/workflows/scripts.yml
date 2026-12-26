@@ -46,6 +46,10 @@ jobs:
       - name: Check the rules against their examples
         run: node --test tools/rules.test.mjs
 
+      # The pictures of plugins: their rules, how they are published, and tools/pictures.mjs with a script in place of adb.
+      - name: Check the tools for pictures
+        run: node --test tools/pictures.test.mjs
+
   # A version branch that passed: publish it, by running this workflow on main. A run started with
   # GITHUB_TOKEN starts no other run, except a workflow_dispatch, which needs actions: write.
   publish:

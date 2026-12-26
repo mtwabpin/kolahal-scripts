@@ -17,7 +17,8 @@
    ([below](#a-plugin-that-uses-the-internet)), and `@requires` with the oldest Kolahal it works with.
    [Describing a plugin](https://mtwabpin.github.io/kolahal/scripting/overview/#describing-a-plugin)
    explains each one. [scripts/moon](scripts/moon/moon.lua) is a small example.
-4. Open a pull request against `main`. The check runs on it, and someone reads the code before it is
+4. Add [pictures](#pictures) of it, if you like: Kolahal makes them, and Get plugins shows them.
+5. Open a pull request against `main`. The check runs on it, and someone reads the code before it is
    merged. By opening one, you share your plugin under the [MIT license](LICENSE), like everything here.
 
 A plugin that needs a Kolahal that isn't released yet (its `@requires` is newer than the newest
@@ -128,6 +129,29 @@ with it.
 3. Keep the header in the main file. A header line in a module counts for nothing, and the check reports it.
 4. Raise `@version` when only a module changes too.
 
+## Pictures
+
+Get plugins shows pictures of a plugin before it is installed: its pages first, then its widgets, then what its command
+prints. They are optional, and Kolahal 1.19.0 or newer makes them, so all plugins' pictures look alike.
+[Pictures of a plugin](https://mtwabpin.github.io/kolahal/scripting/pictures/) is the full guide.
+
+- **On the phone**: **Make pictures** in Kolahal, for a plugin you have. They show the entries it has on your phone, so
+  look at each one before you share it.
+- **On a computer**: `node tools/pictures.mjs <name>`, with a phone or an emulator attached over adb. It sends the plugin to
+  the phone, which asks before it makes the pictures, and puts them in the plugin's folder. The plugin and its data are
+  taken off the phone at the end. `--as-is` pictures the plugin on the phone with your own entries instead.
+
+The rules, which the check looks at:
+
+- They are in `scripts/<name>/pictures/`: `page-1.webp` to `page-3.webp`, `widget-1.webp` to `widget-3.webp`,
+  `command-1.webp` and `command-2.webp`. Each kind starts at 1, without gaps.
+- WebP only, at most 1080 x 2400 pixels and 150 KB each, and 600 KB together.
+- The only other file there is `sample.json`, which is optional and isn't published. It says how to fill the plugin for its
+  pictures: `{"options": {"goal": "8"}, "commands": ["add Floss"], "widgets": ["4x2", "2x2"]}`. The guide lists its keys.
+- Use made-up entries, with nothing about a real person.
+
+A change of pictures alone needs no new `@version`.
+
 ## Sharing a shader
 
 Add it as `shaders/<name>/<name>.agsl`, with the header lines that the
@@ -167,7 +191,7 @@ nothing moves far from where it is tapped, and that it looks at a few pixels aro
 You can run it yourself with `node tools/check.mjs` (and `luac` for Lua syntax), or paste the plugin into
 the website's [Plugin check](https://mtwabpin.github.io/kolahal/tools/script-check/), which runs the same rules
 in your browser. Each branch has its own, with the rules of its Kolahal version, in `tools/rules.mjs`;
-`tools/examples.mjs` has sample plugins and what the check says of each (`node --test tools/rules.test.mjs`). `node tools/site.mjs --out <folder> --local` builds the
+`tools/examples.mjs` has sample plugins and what the check says of each (`node --test tools/rules.test.mjs`). `node --test tools/pictures.test.mjs` tests the tools for pictures. `node tools/site.mjs --out <folder> --local` builds the
 whole site, a folder for each version branch, as GitHub publishes it.
 
 - One plugin per folder, named after the folder, and not a Kolahal command's name (Kolahal doesn't
@@ -270,6 +294,7 @@ whole site, a folder for each version branch, as GitHub publishes it.
   writes to the log, as with `page.log`); a list with no `title` in a `cards` written out with two
   lists or more; and a button labeled "Previous" or "Next", where the page's `previous` and `next`
   say where they go. `template-page` is a page that passes them.
+- In the `pictures` folder, only what [Pictures](#pictures) lists.
 - No syntax errors, at most 64 KB, and no line longer than 300 characters.
 
 ## What a reviewer looks for
