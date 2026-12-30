@@ -42,6 +42,8 @@ off, then or later.
 - `math` has nine short lessons, each a drawing you move with a finger and three questions: the sine wave, the circle,
   Pythagoras, the straight line, the parabola, slope, area, growth and chance (Kolahal 1.15.0; the drawings need
   Android 11). It is kept here only, like the widgets above.
+- `finance` has three lessons of the same kind about money over the years: what inflation takes, how savings compound,
+  and why the first years of a home loan are mostly interest (Kolahal 1.15.0; the drawings need Android 11).
 - `urban` looks up slang on Urban Dictionary: `urban no cap`. Its definitions are written by anyone,
   and some are crude. It is kept here only, like the widgets above.
 - `lend` notes the money you lend to people and what they pay back, each with its day and a remark,
