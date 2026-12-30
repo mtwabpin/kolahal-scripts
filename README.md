@@ -29,7 +29,7 @@ off, then or later.
   from that company (`openrouter`: one key for many companies' models), and `ollama` asks a model
   on your own Ollama server. Each is its own command: `claude why is the sky blue` (Kolahal 0.5.23).
 - Kolahal's own library is here too: the 60 ready-made plugins that come with the app, such as
-  `weather`, `hn`, `countdown` and `habit`, by Kolahal. They are the same files as in the app's
+  `weather`, `hn` and `countdown`, by Kolahal. They are the same files as in the app's
   **Add plugin → From the library**, and are updated here when the app's are. Those named `tty-…`,
   such as `tty-matrix`, draw a full screen as Kolahal's own screens do (Kolahal 0.5.17).
 - More widgets by Kolahal that don't come with the app: `days-since`, `app-time`, `unlock-times`,
