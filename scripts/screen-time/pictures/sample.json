@@ -1,0 +1,5 @@
+{
+  "options": { "view": "days" },
+  "pages": ["", "weeks", "months"],
+  "widgets": ["2x2", "4x2"]
+}
