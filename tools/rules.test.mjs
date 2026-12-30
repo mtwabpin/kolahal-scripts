@@ -88,6 +88,23 @@ test('a string or a comment that names the API is no call, as Kolahal 1.12.0 rea
   deepStrictEqual(issues(js, 'js'), ['4: notes.lst isn\'t in the API: notes.list?']);
 });
 
+test('a sleep of more than 5 seconds is in milliseconds, by its number alone', () => {
+  const issues = (code, lang) => said(checkScript({ code, lang, api: { names: [], namespaces: [] } }).kolahal).filter((t) => t.includes('sleep'));
+  const text = 'sleep takes seconds, up to 5: sleep(0.3) waits 300 ms';
+  deepStrictEqual(issues('-- @title T\nsleep(300)\nlog("x")\nsleep( 5.5 )\n', 'lua'), [`2: ${text}`, `4: ${text}`]);
+  deepStrictEqual(issues('// @title T\nawait sleep(300);\nawait sleep(1_500);\nawait sleep(1e3);\n', 'js'), [`2: ${text}`, `3: ${text}`, `4: ${text}`]);
+  // Up to 5, and what the code alone can't tell.
+  for (const call of ['sleep(5)', 'sleep(0.3)', 'sleep(.3)', 'sleep(5.0)', 'sleep(wait)', 'sleep(300 / 1000)', 'sleep()', 'my.sleep(300)', 'my:sleep(300)', 'nosleep(300)']) {
+    deepStrictEqual(issues(`-- @title T\n${call}\n`, 'lua'), [], call);
+  }
+  // No call: a comment, a string, a long string.
+  deepStrictEqual(issues('-- @title T\n-- sleep(300)\nlog("sleep(300)", [[sleep(300)]])\n--[[ sleep(300) ]]\n', 'lua'), []);
+  deepStrictEqual(issues('// @title T\n// sleep(300)\nlog("sleep(300)", `sleep(300)`);\n/* sleep(300) */\n', 'js'), []);
+  // A sleep of the plugin's own.
+  deepStrictEqual(issues('// @title T\nconst sleep = (ms) => wait(ms);\nawait sleep(300);\n', 'js'), []);
+  deepStrictEqual(issues('-- @title T\nlocal function sleep(n) end\nsleep(300)\n', 'lua'), []);
+});
+
 test('a plugin\'s @shaders line and its shaders are the same', () => {
   const code = '-- @title Atoms\n-- @shaders shells, lattice\n';
   const issues = (...files) => said(packIssues(code, files.map(([name, bytes = 100]) => ({ name, bytes }))));
@@ -324,7 +341,7 @@ test('a feature that a comment or a text names isn\'t used', () => {
 
 test('odd text is checked in a moment', () => {
   for (const unit of ['(/[', '\n', ' ', 'http.request(', 'http.request{save="', 'cards={', 'page.show ', 'kind="table" ', '{kind="table",', 'local ', '[=', "'\\\n", '`${',
-    '{"a" ', '--[[', '/*', '"a":', '}/', 'options.a ', 'http.zz ', 'status :', 'shader.give("', 'files.zip({"', 'wallpaper.set(a, {', 'secrets.get("a")\n', '-- @uses\n', '1e', '{,', 'require ', 'require("a']) {
+    '{"a" ', '--[[', '/*', '"a":', '}/', 'options.a ', 'http.zz ', 'status :', 'shader.give("', 'files.zip({"', 'wallpaper.set(a, {', 'secrets.get("a")\n', '-- @uses\n', '1e', '{,', 'require ', 'require("a', 'sleep(1', 'sleep ']) {
     for (const lang of ['lua', 'js']) {
       const start = Date.now();
       for (const head of ['', lang === 'lua' ? '-- @widget chart\n' : '// @widget chart\n', lang === 'lua' ? '-- @modules a\n' : '// @modules a\n']) checkScript({ name: 'odd', lang, code: head + unit.repeat(64 * 1024 / unit.length), api: { names: ['http.get', 'http.post'], namespaces: ['http'] } });
