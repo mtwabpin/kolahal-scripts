@@ -38,7 +38,7 @@ shows, and installs it. It leaves one that you edited as it is.
   from that company (`openrouter`: one key for many companies' models), and `ollama` asks a model
   on your own Ollama server. Each is its own command: `claude why is the sky blue` (Kolahal 0.5.23).
 - Those by Kolahal, such as `weather`, `hn` and `countdown`, came with the app until 1.16.0. Those named
-  `tty-…`, such as `tty-matrix`, draw a full screen as Kolahal's own screens do (Kolahal 0.5.17).
+  `tty-…`, such as `tty-matrix`, draw the whole screen (Kolahal 0.5.17).
 - More widgets by Kolahal: `days-since`, `app-time`, `unlock-times`, `notifiers`, `unread-feeds`, `books`,
   `coin-dice`, `subscriptions`, `habits`, `mood` and `weight` (Kolahal 0.5.32).
 - `elements` shows the 118 chemical elements, one each day: the electron shells and the crystal lattice as moving
