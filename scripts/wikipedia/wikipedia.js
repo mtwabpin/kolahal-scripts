@@ -5,7 +5,7 @@
 // @title Wikipedia
 // @icon book
 // @author Kolahal
-// @version 1.4.2
+// @version 1.4.3
 // @requires 0.5.38
 // @page
 // @option lang en The language edition: en, de, hi, simple…
@@ -23,9 +23,10 @@
 // Tries the exact title first, then falls back to a search for the best match.
 // The article's picture shows under its title; tap the title to open the full article.
 //
-// An article's page has its picture, its whole opening text and what else the search found; a tap on one of those opens
-// it over the page. It keeps the last 20 articles you opened there, for each language, under Recent. Long-press one to
-// remove it, or all of them.
+// An article's page has the middle of its picture (a tap shows all of it), its whole opening text and what else the
+// search found; a tap on one of those opens it over the page. It keeps the last 20 articles you opened there, for each
+// language, under Recent. Long-press one to remove it, or all of them.
+// The start page has Wikipedia's featured article of the day, in the languages that have one: one request a day.
 // A search is two requests, or three when no title fits, and any other article one.
 // The texts on Wikipedia are CC BY-SA. A picture has its own license, on its page there.
 
@@ -102,15 +103,13 @@ const show = (p) => {
   if (!page.show(p)) page.log(p);
 };
 
-// A row that opens an article over the page. A tap's words hold 200 characters: a longer title opens on Wikipedia.
-function row(title, about) {
-  const words = `@read ${title.replace(/\s+/g, "_")}`;
-  return {
-    title,
-    detail: about ? cut(about, 110) : undefined,
-    tap: words.length <= 200 ? { args: words, page: "plugin" } : { url: onWeb(title) },
-  };
+// A tap that opens an article, or its picture, over the page. A tap's words hold 200 characters: a longer title opens on
+// Wikipedia.
+function opens(verb, title) {
+  const words = `@${verb} ${title.replace(/\s+/g, "_")}`;
+  return words.length <= 200 ? { args: words, page: "plugin" } : { url: onWeb(title) };
 }
+const row = (title, about) => ({ title, detail: about ? cut(about, 110) : undefined, tap: opens("read", title) });
 
 function searchButton(typed) {
   const field = { name: "topic", kind: "text", label: "Topic", max: 100 };
@@ -169,14 +168,64 @@ function forget(title, count) {
   return menu;
 }
 
-function home() {
+// A picture is cut to a strip across the page. A portrait gets a taller one: the strip would leave out the face.
+const strip = (p) => (p && p.height > p.width * 1.15 ? "4x4" : "4x2");
+
+const FEATURED = `featured:${LANG}`;
+const today = () => {
+  const d = new Date();
+  return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, "0")).join("/");
+};
+
+// Today's featured article: its title, its first words and its picture. An empty title: this language has none today.
+async function featured(day) {
+  const r = await http.get(`${base}/api/rest_v1/feed/featured/${day}`);
+  if (!r.ok && r.status !== 404) throw new Error(`HTTP ${r.status}`);
+  const a = (r.ok && JSON.parse(r.body).tfa) || {};
+  const image = picture(a);
+  return {
+    day, t: (a.titles && a.titles.normalized) || "", x: cut((a.extract || "").trim(), 130),
+    image: image ? image.split("?")[0] : "", size: strip(a.thumbnail), alt: a.description || "",
+  };
+}
+
+// The day's article: its picture with its first words under it. A tap opens it.
+function featuredCards(a) {
+  if (!a || !a.t) return [];
+  const { tap } = row(a.t);
+  const title = a.day === today() ? "Today's article" : "Featured article";
+  const words = { kind: "text", text: `${fmt.bold(a.t)}\n${a.x}`, tap };
+  if (!a.image) return [{ ...words, title }];
+  return [{ kind: "image", title, image: a.image, alt: cut(a.alt || a.t, 200), size: a.size, tap }, words];
+}
+
+// The page shows at once, with the last day's article until today's is here.
+async function home() {
+  let a = null;
+  try {
+    a = JSON.parse(store.get(FEATURED));
+  } catch (e) {
+    // Nothing kept yet.
+  }
+  homePage(a);
+  if (a && a.day === today()) return;
+  try {
+    a = await featured(today());
+  } catch (e) {
+    return; // Without internet the page is as it was. The next time asks again.
+  }
+  store.set(FEATURED, JSON.stringify(a));
+  homePage(a);
+}
+
+function homePage(a) {
   const read = recent();
   show({
     title: "Wikipedia",
     subtitle: `${LANG}.wikipedia.org`,
-    cards: [{
+    cards: [...featuredCards(a), {
       kind: "list", title: "Recent", empty: "Nothing read yet. Tap Search to find an article",
-      items: read.map((r) => ({ ...row(r.t, r.d), menu: forget(r.t, read.length) })),
+      items: read.map((r) => ({ ...row(r.t), menu: forget(r.t, read.length) })),
       footer: read.length ? "Long-press an article to remove it" : undefined,
     }],
     buttons: [searchButton(), RANDOM],
@@ -191,7 +240,13 @@ function articlePage(p, others) {
     { t: p.title, d: p.description || "" }, ...recent().filter((r) => r.t !== p.title),
   ].slice(0, KEEP)));
   const cards = [];
-  if (p.thumbnail && p.thumbnail.source) cards.push({ kind: "image", image: p.thumbnail.source, alt: p.description || p.title, fit: "fit" });
+  if (p.thumbnail && p.thumbnail.source) {
+    cards.push({
+      kind: "image", image: p.thumbnail.source, alt: cut(p.description || p.title, 200), size: strip(p.thumbnail),
+      caption: cut(p.title, 59), // Without one, some older versions draw an empty label.
+      tap: opens("picture", p.title),
+    });
+  }
   const text = texts(p.extract);
   cards.push(...(text.length ? text : [{ kind: "text", text: "This article has no opening text" }]));
   if (others.length) {
@@ -207,6 +262,17 @@ function articlePage(p, others) {
     staleAfter: 604800,
   });
 }
+
+// The whole picture: an article's page shows the middle of it.
+function picturePage(p) {
+  show({
+    title: p.title,
+    subtitle: "Picture",
+    cards: [{ kind: "image", image: p.thumbnail.source, alt: cut(p.description || p.title, 200), fit: "fit" }],
+    buttons: [{ label: "Open on Wikipedia", url: onWeb(p.title) }],
+    staleAfter: 604800,
+  });
+}
 const capital = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 
 // What the page's taps run: @ and a word, then what it is about. gui wikipedia comes with a topic, or nothing.
@@ -214,7 +280,7 @@ async function pages() {
   const [, verb, rest] = /^@(\w+)\s*(.*)$/.exec(topic) || [null, topic ? "find" : "home", topic];
   const values = (event && event.values) || {};
   const typed = verb === "find" ? values.topic || rest : "";
-  const title = verb === "read" ? rest.replace(/_/g, " ") : "";
+  const title = verb === "read" || verb === "picture" ? rest.replace(/_/g, " ") : "";
   if (verb === "drop") store.set(RECENT, JSON.stringify(recent().filter((r) => r.t.replace(/\s+/g, "_") !== rest)));
   if (verb === "clear") store.set(RECENT, "[]");
   try {
@@ -235,14 +301,14 @@ async function pages() {
     if (title) {
       const [p] = await articles({ titles: title });
       if (!p) return show(problem(`Wikipedia has no article '${title}'`, "It may have been moved or deleted"));
-      return articlePage(p, []);
+      return verb === "picture" && p.thumbnail ? picturePage(p) : articlePage(p, []);
     }
   } catch (e) {
     const again = verb === "find" ? `@find ${typed}` : `@${verb} ${rest}`.trim();
     const what = title ? `Can't open '${title}'` : typed ? "Can't search Wikipedia" : "Can't open an article";
     return show(problem(what, `${(e && e.message) || e}`, { again, title, typed }));
   }
-  home();
+  await home();
 }
 
 // gui wikipedia and a typed command run the plugin alike, but only the first may open a page: showing one says which
