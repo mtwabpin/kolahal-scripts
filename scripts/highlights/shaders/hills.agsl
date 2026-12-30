@@ -1,0 +1,293 @@
+// @name Hills
+// @description Hills and a few pines at dusk, or in the early morning on a light theme, over quiet ground for words
+// @tags scene, nature, hills, quote
+// @suits dark good, light good, wallpaper poor
+// @param view 0..11 = 0 Which view: each number has its own hills, sun and pines
+//
+// A still picture for a wallpaper with words on it. The sky is calm where the lock screen's clock is, the sun
+// and the hills stand between 0.28 and 0.52 of the height, and from 0.55 down there is only the theme's
+// background, so that text is as easy to read there as on a plain page.
+//
+// Four ridges and the ground line are drawn from far to near. The outline of each is a sum of smooth noise. The
+// far ones take the color of the sky at the horizon, and mist lies at their feet. The sun stands at a chosen height
+// over the hill under it, so it never hides by accident. A pine starts at the height of its ridge, so it always
+// stands on the ground. All colors are mixed from the theme's own.
+//
+// What it costs: the sky over the hills and the ground under them are nearly free. The noise and the pines
+// are worked out only near the outlines. Nothing moves, so it is drawn once.
+
+uniform shader content;
+uniform float2 resolution;
+uniform float dark;
+uniform float wallpaper;
+uniform float view;
+layout(color) uniform half4 bg;
+layout(color) uniform half4 fg;
+layout(color) uniform half4 dim;
+layout(color) uniform half4 accent;
+layout(color) uniform half4 warn;
+
+// The height of the screen. One unit is about the width of a phone, on every screen.
+const float TALL = 2.2222;
+const float SUN = 0.060;
+
+// Numbers from 0 to 1 that look random for each n or p (Dave Hoskins' hashes without sine).
+float hash(float n) {
+    float p = fract(n * 0.1031);
+    p *= p + 33.33;
+    p *= p + p;
+    return fract(p);
+}
+
+float hash2(float2 p) {
+    float3 q = fract(float3(p.xyx) * 0.1031);
+    q += dot(q, q.yzx + 33.33);
+    return fract((q.x + q.y) * q.z);
+}
+
+// Smooth noise along a line, about -0.5 to 0.5: a random slope at each whole number.
+float wave(float x, float seed) {
+    float at = floor(x);
+    float f = x - at;
+    float a = (hash(at + seed) * 2.0 - 1.0) * f;
+    float b = (hash(at + 1.0 + seed) * 2.0 - 1.0) * (f - 1.0);
+    return mix(a, b, f * f * f * (f * (f * 6.0 - 15.0) + 10.0)) * 1.6;
+}
+
+// The same in the plane, for the clouds.
+float slope2(float2 at, float2 off) {
+    float a = hash2(at) * 6.2832;
+    return dot(float2(cos(a), sin(a)), off);
+}
+
+float drift(float2 p) {
+    float2 at = floor(p);
+    float2 f = p - at;
+    float2 s = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    at += 400.0;
+    return mix(mix(slope2(at, f), slope2(at + float2(1.0, 0.0), f - float2(1.0, 0.0)), s.x),
+               mix(slope2(at + float2(0.0, 1.0), f - float2(0.0, 1.0)), slope2(at + 1.0, f - 1.0), s.x), s.y);
+}
+
+// The views. x: where the sun is, from the middle. y: how far its center is over the hill, in its radii.
+// z: how much cloud. w: how sharp the far ridges are, 0 round and 1 pointed.
+float4 light(float v) {
+    if (v < 0.5) return float4(0.12, 2.1, 0.0, 0.10);
+    if (v < 1.5) return float4(-0.17, 1.8, 0.7, 0.55);
+    if (v < 2.5) return float4(0.16, 0.45, 0.0, 0.0);
+    if (v < 3.5) return float4(-0.06, 2.2, 0.0, 0.80);
+    if (v < 4.5) return float4(0.25, 2.0, 0.9, 0.20);
+    if (v < 5.5) return float4(-0.24, 2.1, 0.0, 0.0);
+    if (v < 6.5) return float4(0.04, 0.30, 0.6, 0.45);
+    if (v < 7.5) return float4(0.18, 2.3, 0.0, 0.90);
+    if (v < 8.5) return float4(-0.12, 2.2, 0.8, 0.0);
+    if (v < 9.5) return float4(-0.27, 1.9, 0.0, 0.35);
+    if (v < 10.5) return float4(0.08, 1.7, 0.0, 0.65);
+    return float4(0.24, 2.4, 0.6, 0.15);
+}
+
+// The pines and the birds of a view. x: the middle of the larger group, on the nearest ridge. y: of the smaller
+// one, on the ridge behind it. z: where the birds are. w: how many.
+float4 life(float v) {
+    if (v < 0.5) return float4(0.30, -0.30, 0.0, 0.0);
+    if (v < 1.5) return float4(0.30, -0.08, 0.16, 2.0);
+    if (v < 2.5) return float4(-0.32, 0.02, 0.0, 0.0);
+    if (v < 3.5) return float4(-0.30, 0.31, 0.0, 0.0);
+    if (v < 4.5) return float4(-0.24, 0.32, 0.0, 0.0);
+    if (v < 5.5) return float4(0.22, -0.32, 0.10, 3.0);
+    if (v < 6.5) return float4(0.31, -0.28, 0.0, 0.0);
+    if (v < 7.5) return float4(-0.18, 0.34, -0.14, 2.0);
+    if (v < 8.5) return float4(0.30, 0.02, 0.0, 0.0);
+    if (v < 9.5) return float4(0.16, -0.31, 0.13, 1.0);
+    if (v < 10.5) return float4(-0.31, 0.10, 0.0, 0.0);
+    return float4(-0.30, 0.12, -0.12, 3.0);
+}
+
+// Where the foot of ridge i is, as a share of the height.
+float level(float i) {
+    return i < 0.5 ? 0.402 : (i < 1.5 ? 0.427 : (i < 2.5 ? 0.455 : (i < 3.5 ? 0.488 : 0.523)));
+}
+
+// The height of ridge i at x, counted down from the top of the screen: 0 is the farthest, 4 the ground.
+float crest(float i, float x, float v, float sharp) {
+    float seed = 71.0 * v + 13.0 * i + 5.0;
+    float at = x * (1.5 + 0.28 * i) + 40.0 + 0.37 * v;
+    float n = wave(at, seed);
+    float tip = 0.42 - 2.1 * sqrt(n * n + 0.0016);
+    float shape = mix(n, tip, sharp * clamp(1.0 - 0.45 * i, 0.0, 1.0));
+    shape += 0.42 * wave(at * 2.1 + 3.7, seed + 200.0);
+    if (i < 3.5) {
+        shape += 0.15 * wave(at * 4.7 + 1.3, seed + 400.0);
+        shape += (0.032 + 0.055 * sharp) * wave(at * 11.3 + 6.1, seed + 600.0);
+        shape += 0.022 * wave(at * 29.0 + 2.9, seed + 800.0);
+    }
+    // Every other ridge comes down from the other side.
+    float side = (mod(i + v, 2.0) < 0.5 ? 1.0 : -1.0) * (i < 3.5 ? 0.075 : 0.012);
+    float high = i < 3.5 ? (0.150 - 0.022 * i) * (0.78 + 0.50 * hash(seed + 900.0)) : 0.022;
+    return level(i) * TALL - high * shape + side * clamp(x, -1.0, 1.0);
+}
+
+// How much of a pixel a pine covers. d is the place from the foot of the tree, up is up, in heights of the tree. The
+// branches come in uneven steps, wider toward the foot, and hang a little at their ends.
+float pine(float2 d, float own, float px) {
+    float x = abs(d.x);
+    if (x > 0.24 || d.y > 1.0 + px) return 0.0;
+    float side = d.x < 0.0 ? 0.0 : 31.0;
+    float down = 1.0 - d.y;
+    float hang = down - 0.22 * x;
+    float steps = (6.0 + floor(own * 4.0)) * pow(max(hang, 0.0), 0.80) + 0.35 * step(1.0, side);
+    float tier = floor(steps);
+    float f = steps - tier;
+    float jag = hash(tier + side + own * 517.0);
+    float full = 0.012 + (0.165 + 0.05 * hash(own * 91.0)) * pow(max(hang, 0.0), 0.85) * (0.78 + 0.34 * jag);
+    float wide = full * mix(0.50, 1.0, f) * (1.0 - smoothstep(0.90, 1.0, f) * 0.45);
+    wide *= 1.0 - smoothstep(0.90, 0.93, hang);
+    wide = max(wide, 0.016 * step(0.5, down)) * smoothstep(-0.5 * px, 0.03, down);
+    return clamp((wide - x) / px + 0.5, 0.0, 1.0);
+}
+
+// The pines on ridge i near p: at most one in each step along the ridge, most of them round the middle of the group.
+float pines(float2 p, float i, float middle, float v, float sharp, float px) {
+    float near1 = i - 2.0;
+    float pitch = mix(0.020, 0.036, near1);
+    float most = mix(0.055, 0.118, near1);
+    float spread = mix(0.10, 0.13, near1);
+    if (abs(p.x - middle) > 2.6 * spread) return 0.0;
+    float at = floor(p.x / pitch);
+    float cover = 0.0;
+    for (int k = -1; k < 2; k++) {
+        float id = at + float(k);
+        float own = hash(id + 97.0 * v + 311.0 * i + 1000.0);
+        float x = (id + 0.12 + 0.76 * hash(id + 53.0 * v + 700.0)) * pitch;
+        float off = (x - middle) / spread;
+        float group = exp(-off * off);
+        // None at the edge of a phone's screen, where it would be cut in two.
+        if (own > 1.15 * group - 0.06 || abs(abs(x) - 0.480) < 0.045) continue;
+        float grow = hash(id * 3.0 + 17.0 * v + 40.0);
+        float size = most * (0.34 + 0.66 * grow * (0.35 + 0.65 * group));
+        float foot = crest(i, x, v, sharp) + 0.03 * size;
+        float2 d = float2(p.x - x, foot - p.y) / size;
+        // Four rows in a pixel, as the steps of the branches are nearly level.
+        float each = px / size;
+        float sum = 0.0;
+        for (int j = 0; j < 4; j++) sum += pine(d + float2(0.0, (float(j) - 1.5) * 0.25 * each), grow, each);
+        cover = max(cover, 0.25 * sum);
+    }
+    return cover;
+}
+
+// A bird far away: two bent wings.
+float bird(float2 d, float size, float px) {
+    float x = abs(d.x) / size;
+    if (x > 1.1) return 0.0;
+    float wing = size * (0.52 * x * (1.5 - x) - 0.10);
+    float thick = size * 0.095 * (1.0 - 0.8 * x);
+    return clamp((thick - abs(-d.y - wing)) / px + 0.5, 0.0, 1.0) * (1.0 - smoothstep(0.96, 1.06, x));
+}
+
+float3 scene(float2 xy) {
+    float3 page = float3(bg.rgb);
+    float unit = resolution.y / TALL;
+    float2 p = float2(xy.x - 0.5 * resolution.x, xy.y) / unit;
+    if (p.y > 0.555 * TALL) return page;
+    float px = 1.0 / unit;
+    float v = clamp(floor(view + 0.5), 0.0, 11.0);
+    float4 l = light(v);
+    float4 a = life(v);
+
+    // The theme's warm colors at one brightness, as some themes have deep ones, and a violet from its dim text.
+    float3 rose = float3(accent.rgb) / max(max(accent.r, max(accent.g, accent.b)), 0.01) * 0.92;
+    float3 gold = float3(warn.rgb) / max(max(warn.r, max(warn.g, warn.b)), 0.01) * 0.96;
+    float3 soft = float3(dim.rgb);
+    float gray = dot(soft, float3(0.30, 0.59, 0.11));
+    float3 violet = clamp(mix(float3(gray), soft, 2.3), 0.0, 1.0);
+    violet *= 0.62 / max(violet.r, max(violet.g, violet.b));
+
+    float3 middle = dark > 0.5 ? mix(page, violet, 0.40) + 0.035 * rose : mix(page, rose, 0.13);
+    float3 low = dark > 0.5 ? mix(mix(page, violet, 0.52), rose * float3(1.0, 0.86, 0.88), 0.46) : mix(page, mix(rose, gold, 0.25), 0.36);
+    float3 glow = dark > 0.5 ? mix(rose, gold, 0.62) : mix(page, gold, 0.30);
+    float3 disc = dark > 0.5 ? mix(gold, float3(1.0), 0.45) : mix(page, float3(1.0), 0.75);
+
+    // The sun, over the higher of the two far ridges.
+    float2 sun = float2(l.x, min(crest(0.0, l.x, v, l.w), crest(1.0, l.x, v, l.w)) - l.y * SUN);
+    float2 from1 = p - sun;
+    float away = length(from1);
+
+    // The sky, without a corner where one color passes into the next.
+    float t = p.y / (0.42 * TALL);
+    float3 color = mix(page, middle, smoothstep(0.10, 0.80, t));
+    color = mix(color, low, smoothstep(0.45, 1.05, t));
+    // The light round the sun, wider than high near the horizon. It ends at 0.
+    float wide = length(from1 * float2(0.62, 1.0));
+    float shine = exp(-wide * 5.6) * (1.0 - smoothstep(0.25, 0.60, wide));
+    color = mix(color, mix(glow, low, 0.45 * dark * smoothstep(0.0, 0.40, wide)), shine * mix(0.75, 0.74, dark));
+
+    // Thin clouds, long and nearly level, lit from the sun's side.
+    if (l.z > 0.0 && p.y > 0.24 * TALL && p.y < 0.42 * TALL) {
+        float2 q = float2(p.x * 1.7 + 0.35 * p.y, p.y * 15.0 - 0.8 * p.x) + float2(7.0 * v, 3.0 * v);
+        float n = drift(q) + 0.5 * drift(q * 2.1 + 9.0) + 0.25 * drift(q * 4.3 + 21.0);
+        float band = smoothstep(0.245, 0.30, p.y / TALL) * (1.0 - smoothstep(0.35, 0.41, p.y / TALL));
+        float thin = smoothstep(0.02, 0.50, n) * band * l.z;
+        float3 cloud = dark > 0.5 ? mix(mix(low, rose, 0.35), glow, 0.7 * exp(-away * 3.0)) : mix(page, float3(1.0), 0.6);
+        color = mix(color, cloud, thin * 0.62);
+        shine = thin;
+    } else {
+        shine = 0.0;
+    }
+
+    // The disc, a little deeper toward its foot. A cloud before it dims it slightly.
+    float body = clamp((SUN - away) / px + 0.5, 0.0, 1.0);
+    if (body > 0.0) {
+        float3 face = mix(disc, dark > 0.5 ? glow : mix(page, gold, 0.16), smoothstep(-SUN, SUN, from1.y) * 0.65);
+        color = mix(color, face, body * (1.0 - 0.45 * shine));
+    }
+
+    float3 deep = dark > 0.5 ? mix(page, violet, 0.12) : mix(mix(page, violet, 0.50), rose, 0.26);
+    for (int k = 0; k < 3; k++) {
+        float n = float(k);
+        if (n > a.w - 0.5) break;
+        float2 at = float2(a.z + 0.062 * n - 0.012 * n * n, (0.288 + 0.011 * hash(n * 5.0 + v)) * TALL + 0.022 * n);
+        color = mix(color, mix(deep, middle, 0.25), bird(p - at, 0.021 - 0.004 * n, px) * 0.85);
+    }
+
+    if (p.y < 0.29 * TALL) return color;
+    // The ridges, from far to near.
+    float3 haze = mix(low, glow, 0.30 * exp(-from1.x * from1.x * 9.0));
+    for (int k = 0; k < 5; k++) {
+        float i = float(k);
+        float top = crest(i, p.x, v, l.w);
+        float under = p.y - top;
+        float cover = clamp(under / px + 0.5, 0.0, 1.0);
+        if (cover < 1.0 && under > -0.14 && (k == 2 || k == 3)) cover = max(cover, pines(p, i, k == 3 ? a.x : a.y, v, l.w, px));
+        if (cover <= 0.0) continue;
+        float3 ridge;
+        if (k == 4) {
+            ridge = mix(mix(page, deep, mix(0.10, 0.45, dark)), page, smoothstep(0.0, 0.05, under));
+        } else {
+            float close = k == 0 ? 0.30 : (k == 1 ? 0.52 : (k == 2 ? 0.74 : 0.95));
+            ridge = mix(haze, deep, close);
+            // Mist at the foot, before the next ridge. It lies nearly level, whatever the outline over it does.
+            float lies = 0.45 * under + 0.55 * (p.y - level(i) * TALL + 0.045);
+            float3 mist = dark > 0.5 ? haze : mix(haze, page, 0.65);
+            ridge = mix(ridge, mist, smoothstep(0.0, 0.14, lies) * mix(0.55, 0.30, dark) * (1.0 - 0.35 * close * dark));
+        }
+        color = mix(color, ridge, cover);
+    }
+    return mix(color, page, smoothstep(0.535, 0.55, p.y / TALL));
+}
+
+half4 main(float2 xy) {
+    half4 c = content.eval(xy);
+    // 1 on the page, 0 on text and pictures.
+    float differs = length(float3(c.rgb) - float3(bg.rgb) * c.a);
+    float open = (1.0 - clamp(differs * 5.0, 0.0, 1.0)) * (1.0 - step(0.999, c.a));
+    // Behind the log it stands back, so that text stays easy to read.
+    open *= 0.55;
+    if (wallpaper > 0.5) open = 1.0;
+    if (open <= 0.0) return c;
+    float3 color = mix(float3(c.rgb), scene(xy), open);
+    // Dither, so the long gradients have no bands. The ground is one color and needs none.
+    if (xy.y < 0.55 * resolution.y) color += (hash2(xy) + hash2(xy + 41.0) - 1.0) / 255.0;
+    float alpha = mix(float(c.a), 1.0, open);
+    return half4(float4(clamp(color, 0.0, alpha), alpha));
+}

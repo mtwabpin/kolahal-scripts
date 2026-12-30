@@ -49,6 +49,8 @@ shows, and installs it. It leaves one that you edited as it is.
   drawings need Android 11).
 - `finance` has three lessons of the same kind about money over the years: what inflation takes, how savings compound,
   and why the first years of a home loan are mostly interest (Kolahal 1.15.0; the drawings need Android 11).
+- `highlights` puts a quote from a book on the lock screen, another one each day: a short one under hills, a long one on
+  a plain page. The quotes are a list in its code, to change for yours (Kolahal 1.26.0, Android 13).
 - Your days (Kolahal 1.16.0): `year` is your year on this phone, one page after another, with a sentence to share, and
   `week` the last seven days next to the seven before. `journal` keeps one line about each day, `birthdays` shows whose
   birthday is next, and `focus` is 25 minutes of work, then a break. `breathe` is a circle to breathe with.

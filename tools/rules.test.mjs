@@ -244,6 +244,25 @@ test('wallpaper.set\'s home needs Kolahal 1.15.0', () => {
   deepStrictEqual(issues('wallpaper.set(a.file, { where: night ? "home" : "lock" });', '1.13.0', 'js'), []);
 });
 
+test('shader.picture\'s text needs Kolahal 1.26.0', () => {
+  const issues = (call, requires = '1.25.0', lang = 'lua') => said(checkScript({
+    name: 'gate', lang, code: `${lang === 'lua' ? '--' : '//'} @requires ${requires}\n${call}\n`,
+  }).library).filter((x) => x.includes('a text'));
+  const lua = 'local p = shader.picture{ shader = "pond", text = quote.text, tall = true }';
+  const comment = (mark) => `1: It gives shader.picture a text, so it needs \`${mark} @requires 1.26.0\` or newer`;
+  deepStrictEqual(issues(lua), [comment('--')]);
+  deepStrictEqual(issues(lua, '1.26.0'), []);
+  deepStrictEqual(issues('local p = shader.picture({\n  shader = "pond",\n  text = q\n})').length, 1);
+  for (const call of ['const p = shader.picture({ shader: "pond", text: q });', 'const p = shader.picture({ shader, text });', 'const p = shader.picture({ "tall": true });']) {
+    deepStrictEqual(issues(call, '1.25.0', 'js'), [comment('//')], call);
+  }
+  // Another table's field, a value that is a variable of that name, and a comment.
+  for (const call of ['shader.picture{ shader = "pond", params = { text = 1 } }', 'shader.picture{ shader = "pond", value = text }',
+    'local card = { kind = "text", text = "a" }\nshader.picture{ shader = "pond" }', '-- shader.picture{ text = 1 }']) {
+    deepStrictEqual(issues(call), [], call);
+  }
+});
+
 test('a page button\'s main needs Kolahal 1.24.0', () => {
   const issues = (field, requires = '1.24.0') => said(checkScript({
     name: 'gate', lang: 'lua',

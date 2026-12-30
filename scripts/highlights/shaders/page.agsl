@@ -1,0 +1,14 @@
+// @name Page
+// @description A plain page in the theme's background color, for a long quote
+// @tags plain, page, quote
+// @suits dark good, light good, wallpaper good
+//
+// The quote's words are drawn over it by shader.picture. Without them it is the home screen's half of the same
+// wallpaper: a plain color, so icons and names over it are easy to read.
+
+uniform shader content;
+layout(color) uniform half4 bg;
+
+half4 main(float2 p) {
+    return half4(bg.rgb, 1.0);
+}
