@@ -455,7 +455,23 @@ float3 gas(float2 p, float3 color, float3 page, float3 tone, float3 gray, bool p
     return color;
 }
 
-// The small periodic table of a wallpaper, with one cell in the category's color. Kolahal draws the words of
+// Where an atomic number stands in the small table: its column and its row, both from 0. Rows 7 and 8 are the
+// lanthanides and the actinides.
+float2 spot(float n) {
+    if (n < 2.5) return float2(n < 1.5 ? 0.0 : 17.0, 0.0);
+    if (n < 18.5) {
+        float i = n < 10.5 ? n - 3.0 : n - 11.0;
+        return float2(i < 1.5 ? i : i + 10.0, n < 10.5 ? 1.0 : 2.0);
+    }
+    if (n < 54.5) return n < 36.5 ? float2(n - 19.0, 3.0) : float2(n - 37.0, 4.0);
+    float low = n < 86.5 ? 0.0 : 1.0;
+    float i = n - 55.0 - 32.0 * low;
+    if (i < 1.5) return float2(i, 5.0 + low);
+    return i < 16.5 ? float2(i, 7.0 + low) : float2(i - 14.0, 5.0 + low);
+}
+
+// The small periodic table of a wallpaper, with one cell in the category's color, and its period and group in a
+// fainter one. Kolahal draws the words of
 // shader.picture for a screen of 360 by 800, with room for Android to show it 1.1 times as large about its center: a
 // side seen as 24 then, and the words' foot at 0.77 of the height. By the same measure this stands at the other side
 // of the words, on the same foot, 107 wide and 56 high. Cells and gaps are whole pixels. The same in both shaders of
@@ -471,6 +487,19 @@ float3 chart(float3 color, float2 xy, float3 tone) {
     float side = 0.5 * resolution.x - (0.5 * resolution.x - 24.0 * scale) / 1.1;
     float2 corner = floor(float2(resolution.x - side, 0.77 * resolution.y - 3.0 * scale) + 0.5);
     float2 p = xy - corner + float2(18.0 * pitch - gap, 9.0 * pitch - gap + drop);
+    float room = 0.5 * (pitch - gap);
+    // The element's own cell is larger than the others and comes over them.
+    float2 here = spot(marked);
+    float reach = room + max(floor(0.75 * gap + 0.5), 1.0);
+    float round1 = 0.22 * reach;
+    float2 off = max(abs(p - here * pitch - float2(room, room + (here.y > 6.5 ? drop : 0.0))) - reach + round1, 0.0);
+    float cover = clamp(round1 + 0.5 - length(off), 0.0, 1.0);
+    // Kolahal's fade under the words comes over this and takes a third at the top and half at the foot. So these
+    // colors and shares are stronger than they look on the wallpaper.
+    float gray = dot(tone, float3(0.30, 0.59, 0.11));
+    float3 deep = clamp(mix(float3(gray), tone, 2.0) * 0.46, 0.0, 1.0);
+    float3 mark = mix(deep, tone / max(tone.r, max(tone.g, tone.b)), dark);
+    if (cover > 0.0) return mix(color, mark, cover);
     float seam = 7.0 * pitch - 0.5 * gap;
     if (p.y > seam) {
         if (p.y < seam + drop) return color;
@@ -487,15 +516,13 @@ float3 chart(float3 color, float2 xy, float3 tone) {
     else if (at.y < 6.5) n = left < 2.5 ? 32.0 * at.y - 106.0 + left : (left > 3.5 ? 32.0 * at.y - 92.0 + left : 0.0);
     else n = left > 2.5 && left < 17.5 ? 32.0 * at.y - 170.0 + left : 0.0;
     if (n < 0.5) return color;
-    bool own = abs(n - marked) < 0.5;
-    float room = 0.5 * (pitch - gap);
-    float reach = room + (own ? floor(0.5 * gap) : 0.0);
-    float round1 = 0.26 * reach;
-    float2 off = max(abs(p - at * pitch - room) - reach + round1, 0.0);
-    float cover = clamp(round1 + 0.5 - length(off), 0.0, 1.0);
-    // The words' fade comes over this and takes about a fifth, which the shares allow for.
-    if (own) return mix(color, min(tone * mix(0.92, 1.18, dark), 1.0), cover);
-    return mix(color, float3(fg.rgb), 0.18 * cover);
+    round1 = 0.26 * room;
+    off = max(abs(p - at * pitch - room) - room + round1, 0.0);
+    cover = clamp(round1 + 0.5 - length(off), 0.0, 1.0);
+    // Its period and its group are lit. The two rows under the table are in no group.
+    bool lit1 = abs(at.y - here.y) < 0.5 || (max(at.y, here.y) < 6.5 && abs(at.x - here.x) < 0.5);
+    if (lit1) return mix(color, tone * mix(0.84, 1.0, dark), mix(0.72, 0.46, dark) * cover);
+    return mix(color, float3(fg.rgb), 0.21 * cover);
 }
 
 half4 scene(float2 xy) {
