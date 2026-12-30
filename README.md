@@ -52,8 +52,6 @@ off, then or later.
 - `github-backup` keeps the same backup in a private GitHub repository once a day, each one a commit;
   `github-backup` sends it now (Kolahal 1.12.0). It refuses a repository that isn't private, and needs a
   fine-grained token with Contents read and write on that repository only. Kept here only too.
-- `reddit-broken` doesn't work: Reddit refuses its requests. It was the library's `reddit` until
-  Kolahal 0.5.32, and is kept for anyone who wants to make it work (Kolahal 0.5.33).
 - `shaders/<name>/<name>.agsl`: one folder per shader, an effect that Kolahal draws over home. See
   [Shaders](#shaders).
 - `index.json`, published at https://mtwabpin.github.io/kolahal-scripts/index.json, lists every
