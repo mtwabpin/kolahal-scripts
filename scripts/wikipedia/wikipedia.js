@@ -5,7 +5,7 @@
 // @title Wikipedia
 // @icon book
 // @author Kolahal
-// @version 1.5
+// @version 1.6
 // @requires 0.5.38
 // @page
 // @option lang en The language edition: en, de, hi, simple…
@@ -25,7 +25,8 @@
 // The article's picture shows under its title; tap the title to open the full article.
 //
 // An article's page has its picture, its whole opening text and what else the search found; a tap on one of those opens
-// it over the page. It keeps the last 20 articles you opened there, for each language, under Recent.
+// it over the page. It keeps the last 20 articles you opened there, for each language, under Recent. Long-press one to
+// remove it, or all of them.
 // A search is two requests, or three when no title fits, and any other article one.
 // The texts on Wikipedia are CC BY-SA. A picture has its own license, on its page there.
 
@@ -159,12 +160,25 @@ const recent = () => {
   }
 };
 
+// A long-press on an article under Recent: remove it, or all of them once asked. Arguments hold 200 characters.
+function forget(title, count) {
+  const one = `@drop ${title.replace(/\s+/g, "_")}`;
+  const menu = one.length <= 200 ? [{ label: "Remove", args: one, danger: true }] : [];
+  if (count > 1) {
+    menu.push({ label: "Remove all", args: "@clear", danger: true, form: { title: `Remove all ${count} articles?`, button: "Remove all" } });
+  }
+  return menu;
+}
+
 function home() {
+  const read = recent();
   show({
     title: "Wikipedia",
     subtitle: `${LANG}.wikipedia.org`,
     cards: [{
-      kind: "list", title: "Recent", items: recent().map((r) => row(r.t, r.d)), empty: "Nothing read yet. Tap Search to find an article",
+      kind: "list", title: "Recent", empty: "Nothing read yet. Tap Search to find an article",
+      items: read.map((r) => ({ ...row(r.t, r.d), menu: forget(r.t, read.length) })),
+      footer: read.length ? "Long-press an article to remove it" : undefined,
     }],
     buttons: [searchButton(), RANDOM],
     // Back from an article runs it again, so that the article is in the list.
@@ -202,6 +216,8 @@ async function pages() {
   const values = (event && event.values) || {};
   const typed = verb === "find" ? values.topic || rest : "";
   const title = verb === "read" ? rest.replace(/_/g, " ") : "";
+  if (verb === "drop") store.set(RECENT, JSON.stringify(recent().filter((r) => r.t.replace(/\s+/g, "_") !== rest)));
+  if (verb === "clear") store.set(RECENT, "[]");
   try {
     if (verb === "random") {
       const [p] = await articles({ generator: "random", grnnamespace: 0, grnlimit: 1 });
