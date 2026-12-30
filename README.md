@@ -64,8 +64,6 @@ off, then or later.
   random, for the words you choose; `wallhaven` sets a new one now (Kolahal 1.13.0). It takes only
   pictures marked safe and needs no account. It can keep a copy of each picture in a folder you pick. Kept
   here only too.
-- `reddit-broken` doesn't work: Reddit refuses its requests. It was the library's `reddit` until
-  Kolahal 0.5.32, and is kept for anyone who wants to make it work (Kolahal 0.5.33).
 - `shaders/<name>/<name>.agsl`: one folder per shader, an effect that Kolahal draws over home. See
   [Shaders](#shaders).
 - `scripts/<name>/shaders/<shader>.agsl`: the shaders a plugin brings for its own page and pictures (Kolahal
