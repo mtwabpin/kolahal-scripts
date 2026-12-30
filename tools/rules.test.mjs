@@ -227,6 +227,17 @@ test('wallpaper.set\'s home needs Kolahal 1.15.0', () => {
   deepStrictEqual(issues('wallpaper.set(a.file, { where: night ? "home" : "lock" });', '1.13.0', 'js'), []);
 });
 
+test('a page button\'s main needs Kolahal 1.24.0', () => {
+  const issues = (field, requires = '1.24.0') => said(checkScript({
+    name: 'gate', lang: 'lua',
+    code: `-- @command\n-- @page x\n-- @requires ${requires}\nlocal p = { title = "a", buttons = { { label = "Go", args = "go", ${field} } } }\nif args[1] == "x" and not page.show(p) then page.log(p) end\n`,
+  }).library).filter((x) => x.includes('main'));
+  deepStrictEqual(issues('main = true'), []);
+  deepStrictEqual(issues('main = true', '1.23.0').length, 1);
+  deepStrictEqual(issues('main = false', '1.23.0'), []);
+  deepStrictEqual(issues('icon = "main"', '1.23.0'), []);
+});
+
 test('a page\'s pager is arrows or names, and needs Kolahal 1.15.0', () => {
   const issues = (field, requires = '1.15.0', lang = 'lua') => said(checkScript({
     name: 'gate', lang, code: lang === 'lua'
