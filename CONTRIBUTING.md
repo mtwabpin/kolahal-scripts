@@ -229,6 +229,8 @@ whole site, a folder for each version branch, as GitHub publishes it.
   `[number 0..20 kg]`, `[date today..]`, `[time]` or `[app]` before the description makes it a number, a day, a time or an
   app from Kolahal 1.18.0. An older one shows the brackets in the description of a text option, so the code checks the value.
   [Options](https://mtwabpin.github.io/kolahal/scripting/overview/#options) explains them.
+- Times in seconds, as everywhere in the plugin API from Kolahal 1.25.0. A `sleep` call with a number over 5
+  is an error: `sleep(0.3)` waits 300 ms. Kolahal's editor says this one too.
 - For a full screen of its own (`@uses tty`): no `@every`, `@at`, `@on` or `@widget`, as it runs
   only when you start it.
 - For values that shaders follow: a `@gives` line naming each value that `shader.give` gives, at most 8.
