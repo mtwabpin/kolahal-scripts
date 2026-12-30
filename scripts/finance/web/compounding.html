@@ -1,0 +1,180 @@
+<title>Compounding</title>
+<link rel="stylesheet" href="lesson.css">
+<style>
+  .top { padding-bottom: 8px; }
+  math { --size: 20px; }
+  .paid { --c: var(--info); }
+  .r { --c: var(--warn); }
+  .more { --c: var(--bad); }
+  .t { --c: var(--accent); }
+  .w { --c: var(--text); }
+  .drawing svg .part { stroke: none; }
+  .drawing svg .later { opacity: .4; }
+  .drawing svg .late { stroke-width: 2.5; stroke-dasharray: 5 6; }
+  .drawing svg text.paid, .drawing svg text.r, .drawing svg text.more { fill: var(--c); }
+</style>
+
+<div class="top">
+  <p class="said">y equals m times: 1 plus i to the power of n, minus 1, divided by i</p>
+  <math aria-hidden="true" displaystyle="true">
+    <mi mathvariant="normal">y</mi><mo>=</mo><mi class="paid" mathvariant="normal">m</mi><mo>·</mo>
+    <mfrac>
+      <mrow>
+        <msup><mrow><mo stretchy="false">(</mo><mn>1</mn><mo>+</mo><mi class="r" data-letter="r" mathvariant="normal">i</mi><mo stretchy="false">)</mo></mrow><mi class="t" data-letter="t" mathvariant="normal">n</mi></msup>
+        <mo>−</mo><mn>1</mn>
+      </mrow>
+      <mi class="r" data-letter="r" mathvariant="normal">i</mi>
+    </mfrac>
+  </math>
+</div>
+<div class="numbers"><p><span id="sum"></span></p><p><span id="parts"></span></p><p><span id="top"></span></p><p><span id="late"></span></p></div>
+
+<div class="drawing">
+  <svg viewBox="0 0 296 236" role="img" aria-label="What 1,000 a month becomes over 40 years, in three layers: what was put in, the interest on that, and the interest on interest. The top layer is thin for years and then grows larger than the others. A dashed curve starts later and stays far below.">
+    <path class="faint" id="grid"/>
+    <clipPath id="frame"><rect x="30" y="4" width="266" height="201"/></clipPath>
+    <g clip-path="url(#frame)">
+      <g class="later"><path class="paid area part" id="paidAll"/><path class="r area part" id="interestAll"/><path class="more area part" id="moreAll"/></g>
+      <path class="paid area part" id="paid"/>
+      <path class="r area part" data-letter="r" id="interest"/>
+      <path class="more area part" data-letter="r" id="more"/>
+      <path class="w late" data-letter="w" id="lateLine"/>
+      <path class="t dashed" data-letter="t" id="year"/>
+    </g>
+    <path id="axes" d="M34 204H290"/>
+    <g id="numbers"></g>
+    <text x="0" y="232">year</text>
+    <circle class="dot" id="now" r="6"/>
+    <circle class="t halo" id="halo" cy="204" r="13"/>
+    <circle class="t grip" id="grip" cy="204" r="8"/>
+  </svg>
+</div>
+<p class="hint">Drag along the years. A fixed rate, no fees or tax.</p>
+
+<div class="slider r">
+  <label for="r"><span><b>r</b> interest each year</span><output for="r"></output></label>
+  <input id="r" type="range" min="1" max="12" step="0.5">
+</div>
+<div class="slider w">
+  <label for="w"><span><b>w</b> a start this much later</span><output for="w"></output></label>
+  <input id="w" type="range" min="0" max="20" step="1">
+</div>
+
+<div class="question">
+  <p class="ask" aria-live="polite"><small class="count"></small><span></span></p>
+  <div class="answer"><p aria-live="polite"></p><button hidden></button></div>
+</div>
+
+<script src="lesson.js"></script>
+<script id="rules">
+// The numbers, words and questions. Nothing here touches the page.
+const START = { r: 8, w: 10, t: 30 }; // r in percent a year, w and t in years
+const YEARS = 40, MONTHLY = 1000;
+
+/** What was put in after [t] years, at the end of each month. */
+const paidAt = (t) => MONTHLY * 12 * t;
+/** The interest on that alone: each payment earns for the months after it. */
+const simpleAt = ({ r }, t) => MONTHLY * r / 1200 * (12 * t) * (12 * t - 1) / 2;
+/** What it has become, with interest on the interest each month. */
+const sumAt = ({ r }, t) => (t <= 0 ? 0 : MONTHLY * ((1 + r / 1200) ** (12 * t) - 1) / (r / 1200));
+/** The interest on interest. Never a little below 0, as the sums may be off by a hair. */
+const moreAt = (state, t) => Math.max(0, sumAt(state, t) - paidAt(t) - simpleAt(state, t));
+/** The part of it that is interest. */
+const interestPart = (state, t) => (t <= 0 ? 0 : 1 - paidAt(t) / sumAt(state, t));
+
+/** A number as the phone's language writes it. */
+const count = (n, digits = 0) => new Intl.NumberFormat(undefined, { maximumFractionDigits: digits, numberingSystem: 'latn' }).format(n);
+const short = (n) => new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 1, numberingSystem: 'latn' }).format(n);
+const percent = (n) => `${count(n, 2)}%`;
+const yearsOf = (n) => `${n} ${n === 1 ? 'year' : 'years'}`;
+
+const firstAt = (state, part) => interestPart(state, state.t) >= part && interestPart(state, state.t - 1) < part;
+
+const WORDS = {
+  r: percent,
+  w: (w) => (w === 0 ? 'no later' : yearsOf(w)),
+};
+
+const QUESTIONS = [
+  (start) => {
+    const part = firstAt(start, 0.5) ? 0.25 : 0.5;
+    return {
+      ask: `Find the first year in which ${part === 0.5 ? 'half' : 'a quarter'} of it is interest.`,
+      hint: 'Drag along the years. A higher rate gets there sooner.',
+      solved: (state) => firstAt(state, part),
+      why: part === 0.5 ? 'From here on, what you put in is the smaller part.' : 'It starts small: there is little to earn interest on yet.',
+    };
+  },
+  (start) => {
+    const later = start.w === 10 && start.t === YEARS ? 20 : 10;
+    return {
+      ask: `Start ${later} years later, and compare at year ${YEARS}.`,
+      hint: 'Move w, then drag to the last year.',
+      solved: (state) => state.w === later && state.t === YEARS,
+      why: `It has ${count(100 * sumAt(start, YEARS - later) / sumAt(start, YEARS))}% as much, with ${100 * (YEARS - later) / YEARS}% of the money put in.`,
+    };
+  },
+  (start) => {
+    const largest = (state) => moreAt(state, state.t) > Math.max(paidAt(state.t), simpleAt(state, state.t));
+    const smallest = (state) => state.t > 0 && moreAt(state, state.t) < Math.min(paidAt(state.t), simpleAt(state, state.t));
+    const up = !largest(start);
+    return {
+      ask: up ? 'Make interest on interest the largest part.' : 'Find a year where interest on interest is the smallest part.',
+      hint: 'It is the layer at the top.',
+      solved: up ? largest : smallest,
+      why: up ? 'It is small for many years, and then grows faster than the rest.' : 'In the first years there is little interest to earn interest on.',
+    };
+  },
+];
+</script>
+<script>
+// The drawing.
+const state = { ...START };
+const X = 34, YEAR = 6.25, Y = 204, TALL = 192; // year 0, a year's width, the axis, and the height of the frame
+const text = (point) => point.map((n) => n.toFixed(1)).join(' ');
+/** The top of the frame: the first of these that all of it fits under. */
+const topOf = () => [8e5, 1.2e6, 2e6, 3.2e6, 4e6, 6e6, 8e6, 1.2e7].find((top) => top >= sumAt(state, YEARS));
+
+$('grid').setAttribute('d', [1, 2, 3, 4].map((k) => `M34 ${Y - k * TALL / 4}H290`).join(''));
+numbers([0, 10, 20, 30, 40], (n) => [[X + n * YEAR, 232, 'middle']]);
+numbers([1, 2, 3, 4], (n) => [[28, Y - n * TALL / 4 + 4, 'end']]);
+const marks = [...$('numbers').children].slice(-4);
+
+function draw() {
+  const { r, w, t } = state, sum = sumAt(state, t), top = topOf();
+  const at = (year, n) => [X + year * YEAR, Y - n / top * TALL];
+  /** The area between two curves, up to a year. */
+  const layer = (low, high, end) => {
+    const years = Array.from({ length: end + 1 }, (_, k) => k);
+    return `M${years.map((k) => text(at(k, high(k)))).join('L')}L${years.reverse().map((k) => text(at(k, low(k)))).join('L')}z`;
+  };
+  const flat = (k) => paidAt(k) + simpleAt(state, k), whole = (k) => sumAt(state, k);
+  for (const [name, end] of [['', t], ['All', YEARS]]) {
+    $(`paid${name}`).setAttribute('d', layer(() => 0, paidAt, end));
+    $(`interest${name}`).setAttribute('d', layer(paidAt, flat, end));
+    $(`more${name}`).setAttribute('d', layer(flat, whole, end));
+  }
+  marks.forEach((mark, k) => { mark.textContent = short(top * (k + 1) / 4); });
+  $('lateLine').setAttribute('d', `M${Array.from({ length: YEARS - w + 1 }, (_, k) => text(at(w + k, sumAt(state, k)))).join('L')}`);
+  const [x, y] = at(t, sum);
+  $('year').setAttribute('d', `M${x} ${Y}V${y.toFixed(1)}`);
+  place('now', { cx: x, cy: y });
+  for (const id of ['grip', 'halo']) place(id, { cx: x });
+
+  write('sum', `${count(MONTHLY)} a month for ${yearsOf(t)}: ${count(sum)}`);
+  write('parts', ['paid', `${count(paidAt(t))} put in`], ' + ', ['r', `${count(simpleAt(state, t))} interest`]);
+  write('top', '+ ', ['more', `${count(moreAt(state, t))} interest on interest`]);
+  write('late', w === 0 ? 'Started at the same time: the same' : t <= w ? `Started ${yearsOf(w)} later: nothing yet` : `Started ${yearsOf(w)} later: ${count(sumAt(state, t - w))}`);
+  refresh();
+}
+
+const check = questions(QUESTIONS, state);
+sliders(state, WORDS, draw, check);
+handle({
+  letters: 't', sideways: true, moved: draw, settled: check, at: () => [X + state.t * YEAR, Y],
+  to: (x) => { state.t = limit(Math.round((x - X) / YEAR), 0, YEARS); },
+  axes: [{ label: 'Year', min: 0, max: YEARS, step: 1, get: () => state.t, set: (v) => { state.t = v; }, say: (v) => `year ${v}, ${count(sumAt(state, v))}` }],
+});
+steady.observe(document.querySelector('.numbers'));
+draw();
+</script>
