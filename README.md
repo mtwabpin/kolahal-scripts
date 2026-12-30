@@ -38,8 +38,6 @@ off, then or later.
   app.
 - `urban` looks up slang on Urban Dictionary: `urban no cap`. Its definitions are written by anyone,
   and some are crude. It is kept here only, like the widgets above.
-- `reddit-broken` doesn't work: Reddit refuses its requests. It was the library's `reddit` until
-  Kolahal 0.5.32, and is kept for anyone who wants to make it work (Kolahal 0.5.33).
 - `shaders/<name>/<name>.agsl`: one folder per shader, an effect that Kolahal draws over home. See
   [Shaders](#shaders).
 - `index.json`, published at https://mtwabpin.github.io/kolahal-scripts/index.json, lists every
