@@ -1,0 +1,208 @@
+<title>Home loan</title>
+<link rel="stylesheet" href="lesson.css">
+<style>
+  .I { --c: var(--bad); }
+  .R, .L { --c: var(--info); }
+  .r { --c: var(--warn); }
+  .t { --c: var(--accent); }
+  .drawing svg .bar { stroke: none; }
+  .drawing svg .later { opacity: .45; }
+  .drawing svg .chosen { fill-opacity: .65; }
+  .drawing svg .owed { stroke: var(--text); stroke-width: 2.5; }
+  .drawing svg text.owed { stroke: var(--card); stroke-width: 4px; fill: var(--text); }
+</style>
+
+<div class="top">
+  <p class="said">EMI equals I plus R: interest, and what pays back the loan</p>
+  <math aria-hidden="true">
+    <mi class="name">EMI</mi><mo>=</mo>
+    <mi class="I" data-letter="r" mathvariant="normal">I</mi><mo>+</mo><mi class="R" data-letter="L" mathvariant="normal">R</mi>
+  </math>
+</div>
+<div class="numbers">
+  <p><span id="month"></span></p><p><span id="owes"></span></p><p><span id="whole"></span></p><p><span id="extra"></span></p>
+</div>
+
+<div class="drawing">
+  <svg viewBox="0 0 296 236" role="img" aria-label="A bar for each year, all equally high, as the EMI is always the same. In the first bars most of it is interest, in the last ones almost none. A curve shows how much of the loan is still owed: it falls slowly at first, and then faster and faster.">
+    <path class="faint" id="grid"/>
+    <g class="later"><path class="I area bar" id="interestAll"/><path class="R area bar" id="loanAll"/></g>
+    <path class="I area bar" id="interest"/>
+    <path class="R area bar" id="loan"/>
+    <path class="I area bar chosen" id="interestNow"/>
+    <path class="R area bar chosen" id="loanNow"/>
+    <path class="owed" id="curve"/>
+    <path id="axes" d="M34 204H290"/>
+    <text class="I" x="40" y="176">interest</text>
+    <text class="R" x="286" y="28" text-anchor="end">pays back the loan</text>
+    <text class="owed" id="label">still owed</text>
+    <g id="numbers"></g>
+    <text x="0" y="232">year</text>
+    <circle class="dot" id="now" r="6"/>
+    <circle class="t halo" id="halo" cy="204" r="13"/>
+    <circle class="t grip" id="grip" cy="204" r="8"/>
+  </svg>
+</div>
+<p class="hint">Drag along the years. A fixed rate, no fees.</p>
+
+<div class="slider L">
+  <label for="L"><span><b>L</b> the loan</span><output for="L"></output></label>
+  <input id="L" type="range" min="0" max="24" step="1">
+</div>
+<div class="slider r">
+  <label for="r"><span><b>r</b> interest each year</span><output for="r"></output></label>
+  <input id="r" type="range" min="2" max="15" step="0.25">
+</div>
+<div class="slider t">
+  <label for="n"><span><b>n</b> how long it runs</span><output for="n"></output></label>
+  <input id="n" type="range" min="5" max="30" step="1">
+</div>
+
+<div class="question">
+  <p class="ask" aria-live="polite"><small class="count"></small><span></span></p>
+  <div class="answer"><p aria-live="polite"></p><button hidden></button></div>
+</div>
+
+<script src="lesson.js"></script>
+<script id="rules">
+// The numbers, words and questions. Nothing here touches the page.
+/** The loans of the slider: 100,000 to 50 million, as money differs so much from one country to another. */
+const LOANS = [1e5, 1e6, 1e7].flatMap((ten) => [1, 1.5, 2, 2.5, 3, 4, 5, 6, 7.5].map((k) => k * ten)).slice(0, 25);
+const START = { L: LOANS.indexOf(5e6), r: 8.5, n: 20, t: 1 }; // L is a place in LOANS, r in percent, n and t in years
+
+const monthly = ({ r }) => r / 1200;
+/** The payment of each month that has the loan paid back after n years. */
+const emi = (state) => LOANS[state.L] * monthly(state) / (1 - (1 + monthly(state)) ** (-12 * state.n));
+/** What is still owed after [years], never a hair below 0. */
+const owedAt = (state, years) => {
+  const grown = (1 + monthly(state)) ** (12 * years);
+  return Math.max(0, LOANS[state.L] * grown - emi(state) * (grown - 1) / monthly(state));
+};
+/** What pays back the loan in year [t], and the interest in it. */
+const repaidIn = (state, t) => owedAt(state, t - 1) - owedAt(state, t);
+const interestIn = (state, t) => 12 * emi(state) - repaidIn(state, t);
+/** The part of the year's payments that is interest. */
+const interestPart = (state, t) => interestIn(state, t) / (12 * emi(state));
+const wholeInterest = (state) => 12 * state.n * emi(state) - LOANS[state.L];
+
+/**
+ * How many EMIs of interest one more EMI saves, paid as year [t] begins. The EMI stays, so the loan ends sooner: after
+ * [full] more payments, and a last smaller one.
+ */
+function savedBy(state, t) {
+  const E = emi(state), i = monthly(state), left = owedAt(state, t - 1) - E;
+  const full = Math.floor(-Math.log(1 - left * i / E) / Math.log(1 + i) + 1e-9), grown = (1 + i) ** full;
+  const last = Math.max(0, left * grown - E * (grown - 1) / i) * (1 + i);
+  return 12 * (state.n - t + 1) - 1 - (full + last / E);
+}
+
+/** A number as the phone's language writes it. */
+const count = (n, digits = 0) => new Intl.NumberFormat(undefined, { maximumFractionDigits: digits, numberingSystem: 'latn' }).format(n);
+const tenths = (n) => new Intl.NumberFormat(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1, numberingSystem: 'latn' }).format(n);
+const percent = (n) => `${count(n, 2)}%`;
+
+const halfAt = (state) => interestPart(state, state.t) < 0.5 && (state.t === 1 || interestPart(state, state.t - 1) >= 0.5);
+/** Whether the state's year is the one that ends with [part] of the loan paid back. */
+const paidBack = (state, part) => {
+  const left = LOANS[state.L] * (1 - part);
+  return owedAt(state, state.t) <= left && owedAt(state, state.t - 1) > left;
+};
+
+const WORDS = {
+  L: (L) => count(LOANS[L]),
+  r: percent,
+  n: (n) => `${n} years`,
+};
+
+const QUESTIONS = [
+  (start) => {
+    const find = !halfAt(start);
+    return {
+      ask: find ? 'Find the first year that is less than half interest.' : 'Make year 1 more than three quarters interest.',
+      hint: find ? 'Drag the point along the years.' : 'Go to year 1. A higher rate or more years do it.',
+      solved: (state) => (find ? halfAt(state) : state.t === 1 && interestPart(state, 1) > 0.75),
+      why: 'Interest is charged on what is still owed, and at first that is all of it.',
+    };
+  },
+  (start) => {
+    const part = paidBack(start, 0.5) ? 0.25 : 0.5;
+    return {
+      ask: `Find the year that ends with ${part === 0.5 ? 'half' : 'a quarter'} of it paid back.`,
+      hint: 'The curve shows what is still owed.',
+      solved: (state) => paidBack(state, part),
+      get why() { return `Year ${start.t} of ${start.n}. The higher the rate, the later it comes.`; },
+    };
+  },
+  (start) => {
+    const less = wholeInterest(start) >= LOANS[start.L] / 2;
+    return {
+      ask: less ? 'Get the whole interest below half of the loan.' : 'Get the whole interest above the loan itself.',
+      hint: 'Two sliders can do that.',
+      solved: (state) => (less ? wholeInterest(state) < LOANS[state.L] / 2 : wholeInterest(state) > LOANS[state.L]),
+      why: less ? 'A lower rate or fewer years. Fewer years also make the EMI higher.' : 'More years make the EMI lower, and the interest in all much higher.',
+    };
+  },
+];
+</script>
+<script>
+// The drawing.
+const state = { ...START };
+const X = 34, WIDE = 256, Y = 204, TALL = 188; // the left edge, the width of all years, the axis, and the height of a bar
+const middle = (t) => X + (t - 0.5) * WIDE / state.n;
+
+$('grid').setAttribute('d', [0.5, 1].map((k) => `M34 ${Y - k * TALL}H290`).join(''));
+numbers([50, 100], (n) => [[30, Y - n / 100 * TALL + 4, 'end']]);
+for (const mark of $('numbers').children) mark.textContent += '%';
+const YEARS = [1, 5, 10, 15, 20, 25, 30];
+numbers(YEARS, () => [[0, 232, 'middle']]);
+const marks = [...$('numbers').children].slice(-YEARS.length);
+
+function draw() {
+  state.t = Math.min(state.t, state.n);
+  const { r, n, t } = state, loan = LOANS[state.L], E = emi(state), each = WIDE / n, gap = n > 15 ? 1.5 : 3;
+  const bars = (from, to) => {
+    let interest = '', repaid = '';
+    for (let k = from; k <= to; k++) {
+      const left = (X + (k - 1) * each + gap / 2).toFixed(1), wide = (each - gap).toFixed(1), high = interestPart(state, k) * TALL;
+      interest += `M${left} ${Y}h${wide}v${(-high).toFixed(1)}h-${wide}z`;
+      repaid += `M${left} ${(Y - high).toFixed(1)}h${wide}V${Y - TALL}h-${wide}z`;
+    }
+    return [interest, repaid];
+  };
+  for (const [name, from, to] of [['All', t + 1, n], ['', 1, t - 1], ['Now', t, t]]) {
+    const [interest, repaid] = bars(from, to);
+    $(`interest${name}`).setAttribute('d', interest);
+    $(`loan${name}`).setAttribute('d', repaid);
+  }
+  const at = (years) => [X + years * each, Y - owedAt(state, years) / loan * TALL];
+  $('curve').setAttribute('d', `M${Array.from({ length: 2 * n + 1 }, (_, k) => at(k / 2).map((p) => p.toFixed(1)).join(' ')).join('L')}`);
+  // Its name, under it at the left, where the bars are interest.
+  const [nameX, nameY] = at(n * 0.3);
+  place('label', { x: nameX - 34, y: nameY + 24 });
+  const [endX, endY] = at(t);
+  place('now', { cx: endX, cy: endY });
+  for (const id of ['grip', 'halo']) place(id, { cx: middle(t) });
+  marks.forEach((mark, k) => {
+    mark.setAttribute('x', middle(YEARS[k]).toFixed(1));
+    mark.style.display = YEARS[k] <= n ? '' : 'none';
+  });
+
+  // The two parts, rounded so that they add up to the EMI as it is shown.
+  const all = Math.round(E), interest = Math.round(interestIn(state, t) / 12);
+  write('month', `Year ${t}, a month: ${count(all)} = `, ['I', count(interest)], ' + ', ['R', count(all - interest)]);
+  write('owes', `Paid ${count(12 * t * E)} so far, still owed ${count(owedAt(state, t))}`);
+  write('whole', ['I', `Interest in all ${n} years: ${count(wholeInterest(state))}`]);
+  write('extra', `An extra EMI in year ${t} saves ${tenths(savedBy(state, t))} of them later`);
+  refresh();
+}
+
+const check = questions(QUESTIONS, state);
+sliders(state, WORDS, draw, check);
+handle({
+  letters: 't', sideways: true, moved: draw, settled: check, at: () => [middle(state.t), Y],
+  to: (x) => { state.t = limit(Math.ceil((x - X) / WIDE * state.n), 1, state.n); },
+  axes: [{ label: 'Year', min: 1, max: 30, step: 1, get: () => state.t, set: (v) => { state.t = limit(v, 1, state.n); }, say: (v) => `year ${v}, ${count(100 * interestPart(state, v))}% interest` }],
+});
+steady.observe(document.querySelector('.numbers'));
+draw();
+</script>
