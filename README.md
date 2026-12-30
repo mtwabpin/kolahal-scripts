@@ -37,8 +37,8 @@ off, then or later.
   and `weight` (Kolahal 0.5.32). They are kept here only, so they change without an update of the
   app.
 - `elements` shows the 118 chemical elements, one each day: the electron shells and the crystal lattice as moving
-  pictures, the facts, and a still picture as the wallpaper, each day if you like (Kolahal 1.15.0; the pictures need
-  Android 13). It is kept here only, like the widgets above.
+  pictures, the periodic table, the facts, and a still picture as the wallpaper, each day if you like (Kolahal 1.15.0;
+  the pictures need Android 13). It is kept here only, like the widgets above.
 - `math` has nine short lessons, each a drawing you move with a finger and three questions: the sine wave, the circle,
   Pythagoras, the straight line, the parabola, slope, area, growth and chance (Kolahal 1.15.0; the drawings need
   Android 11). It is kept here only, like the widgets above.
