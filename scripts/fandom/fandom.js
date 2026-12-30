@@ -5,7 +5,7 @@
 // @title Fandom
 // @icon book
 // @author Kolahal
-// @version 1.1.1
+// @version 1.1.2
 // @requires 0.5.38
 // @page
 // @tags wiki, books, films, games
@@ -34,6 +34,7 @@
 // only pictures.
 // Add wiki takes a wiki's name, its address or a link to one of its articles. Long-press a wiki under Your wikis to remove
 // it, also one from the option. The commands use the same wikis. Changing the option brings back those it names.
+// Long-press an article under Read lately to remove it, or all of that wiki's.
 //
 // An article is one request, and one more for its picture. Its text is kept for a day, so its sections need none, and
 // the last 20 articles open without internet too.
@@ -583,10 +584,14 @@ function home(w) {
   const tabs = mine.length >= 2 && mine.length <= 4 && mine.includes(wiki);
   if (mine.includes(wiki)) store.set("at", wiki);
   // From the fifth wiki on, fewer articles, so that Your wikis stays near.
-  const read = load(`read:${wiki}`, []).slice(0, mine.length > 4 ? 5 : KEEP);
+  const all = load(`read:${wiki}`, []);
+  const read = all.slice(0, mine.length > 4 ? 5 : KEEP);
   const cards = [{
     kind: "list", title: "Read lately", empty: "Nothing read yet. Tap Search to find an article",
-    items: read.map((r) => ({ title: r.t, detail: r.d || undefined, tap: opens("read", r.t, "", { page: "plugin" }) })),
+    items: read.map((r) => ({
+      title: r.t, detail: r.d || undefined, tap: opens("read", r.t, "", { page: "plugin" }), menu: forget(r.t, all.length),
+    })),
+    footer: read.length ? "Long-press an article to remove it" : undefined,
   }];
   if (mine.length) {
     cards.push({
@@ -617,6 +622,26 @@ function home(w) {
   };
   if (tabs) p.views = mine.map((x) => ({ label: tab(x), args: `@home ${x}`, on: x === wiki }));
   show(p);
+}
+
+// A long-press on an article under Read lately: remove it, or all of them once asked.
+function forget(title, count) {
+  const one = opens("forget", title, "", { label: "Remove", danger: true });
+  const menu = one.args ? [one] : [];
+  if (count > 1) {
+    menu.push({ label: "Remove all", args: `@clear ${wiki}`, danger: true, form: { title: `Remove all ${count} articles?`, button: "Remove all" } });
+  }
+  return menu;
+}
+
+// Takes the articles that gone says off a wiki's Read lately, with the texts kept of them.
+function unread(w, gone) {
+  store.set(`read:${w}`, JSON.stringify(load(`read:${w}`, []).filter((r) => !gone(r.t))));
+  const at = `page:${w}/`;
+  const keys = load("pages", []);
+  const old = keys.filter((k) => k.startsWith(at) && gone(k.slice(at.length)));
+  for (const k of old) store.set(k, null);
+  if (old.length) store.set("pages", JSON.stringify(keys.filter((k) => !old.includes(k))));
 }
 
 function change(edit) {
@@ -712,6 +737,10 @@ async function pages() {
   if (verb === "drop") {
     remove(w);
     return home(about === w ? "" : about);
+  }
+  if (w && (verb === "forget" || verb === "clear")) {
+    unread(w, (title) => verb === "clear" || title.replace(/\s+/g, "_") === about);
+    return home(w);
   }
   if (!w || verb === "home" || verb === "add") return home(w);
   wiki = w;
