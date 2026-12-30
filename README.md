@@ -41,8 +41,6 @@ off, then or later.
 - `lend` notes the money you lend to people and what they pay back, each with its day and a remark,
   and shows who owes you what on a page and a widget: `lend 500 Sam train tickets`, `lend back 200
   Sam` (Kolahal 0.5.38). It is kept here only, like the widgets above.
-- `reddit-broken` doesn't work: Reddit refuses its requests. It was the library's `reddit` until
-  Kolahal 0.5.32, and is kept for anyone who wants to make it work (Kolahal 0.5.33).
 - `shaders/<name>/<name>.agsl`: one folder per shader, an effect that Kolahal draws over home. See
   [Shaders](#shaders).
 - `index.json`, published at https://mtwabpin.github.io/kolahal-scripts/index.json, lists every
