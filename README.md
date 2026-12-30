@@ -47,6 +47,8 @@ shows, and installs it. It leaves one that you edited as it is.
 - `math` has fifteen short lessons, each a drawing you move with a finger and three questions: from the sine wave, the
   circle, Pythagoras and the straight line to vectors, compound interest, chance and the average (Kolahal 1.15.0; the
   drawings need Android 11).
+- `finance` has three lessons of the same kind about money over the years: what inflation takes, how savings compound,
+  and why the first years of a home loan are mostly interest (Kolahal 1.15.0; the drawings need Android 11).
 - Your days (Kolahal 1.16.0): `year` is your year on this phone, one page after another, with a sentence to share, and
   `week` the last seven days next to the seven before. `journal` keeps one line about each day, `birthdays` shows whose
   birthday is next, and `focus` is 25 minutes of work, then a break. `breathe` is a circle to breathe with.
