@@ -1,16 +1,16 @@
 // @title Wiktionary
-// @desc A word's meanings from Wiktionary, in any language: wiktionary <word>
+// @desc A word's pronunciation and meanings from Wiktionary, in any language: wiktionary <word>
 // @author Kolahal
-// @version 1.0
+// @version 1.4
 // @command
 // @usage <word>
-// @tags dictionary, words, languages
+// @tags dictionary, define, words, languages
 // @option lang English The language to show, as Wiktionary names it (English, German, Hindi…), or all
 // @requires 0.4.7
 //
-// Talks to: en.wiktionary.org (Wikimedia's REST API, no key).
-// `wiktionary serendipity`: the word and its language, then one line per meaning with its part of
-// speech first and an example muted under it. Tap a line to open the entry on Wiktionary.
+// Talks to: en.wiktionary.org (Wikimedia's APIs, no key).
+// `wiktionary serendipity`: the word, how it sounds and its language, then one line per meaning with
+// its part of speech first and an example muted under it. Tap a line to open the entry on Wiktionary.
 // A word with no entry in your language (`wiktionary Hund`) shows the languages that have one.
 
 const MAX_LANGS = 3; // languages shown when yours has no entry, or with lang set to all
@@ -23,19 +23,26 @@ const quote = (t) => (/^["“]/.test(t) ? t : `“${t}”`);
 // A failure: what didn't work, in the theme's bad colour, and why under it.
 const fail = (what, why) => log(fmt.color("bad", what), why);
 
-const word = (argline || "").trim();
+// A phone's keyboard may type ’ for ': Wiktionary has "don't" by the plain one.
+const word = (argline || "").trim().replace(/[‘’]/g, "'");
 if (!word) return log(fmt.color("muted", "Usage: wiktionary <word>"));
 if (word.length > 60) return fail("No entry", "That's too long for a word");
 const lang = (options.lang || "").trim() || "English";
+
+// The letter of a number, above 65,535 too; nothing for a number that is none.
+const letter = (n) => (n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : "");
 
 // Wiktionary sends meanings as HTML: keep the text, decode the few entities it uses.
 // A meaning's sub-meanings come nested in it as a list, often left open; they follow as meanings
 // of their own.
 function text(html) {
   return (html || "")
+    // Some meanings carry the page's style sheet, which is no text.
+    .replace(/<style[\s>][\s\S]*?<\/style>/gi, "")
     .replace(/<(ol|ul|dl)[\s>][\s\S]*/, "")
     .replace(/<[^>]*>/g, "")
-    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
+    .replace(/&#(\d{1,7});/g, (_, n) => letter(parseInt(n, 10)))
+    .replace(/&#x([\da-f]{1,6});/gi, (_, n) => letter(parseInt(n, 16)))
     .replace(/&quot;/g, '"')
     .replace(/&#39;|&apos;/g, "'")
     .replace(/&lt;/g, "<")
@@ -57,6 +64,32 @@ async function lookup(title) {
   const codes = Object.keys(data).sort((a, b) => (a === "other") - (b === "other"));
   const entries = codes.flatMap((c) => data[c]).filter((e) => e && e.language);
   return entries.length ? entries : null;
+}
+
+// How a word sounds in a language, such as "/ˌsɛɹ.ənˈdɪp.ɪ.ti/": the first one its entry gives, one
+// between slashes before a closer one in brackets. "" when the entry has none, or Wiktionary doesn't
+// answer: the meanings show without it.
+async function parse(title, what) {
+  const r = await http.get(`https://en.wiktionary.org/w/api.php?action=parse&page=${encodeURIComponent(title)}&${what}&format=json&formatversion=2`);
+  return r.ok ? JSON.parse(r.body).parse : null;
+}
+let sections;
+async function sound(title, language) {
+  try {
+    if (!sections) sections = (await parse(title, "prop=sections"))?.sections || [];
+    // The entry's headings run from its language's, a top one, to the next top one.
+    const start = sections.findIndex((s) => s.level === "2" && text(s.line) === language);
+    if (start < 0) return "";
+    const rest = sections.slice(start + 1);
+    const end = rest.findIndex((s) => s.level === "2");
+    const part = (end < 0 ? rest : rest.slice(0, end)).find((s) => /^Pronunciation/.test(text(s.line)));
+    if (!part) return "";
+    const html = (await parse(title, `prop=text&section=${encodeURIComponent(part.index)}`))?.text || "";
+    const all = [...html.matchAll(/<span class="IPA[^"]*"[^>]*>([\s\S]*?)<\/span>/g)].map((m) => text(m[1]));
+    return all.find((t) => /^\/.+\/$/.test(t)) || all.find((t) => /^\[.+\]$/.test(t)) || "";
+  } catch (e) {
+    return "";
+  }
 }
 
 let title = word;
@@ -95,7 +128,8 @@ if (lang.toLowerCase() === "all") {
 
 for (const language of langs) {
   const url = `https://en.wiktionary.org/wiki/${encodeURIComponent(title)}#${encodeURIComponent(language.replace(/ /g, "_"))}`;
-  log(`${fmt.bold(title)}  ${fmt.color("muted", language)}`, null, { url, copy: title });
+  const ipa = await sound(title, language);
+  log(`${fmt.bold(title)}  ${fmt.color("muted", ipa ? `${ipa}  ${language}` : language)}`, null, { url, copy: title });
 
   let shown = 0;
   for (const entry of byLang.get(language)) {
