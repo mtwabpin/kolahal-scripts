@@ -5,8 +5,8 @@
 // @title Fandom
 // @icon book
 // @author Kolahal
-// @version 1.3
-// @requires 0.5.38
+// @version 1.4
+// @requires 1.24.0
 // @page
 // @tags wiki, books, films, games
 // @option wikis "dune, three-body-problem" The wikis you read, by the first part of their address (dune in dune.fandom.com). The first one is used when you name none. The plugin's page adds more
@@ -433,12 +433,13 @@ const opens = (verb, title, more, act) => {
 };
 const rows = (titles) => titles.map((t) => ({ title: t, tap: opens("read", t, "", { page: "plugin" }) }));
 
+// Search is a page's main button; others show only their icons beside it.
 function searchButton(typed) {
   const title = `Search ${nameOf(wiki).words}`;
   const field = { name: "topic", kind: "text", label: "Topic", max: 100 };
   if (typed) field.value = typed.slice(0, 100);
   return {
-    label: "Search", icon: "search", args: `@find ${wiki}`, page: "plugin",
+    label: "Search", icon: "search", args: `@find ${wiki}`, page: "plugin", main: true,
     form: { title: title.length <= 40 ? title : "Search this wiki", button: "Search", fields: [field] },
   };
 }

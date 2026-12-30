@@ -5,8 +5,8 @@
 // @title Wikipedia
 // @icon book
 // @author Kolahal
-// @version 1.7
-// @requires 0.5.38
+// @version 1.8
+// @requires 1.24.0
 // @page
 // @option lang en The language edition: en, de, hi, simple…
 // @uses internet
@@ -112,11 +112,12 @@ function opens(verb, title) {
 }
 const row = (title, about) => ({ title, detail: about ? cut(about, 110) : undefined, tap: opens("read", title) });
 
+// Search is the page's main button; the others show only their icons beside it.
 function searchButton(typed) {
   const field = { name: "topic", kind: "text", label: "Topic", max: 100 };
   if (typed) field.value = typed.slice(0, 100);
   return {
-    label: "Search", icon: "search", args: "@find", page: "plugin",
+    label: "Search", icon: "search", args: "@find", page: "plugin", main: true,
     form: { title: "Search Wikipedia", button: "Search", fields: [field] },
   };
 }
@@ -169,9 +170,6 @@ function forget(title, count) {
   return menu;
 }
 
-// A picture is cut to a strip across the page. A portrait gets a taller one: the strip would leave out the face.
-const strip = (p) => (p && p.height > p.width * 1.15 ? "4x4" : "4x2");
-
 const FEATURED = `featured:${LANG}`;
 const today = () => {
   const d = new Date();
@@ -186,7 +184,7 @@ async function featured(day) {
   const image = picture(a);
   return {
     day, t: (a.titles && a.titles.normalized) || "", x: cut((a.extract || "").trim(), 130),
-    image: image ? image.split("?")[0] : "", size: strip(a.thumbnail), alt: a.description || "",
+    image: image ? image.split("?")[0] : "", alt: a.description || "",
   };
 }
 
@@ -197,7 +195,7 @@ function featuredCards(a) {
   const title = a.day === today() ? "Today's article" : "Featured article";
   const words = { kind: "text", text: `${fmt.bold(a.t)}\n${a.x}`, tap };
   if (!a.image) return [{ ...words, title }];
-  return [{ kind: "image", title, image: a.image, alt: cut(a.alt || a.t, 200), size: a.size, tap }, words];
+  return [{ kind: "image", title, image: a.image, alt: cut(a.alt || a.t, 200), size: "4x2", tap }, words];
 }
 
 // The page shows at once, with the last day's article until today's is here.
@@ -243,7 +241,7 @@ function articlePage(p, others) {
   const cards = [];
   if (p.thumbnail && p.thumbnail.source) {
     cards.push({
-      kind: "image", image: p.thumbnail.source, alt: cut(p.description || p.title, 200), size: strip(p.thumbnail),
+      kind: "image", image: p.thumbnail.source, alt: cut(p.description || p.title, 200), size: "4x2",
       tap: opens("picture", p.title),
     });
   }
