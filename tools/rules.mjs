@@ -144,7 +144,7 @@ const MAX_INTERVAL = 7 * 24 * 60;
 // ---- what the library asks for ------------------------------------------------------------------------
 
 export const NAME = /^[a-z0-9_-]{1,40}$/;
-// As Kolahal 1.23.0's CommandCatalog.RESERVED_NAMES: the built-in commands and their other names. Kolahal
+// As Kolahal 1.25.0's CommandCatalog.RESERVED_NAMES: the built-in commands and their other names. Kolahal
 // doesn't install a script of one of these names. t (Termux) isn't one: it is a command only once it is
 // turned on, and until then a plugin may have the name. Each version branch has the list of its Kolahal.
 export const RESERVED = [
@@ -156,7 +156,7 @@ export const RESERVED = [
   'notifications', 'notifs', 'open', 'pin', 'pins', 'pipes', 'play', 'plugin', 'plugins', 'prefs', 'prev', 'private',
   'reboot', 'remind', 'reminders', 'rename', 'restart', 'ring', 'rotate', 'rss', 'scramble', 'screen-timeout',
   'screentime', 'script', 'scripts', 'search', 'set', 'settings', 'setup', 'shade', 'shader', 'shaders', 'shortcuts',
-  'skill.md', 'sl', 'sms', 'source', 'status', 'stopwatch', 'storage', 'store', 'system', 'text', 'theme', 'time',
+  'skill.md', 'sl', 'sms', 'status', 'stopwatch', 'storage', 'store', 'system', 'text', 'theme', 'time',
   'timer', 'todo', 'toggles', 'top', 'torch', 'tour', 'tts', 'tty', 'unalias', 'unfav', 'unfollow', 'unhide', 'uninstall',
   'unlocks', 'unmute', 'unpin', 'update', 'updates', 'url', 'usage', 'vol', 'volume', 'wallpaper', 'web', 'when', 'widget',
   'widgets', 'wifi', 'wiki', 'work', 'youtube', 'yt',
