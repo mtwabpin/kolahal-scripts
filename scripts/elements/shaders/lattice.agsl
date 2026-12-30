@@ -588,7 +588,10 @@ half4 scene(float2 xy) {
         }
         float2 many = atoms(kind);
         float size = min(0.86 / (0.94 * height + 0.35 * width + 1.9 * many.y), 0.80 / (width + 1.2 * many.y));
-        float ball = many.y * size;
+        // The atoms at a block's corners are small enough to see its edges and what is behind them. Where all atoms are
+        // small already, or where they are packed in another way, they keep their size.
+        bool corners = kind < 5 || kind == 6 || kind == 8 || kind == 14 || kind == 21;
+        float ball = many.y * size * (corners ? 0.76 : 1.0);
 
         // It turns slowly round the upright axis, and is seen a little from above.
         float turn = time * 0.10 + 0.45;
