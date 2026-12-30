@@ -40,7 +40,7 @@ shows, and installs it. It leaves one that you edited as it is.
 - Those by Kolahal, such as `weather`, `hn`, `countdown` and `habit`, came with the app until 1.16.0. Those named
   `tty-…`, such as `tty-matrix`, draw a full screen as Kolahal's own screens do (Kolahal 0.5.17).
 - More widgets by Kolahal: `days-since`, `app-time`, `unlock-times`, `notifiers`, `unread-feeds`, `books`,
-  `coin-dice`, `element`, `subscriptions`, `habits`, `mood` and `weight` (Kolahal 0.5.32).
+  `coin-dice`, `subscriptions`, `habits`, `mood` and `weight` (Kolahal 0.5.32).
 - `elements` shows the 118 chemical elements, one each day: the electron shells and the crystal lattice as moving
   pictures, the facts, and a still picture as the wallpaper, each day if you like (Kolahal 1.15.0; the pictures need
   Android 13).
