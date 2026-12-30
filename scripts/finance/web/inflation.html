@@ -1,0 +1,183 @@
+<title>Inflation</title>
+<link rel="stylesheet" href="lesson.css">
+<style>
+  .top { padding-bottom: 8px; }
+  math { --size: 20px; }
+  .i { --c: var(--warn); }
+  .s { --c: var(--info); }
+  .t { --c: var(--accent); }
+  .drawing svg .curve { stroke-width: 2.5; }
+  .drawing svg .gap { stroke: none; fill-opacity: .25; }
+  .drawing svg .less { --c: var(--bad); }
+  .drawing svg .loaf { stroke-width: 1; }
+  .drawing svg .left { fill: var(--text); stroke: none; }
+</style>
+
+<div class="top">
+  <p class="said">y equals 100 times: 1 plus s to the power of t, divided by 1 plus i to the power of t</p>
+  <math aria-hidden="true" displaystyle="true">
+    <mi mathvariant="normal">y</mi><mo>=</mo><mn>100</mn><mo>·</mo>
+    <mfrac>
+      <msup><mrow><mo stretchy="false">(</mo><mn>1</mn><mo>+</mo><mi class="s" data-letter="s" mathvariant="normal">s</mi><mo stretchy="false">)</mo></mrow><mi class="t" data-letter="t" mathvariant="normal">t</mi></msup>
+      <msup><mrow><mo stretchy="false">(</mo><mn>1</mn><mo>+</mo><mi class="i" data-letter="i" mathvariant="normal">i</mi><mo stretchy="false">)</mo></mrow><mi class="t" data-letter="t" mathvariant="normal">t</mi></msup>
+    </mfrac>
+  </math>
+</div>
+<div class="numbers"><p><span id="costs"></span></p><p><span id="saved"></span></p><p><span id="buys"></span></p></div>
+
+<div class="drawing">
+  <svg viewBox="0 0 296 252" role="img" aria-label="Ten loaves of bread, as many as 100 buys today. Those that the money still buys are filled. Below them two curves over the years: what the same shopping costs, and what the money has become.">
+    <defs>
+      <path id="shape" d="M3 21V11.5a5.5 5.5 0 0 1 2.5-10h11a5.5 5.5 0 0 1 2.5 10V21z"/>
+      <clipPath id="bought"><rect id="part" x="0" y="0" height="30" width="0"/></clipPath>
+      <clipPath id="frame"><rect x="30" y="38" width="266" height="183"/></clipPath>
+    </defs>
+    <g id="loaves"></g>
+    <g id="filled" clip-path="url(#bought)"></g>
+    <path class="faint" id="grid"/>
+    <path id="axes" d="M34 220H290"/>
+    <g id="numbers"></g>
+    <text x="0" y="248">year</text>
+    <g clip-path="url(#frame)">
+      <path class="area gap" id="gap"/>
+      <path class="s curve" data-letter="s" id="money"/>
+      <path class="i curve" data-letter="i" id="prices"/>
+      <path class="t dashed" data-letter="t" id="year"/>
+    </g>
+    <circle class="s dot" id="has" r="5"/>
+    <circle class="i dot" id="price" r="5"/>
+    <circle class="t halo" id="halo" cy="220" r="13"/>
+    <circle class="t grip" id="grip" cy="220" r="8"/>
+  </svg>
+</div>
+<p class="hint">Drag along the years. The same rates each year.</p>
+
+<div class="slider i">
+  <label for="i"><span><b>i</b> inflation each year</span><output for="i"></output></label>
+  <input id="i" type="range" min="0" max="12" step="0.5">
+</div>
+<div class="slider s">
+  <label for="s"><span><b>s</b> interest on the savings</span><output for="s"></output></label>
+  <input id="s" type="range" min="0" max="12" step="0.5">
+</div>
+
+<div class="question">
+  <p class="ask" aria-live="polite"><small class="count"></small><span></span></p>
+  <div class="answer"><p aria-live="polite"></p><button hidden></button></div>
+</div>
+
+<script src="lesson.js"></script>
+<script id="rules">
+// The numbers, words and questions. Nothing here touches the page.
+const START = { i: 6, s: 0, t: 5 }; // i and s in percent
+const YEARS = 30;
+
+/** What costs 100 today, what 100 saved has become, and how much of today's shopping that buys. */
+const priceAt = ({ i }, t) => 100 * (1 + i / 100) ** t;
+const moneyAt = ({ s }, t) => 100 * (1 + s / 100) ** t;
+const buysAt = (state, t) => 100 * ((1 + state.s / 100) / (1 + state.i / 100)) ** t;
+
+/** A number as the phone's language writes it. */
+const count = (n, digits = 0) => new Intl.NumberFormat(undefined, { maximumFractionDigits: digits, numberingSystem: 'latn' }).format(n);
+const percent = (n) => `${count(n, 2)}%`;
+
+/** Whether the state's year is the first in which it buys [part] or less. */
+const firstAt = (state, part) => buysAt(state, state.t) <= part && buysAt(state, state.t - 1) > part;
+/** The year, a whole one, in which prices are nearest to twice as high. */
+const doubled = (i) => Math.round(Math.log(2) / Math.log(1 + i / 100));
+
+const WORDS = {
+  i: (i) => (i === 0 ? '0%, prices stay' : percent(i)),
+  s: (s) => (s === 0 ? '0%, as cash' : percent(s)),
+};
+
+const QUESTIONS = [
+  (start) => {
+    const part = firstAt(start, 50) ? 75 : 50;
+    return {
+      ask: `Find the first year in which it buys ${part === 50 ? 'half' : 'a quarter less'}.`,
+      hint: 'Drag the point along the years.',
+      solved: (state) => firstAt(state, part),
+      why: part === 50 ? '72 ÷ (i − s) is about how many years that takes.' : 'A little less each year adds up.',
+    };
+  },
+  (start) => {
+    const less = !(start.s > 0 && start.s < start.i && start.t > 0);
+    return {
+      ask: less ? 'Let the savings grow, and still buy less than today.' : 'Let the savings buy more than today.',
+      hint: 'Move the interest on the savings.',
+      solved: (state) => state.t > 0 && (less ? state.s > 0 && state.s < state.i : state.s > state.i),
+      why: less ? 'The number in the bank goes up, but prices go up faster.' : 'The savings grow faster than prices do.',
+    };
+  },
+  (start) => {
+    const same = start.s !== start.i, years = doubled(start.i) === 12 ? 9 : 12;
+    return {
+      ask: same ? 'Make it buy the same in every year.' : `Make prices double in ${years} years.`,
+      hint: same ? 'One of the two sliders is enough.' : 'Years times percent is about 72.',
+      solved: (state) => (same ? state.s === state.i : doubled(state.i) === years),
+      why: same ? 'So interest is a gain only as far as it is above inflation.' : `72 ÷ ${years} = ${72 / years}. It works for prices as it does for savings.`,
+    };
+  },
+];
+</script>
+<script>
+// The drawing.
+const state = { ...START };
+const X = 34, YEAR = 8.4, Y = 220, TALL = 172; // year 0, a year's width, the axis, and the height of the frame
+const LOAF = 25.6; // from one loaf to the next
+const text = (point) => point.map((n) => n.toFixed(1)).join(' ');
+/** The top of the frame: the first of these that both curves fit under. */
+const topOf = () => [200, 400, 600, 800, 1200, 1600, 2400, 3200].find((top) => top >= Math.max(priceAt(state, YEARS), moneyAt(state, YEARS)));
+
+for (const [group, name] of [['loaves', 'faint loaf'], ['filled', 'left']]) {
+  for (let k = 0; k < 10; k++) {
+    const loaf = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    loaf.setAttribute('d', $('shape').getAttribute('d'));
+    loaf.setAttribute('transform', `translate(${X + k * LOAF + 1.5} 2)`);
+    loaf.setAttribute('class', name);
+    $(group).append(loaf);
+  }
+}
+$('grid').setAttribute('d', [1, 2, 3, 4].map((k) => `M34 ${Y - k * TALL / 4}H290`).join(''));
+numbers([0, 10, 20, 30], (n) => [[X + n * YEAR, 248, 'middle']]);
+numbers([1, 2, 3, 4], (n) => [[28, Y - n * TALL / 4 + 4, 'end']]);
+const marks = [...$('numbers').children].slice(-4);
+
+function draw() {
+  const { i, s, t } = state, price = priceAt(state, t), money = moneyAt(state, t), buys = buysAt(state, t), top = topOf();
+  const at = (year, n) => [X + year * YEAR, Y - n / top * TALL];
+  const years = Array.from({ length: YEARS + 1 }, (_, k) => k);
+  const prices = years.map((k) => text(at(k, priceAt(state, k)))), moneys = years.map((k) => text(at(k, moneyAt(state, k))));
+  $('prices').setAttribute('d', `M${prices.join('L')}`);
+  $('money').setAttribute('d', `M${moneys.join('L')}`);
+  // Up to the year: what the money lacks, or what it has over.
+  $('gap').setAttribute('d', `M${prices.slice(0, t + 1).join('L')}L${moneys.slice(0, t + 1).reverse().join('L')}z`);
+  $('gap').setAttribute('class', `area gap ${s < i ? 'less' : 's'}`);
+  marks.forEach((mark, k) => { mark.textContent = count(top * (k + 1) / 4); });
+
+  // The loaves: a part of one is a part of its width.
+  const loaves = Math.min(buys / 10, 10), whole = Math.floor(loaves + 1e-9);
+  place('part', { width: loaves >= 10 ? 296 : X + whole * LOAF + 4.5 + (loaves - whole) * 16 });
+  const x = X + t * YEAR;
+  $('year').setAttribute('d', `M${x} ${Y}V${at(t, Math.max(price, money))[1].toFixed(1)}`);
+  place('price', { cx: x, cy: at(t, price)[1] });
+  place('has', { cx: x, cy: at(t, money)[1] });
+  for (const id of ['grip', 'halo']) place(id, { cx: x });
+
+  write('costs', `Year ${t}: what cost 100 now costs `, ['i', count(price)]);
+  write('saved', s === 0 ? '100 kept as cash is still ' : `100 saved at ${percent(s)} is now `, ['s', count(money)]);
+  write('buys', `It buys what ${count(buys)} buys today`);
+  refresh();
+}
+
+const check = questions(QUESTIONS, state);
+sliders(state, WORDS, draw, check);
+handle({
+  letters: 't', sideways: true, moved: draw, settled: check, at: () => [X + state.t * YEAR, Y],
+  to: (x) => { state.t = limit(Math.round((x - X) / YEAR), 0, YEARS); },
+  axes: [{ label: 'Year', min: 0, max: YEARS, step: 1, get: () => state.t, set: (v) => { state.t = v; }, say: (v) => `year ${v}, it buys what ${count(buysAt(state, v))} buys today` }],
+});
+steady.observe(document.querySelector('.numbers'));
+draw();
+</script>
