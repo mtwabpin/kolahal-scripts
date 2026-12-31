@@ -5,11 +5,12 @@
 -- @title Elements
 -- @icon science
 -- @author Kolahal
--- @version 2.6
+-- @version 2.7
 -- @widget stat 2x2
 -- @page
 -- @shaders shells, lattice
 -- @web table.html
+-- @every 12h
 -- @uses wallpaper, schedule
 -- @tags element, chemistry, science, learning, periodic table, atom, wallpaper
 -- @requires 1.15.0
@@ -712,9 +713,9 @@ if started == "schedule" then
   end
   return
 end
--- A restored backup has the choice but no planned run.
+-- A restored backup, or this plugin switched off and on, has the choice but no planned run. The timer is there for that.
 if daily and #schedule.list() == 0 then plan() end
-if started == "widget" or started == "refresh" then return end
+if started == "widget" or started == "refresh" or started == "every" then return end
 
 -- The words it was started with: wallpaper or daily first, a view last, and the element between.
 local words = {}
