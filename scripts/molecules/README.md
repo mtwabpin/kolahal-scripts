@@ -6,7 +6,12 @@ caffeine, aspirin, glucose, vitamin C, buckminsterfullerene and a piece of DNA.
 - `gui molecules` opens the list, and `gui molecules caffeine` one molecule. The model needs Android 11.
 - `molecules` lists them in the log, and `molecules caffeine` shows one: its formula and a fact.
 
-On its page, a drag turns the model and a tap on an atom names it. A drag on the words scrolls, or goes to the next molecule.
+On its page:
+
+- a drag turns the model, and a tap on an atom names it;
+- a double tap on an atom shows it from closer, and it then turns around that atom. Another double tap shows the whole molecule again;
+- two fingers zoom it, up to 10 times in the DNA, and move it. This needs Kolahal 1.28.0;
+- a drag on the words scrolls, or goes to the next molecule.
 
 ## Where the shapes come from
 
