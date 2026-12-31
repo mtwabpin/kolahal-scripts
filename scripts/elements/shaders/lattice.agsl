@@ -52,6 +52,7 @@
 uniform shader content;
 uniform float2 resolution;
 uniform float time;
+uniform float2 turn;
 uniform float dark;
 uniform float wallpaper;
 uniform float structure;
@@ -620,11 +621,11 @@ half4 scene(float2 xy) {
         bool corners = kind < 5 || kind == 6 || kind == 8 || kind == 14 || kind == 21;
         float ball = many.y * size * (corners ? 0.76 : 1.0);
 
-        // It turns slowly round the upright axis, and is seen a little from above.
-        float turn = time * 0.10 + 0.45;
+        // It turns slowly round the upright axis, and is seen a little from above. A finger turns it further.
+        float spun = time * 0.10 + 0.45 - turn.x;
         // The ring is seen from higher up, or it would be a zigzag.
-        float tip = (kind == 24 ? 0.85 : 0.36) + 0.06 * sin(time * 0.07);
-        float2 t1 = float2(sin(turn), cos(turn));
+        float tip = (kind == 24 ? 0.85 : 0.36) + 0.06 * sin(time * 0.07) + turn.y;
+        float2 t1 = float2(sin(spun), cos(spun));
         float2 t2 = float2(sin(tip), cos(tip)) * size;
         a = float3((a.x * t1.y - a.z * t1.x) * size, a.y * t2.y - (a.x * t1.x + a.z * t1.y) * t2.x, a.y * t2.x + (a.x * t1.x + a.z * t1.y) * t2.y);
         b = float3((b.x * t1.y - b.z * t1.x) * size, b.y * t2.y - (b.x * t1.x + b.z * t1.y) * t2.x, b.y * t2.x + (b.x * t1.x + b.z * t1.y) * t2.y);
@@ -673,32 +674,37 @@ half4 scene(float2 xy) {
                 float beside = dot(over, over);
                 if (beside > (lone ? 0.0001 : 0.60)) continue;
                 float3 foot = start + g.x * a + g.y * b;
-                // The one atom of the column nearest to where the line of sight passes it.
-                float z = floor((rayC * dot(foot, ray) - dot(c, foot)) * flatC - f.z + 0.5);
-                if (abs(z) > 1.5) continue;
-                float up = f.z + z;
-                float3 o = foot + up * c;
-                float t = dot(o, ray);
-                float3 aside = ray * t - o;
-                float near2 = dot(aside, aside);
-                if (near2 > wide * wide) continue;
-                float above = max(abs(up - 0.5) - 0.5, 0.0) * ratio.y;
-                float gone = beside + above * above;
-                float r = ball;
-                float2 what = float2(1.0);
-                if (gone > 0.0001) {
-                    if (lone || gone > 0.60) continue;
-                    // Neighbors fade with distance, and give way when they come round to the front.
-                    float clear = 0.62 * smoothstep(0.80, 0.42, sqrt(gone)) * smoothstep(0.55, -0.05, (o.z + EYE) / deep)
-                        * smoothstep(0.50, 0.36, length(o.xy) * EYE / -o.z);
-                    if (clear < 0.02) continue;
-                    r *= mix(0.45, 1.0, smoothstep(0.0, 0.40, clear));
-                    what = float2(0.0, clear);
+                // The one atom of the column nearest to where the line of sight passes it. Turned up or down by a finger, a
+                // column can point at the eye, with its atoms in front of each other: then all three are looked at.
+                float nearest = floor((rayC * dot(foot, ray) - dot(c, foot)) * flatC - f.z + 0.5);
+                for (int k = 0; k < 3; k++) {
+                    if (k > 0 && turn.y == 0.0) break;
+                    float z = turn.y == 0.0 ? nearest : float(k) - 1.0;
+                    if (abs(z) > 1.5) continue;
+                    float up = f.z + z;
+                    float3 o = foot + up * c;
+                    float t = dot(o, ray);
+                    float3 aside = ray * t - o;
+                    float near2 = dot(aside, aside);
+                    if (near2 > wide * wide) continue;
+                    float above = max(abs(up - 0.5) - 0.5, 0.0) * ratio.y;
+                    float gone = beside + above * above;
+                    float r = ball;
+                    float2 what = float2(1.0);
+                    if (gone > 0.0001) {
+                        if (lone || gone > 0.60) continue;
+                        // Neighbors fade with distance, and give way when they come round to the front.
+                        float clear = 0.62 * smoothstep(0.80, 0.42, sqrt(gone)) * smoothstep(0.55, -0.05, (o.z + EYE) / deep)
+                            * smoothstep(0.50, 0.36, length(o.xy) * EYE / -o.z);
+                        if (clear < 0.02) continue;
+                        r *= mix(0.45, 1.0, smoothstep(0.0, 0.40, clear));
+                        what = float2(0.0, clear);
+                    }
+                    float w = px * t / EYE;
+                    float d = sqrt(near2);
+                    float h = sqrt(max(r * r - near2, 0.0));
+                    put(clamp((r - d) / w + 0.5, 0.0, 1.0), t - h, (aside - ray * h) / max(r, d), what, solid, solidKind, rim, rimKind);
                 }
-                float w = px * t / EYE;
-                float d = sqrt(near2);
-                float h = sqrt(max(r * r - near2, 0.0));
-                put(clamp((r - d) / w + 0.5, 0.0, 1.0), t - h, (aside - ray * h) / max(r, d), what, solid, solidKind, rim, rimKind);
             }
         }
 
