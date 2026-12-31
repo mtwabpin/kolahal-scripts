@@ -298,6 +298,17 @@ test('a page button\'s main needs Kolahal 1.24.0', () => {
   deepStrictEqual(issues('icon = "main"', '1.23.0'), []);
 });
 
+test('a page\'s back needs Kolahal 1.28.0', () => {
+  const issues = (field, requires = '1.28.0') => said(checkScript({
+    name: 'gate', lang: 'lua',
+    code: `-- @command\n-- @page x\n-- @requires ${requires}\nlocal p = { title = "a", ${field} }\nif args[1] == "x" and not page.show(p) then page.log(p) end\n`,
+  }).library).filter((x) => x.includes('back'));
+  deepStrictEqual(issues('back = { args = "list" }'), []);
+  deepStrictEqual(issues('back = { args = "list" }', '1.27.0').length, 1);
+  deepStrictEqual(issues('subtitle = "back = {"', '1.27.0'), []);
+  deepStrictEqual(issues('icon = back', '1.27.0'), []);
+});
+
 test('a page\'s contents card needs Kolahal 1.28.0', () => {
   const issues = (cards, requires = '1.28.0', lang = 'lua') => said(checkScript({
     name: 'gate', lang,
