@@ -237,6 +237,11 @@ Two for Christmas:
 - `snowed-in`: a small village deep in snow under a mountain, with warm windows, a thread of smoke and light lying on the
   snow. More windows are lit as the evening goes on.
 
+And a room (Kolahal 1.12.0):
+
+- `little-room`: a desk by a window. Each open todo is a sheet of paper on it, the candle is as tall as the battery is full,
+  and the lamp is lit while the phone charges. The sky, the light and the wall clock follow the hour.
+
 Each one describes itself in its first lines:
 
 ```glsl
