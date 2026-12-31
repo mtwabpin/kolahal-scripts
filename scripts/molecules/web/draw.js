@@ -6,10 +6,11 @@
 //   load(model)    the molecule: balls { p, r, color } and bars { a, b, r, from, to, hidden }, all inside a sphere
 //                  of radius 1. from and to are the colors of a bar's halves, and hidden how much of each is inside a
 //                  ball. A color is three numbers from 0 to 1
-//   draw(turn, grow, look)   one picture. turn: how it is turned, a 3 x 3 matrix by columns; grow: its size, up to 1;
-//                  look: { dark, card, glow }, the theme
+//   draw(turn, grow, look, view)   one picture. turn: how it is turned, a 3 x 3 matrix by columns; grow: its size, up to 1;
+//                  look: { dark, card, glow }, the theme; view: { zoom, at }, how many times larger it is seen, and which
+//                  place of it, right and up, is in the middle of the canvas
 //
-// The eye is EYE in front of the middle. A point v is seen at v.x * zoom / (EYE - v.z) from the canvas's middle.
+// The eye is EYE in front of the middle. A point v is seen at (v.x - at.x) * zoom / (EYE - v.z) from the canvas's middle.
 const EYE = 4, ZOOM = 1.86;
 const zoomOf = (w, h) => ZOOM * Math.min(w, h);
 const turned = (m, p) => [0, 1, 2].map((i) => m[i] * p[0] + m[i + 3] * p[1] + m[i + 6] * p[2]);
@@ -23,6 +24,7 @@ precision highp sampler2D;
 const float D = ${EYE}.0, NEAR = 2.8, FAR = 5.2;
 uniform vec2 R; // the picture's size in pixels
 uniform float Z; // the zoom, in pixels
+uniform vec2 at; // what the eye is in front of
 vec3 ray(vec2 px) { return vec3((px - R * .5) / Z, -1.); }
 vec4 clip(vec3 v) { return vec4(2. * Z * v.xy / R, 0., D - v.z); }
 vec2 place(vec3 v) { return Z * v.xy / (D - v.z) + R * .5; }
@@ -50,7 +52,7 @@ float farOf(float depth) { return NEAR + depth * (FAR - NEAR); }
 layout(location=0) in vec2 corner; layout(location=1) in vec4 ball; layout(location=2) in vec3 tint;
 uniform mat3 turn; uniform float grow; flat out vec4 S; flat out vec3 C;
 void main() {
-  S = vec4(turn * ball.xyz, ball.w) * grow; C = tint;
+  S = vec4(turn * ball.xyz, ball.w) * grow - vec4(at, 0., 0.); C = tint;
   gl_Position = clip(S.xyz) + vec4(2. * Z * corner * S.w * 1.15 / R, 0., 0.);
 }`, `flat in vec4 S; flat in vec3 C; ${TWO}
 void main() {
@@ -68,7 +70,7 @@ uniform mat3 turn; uniform float grow; out vec3 V, N; flat out vec3 C;
 void main() {
   vec3 a = turn * from.xyz, b = turn * to, t = normalize(b - a);
   vec3 x = normalize(cross(t, abs(t.y) < .9 ? vec3(0, 1, 0) : vec3(1, 0, 0))), y = cross(t, x);
-  N = x * cos(corner.x) + y * sin(corner.x); V = (mix(a, b, corner.y) + N * from.w) * grow; C = tint;
+  N = x * cos(corner.x) + y * sin(corner.x); V = (mix(a, b, corner.y) + N * from.w) * grow - vec3(at, 0.); C = tint;
   gl_Position = clip(V);
 }`, `in vec3 V, N; flat in vec3 C; ${TWO}
 void main() {
@@ -105,7 +107,7 @@ void main() {
   o = vec4(clamp(1. - closed / 12. * 2.1, 0., 1.), lit, 0, 1);
 }`);
   const lightProgram = program(WHOLE, `
-uniform sampler2D colors, normals, depths, shades; uniform vec3 card, glow, key, sky; uniform float dark; out vec4 o; ${LIGHT}
+uniform sampler2D colors, normals, depths, shades; uniform vec3 card, glow, key, sky; uniform float dark, soft; out vec4 o; ${LIGHT}
 void main() {
   ivec2 P = ivec2(gl_FragCoord.xy); vec2 q = gl_FragCoord.xy / R * 2. - 1.;
   // The glow behind it ends before the canvas does, so no edge of the canvas shows on the card.
@@ -130,6 +132,9 @@ void main() {
     c = sqrt(max(c / (1. + max(max(c.r, c.g), c.b) * .22) * 1.12, 0.));
     c = mix(c, back, smoothstep(4.05, 5.3, farOf(depth)) * mix(.6, .72, dark));
   }
+  // Close up it goes on past the canvas, and fades there.
+  vec2 rest = 1. - abs(gl_FragCoord.xy / R * 2. - 1.);
+  if (soft > 0.) c = mix(card, c, smoothstep(0., soft, rest.x) * smoothstep(0., soft, rest.y));
   // A little noise, so the glow has no bands.
   o = vec4(c + (fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584)))) - .5) / 255., 1);
 }`);
@@ -182,7 +187,7 @@ void main() {
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
   };
 
-  let width = 0, height = 0, reach = 0.2, textures = {}, targets = {};
+  let width = 0, height = 0, reach = 0.2, zoom = 1, textures = {}, targets = {};
   function size(w, h) {
     // Even, as the shades have half the size.
     w = Math.max(2, w - w % 2);
@@ -231,7 +236,7 @@ void main() {
   const use = (program) => {
     gl.useProgram(program.p);
     gl.uniform2f(program.at('R'), width, height);
-    gl.uniform1f(program.at('Z'), zoomOf(width, height));
+    gl.uniform1f(program.at('Z'), zoomOf(width, height) * zoom);
   };
   // One pass over the whole picture, which reads the textures of these names.
   const pass = (program, target, names, set) => {
@@ -247,7 +252,8 @@ void main() {
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
 
-  function draw(turn, grow, look) {
+  function draw(turn, grow, look, view) {
+    zoom = view.zoom;
     gl.bindFramebuffer(gl.FRAMEBUFFER, targets.solid);
     gl.viewport(0, 0, width, height);
     gl.enable(gl.DEPTH_TEST);
@@ -257,6 +263,7 @@ void main() {
       use(program);
       gl.uniformMatrix3fv(program.at('turn'), false, turn);
       gl.uniform1f(program.at('grow'), grow);
+      gl.uniform2f(program.at('at'), ...view.at);
       gl.bindVertexArray(s.vao);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, s.corners, s.count);
     }
@@ -271,6 +278,7 @@ void main() {
       set('key', look.dark ? [1.35, 1.2, 1.08] : [1.42, 1.32, 1.2]);
       set('sky', look.dark ? [0.36, 0.34, 0.56] : [0.66, 0.62, 0.72]);
       gl.uniform1f(lightProgram.at('dark'), look.dark ? 1 : 0);
+      gl.uniform1f(lightProgram.at('soft'), 0.16 * Math.min(zoom - 1, 1));
     });
     pass(smoothProgram, null, ['lit']);
   }
@@ -285,11 +293,11 @@ function flatPainter(canvas) {
   return {
     size(w, h) { [canvas.width, canvas.height] = [w, h]; },
     load(next) { model = next; },
-    draw(turn, grow, look) {
-      const { width: w, height: h } = canvas, zoom = zoomOf(w, h);
+    draw(turn, grow, look, view) {
+      const { width: w, height: h } = canvas, zoom = zoomOf(w, h) * view.zoom;
       const see = (p) => {
         const v = turned(turn, p).map((k) => k * grow), s = zoom / (EYE - v[2]);
-        return { x: w / 2 + v[0] * s, y: h / 2 - v[1] * s, z: v[2], s: s * grow, haze: Math.max(0, -v[2]) * 0.45 };
+        return { x: w / 2 + (v[0] - view.at[0]) * s, y: h / 2 - (v[1] - view.at[1]) * s, z: v[2], s: s * grow, haze: Math.max(0, -v[2]) * 0.45 };
       };
       g.fillStyle = css(look.card);
       g.fillRect(0, 0, w, h);
