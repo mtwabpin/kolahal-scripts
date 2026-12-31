@@ -112,6 +112,8 @@ JavaScript of its own, for a lesson, a diagram or a quiz. Its files are installe
 3. Show one with a card: `{ kind = "web", file = "lesson.html", data = { … }, alt = "What it shows" }`.
 4. Nothing in them loads from the web: no library or font from another site. Write the code to be read, not minified.
 5. Use the theme's colors (`var(--text)`, `var(--accent)`), so the page looks right in every theme.
+6. A page whose code uses `kolahal.get`, `kolahal.set` or `kolahal.query` needs `@requires 1.28.0`. The check doesn't read web
+   files for this, so mind it yourself.
 
 Raise the plugin's `@version` when only a web file changes, too.
 
