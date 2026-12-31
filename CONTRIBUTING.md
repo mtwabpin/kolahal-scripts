@@ -272,6 +272,7 @@ whole site, a folder for each version branch, as GitHub publishes it.
 - An `@shaders` line that names each file in the plugin's `shaders` folder, and an `@web` line that names each in its `web`
   folder, and no other.
 - `@requires 1.26.0` or newer for a `shader.picture()` with a `text` or `tall`: an older Kolahal stops at it.
+- `@requires 1.28.0` or newer for a page's card of kind `contents`: an older Kolahal refuses the page.
 - `@requires 1.17.0` or newer for a plugin on one of the events `battery`, `screen-off`, `do-not-disturb`, `ringer`,
   `power-saver`, `airplane`, `theme`, `alarm`, `todo` and `reminder`.
 - `@requires 1.17.0` or newer for an `@modules` line, which names each file in the plugin's `modules` folder and no other.

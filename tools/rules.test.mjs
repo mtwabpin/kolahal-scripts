@@ -298,6 +298,21 @@ test('a page button\'s main needs Kolahal 1.24.0', () => {
   deepStrictEqual(issues('icon = "main"', '1.23.0'), []);
 });
 
+test('a page\'s contents card needs Kolahal 1.28.0', () => {
+  const issues = (cards, requires = '1.28.0', lang = 'lua') => said(checkScript({
+    name: 'gate', lang,
+    code: lang === 'lua'
+      ? `-- @command\n-- @page x\n-- @requires ${requires}\nlocal p = { title = "a", cards = { ${cards} } }\nif args[1] == "x" and not page.show(p) then page.log(p) end\n`
+      : `// @command\n// @page x\n// @requires ${requires}\nconst p = { title: "a", cards: [ ${cards} ] };\nif (args[0] === "x" && !page.show(p)) page.log(p);\n`,
+  }).library).filter((x) => x.includes('contents card'));
+  deepStrictEqual(issues('{ kind = "contents", sections = {} }'), []);
+  deepStrictEqual(issues('{ kind: "contents", sections: [] }', '1.28.0', 'js'), []);
+  deepStrictEqual(issues('{ kind = "contents", sections = {} }', '1.27.0').length, 1);
+  deepStrictEqual(issues('{ kind: "contents", sections: [] }', '1.27.0', 'js').length, 1);
+  // The word alone asks for nothing.
+  deepStrictEqual(issues('{ kind = "text", text = "contents" }', '1.27.0'), []);
+});
+
 test('a page\'s pager is arrows or names, and needs Kolahal 1.15.0', () => {
   const issues = (field, requires = '1.15.0', lang = 'lua') => said(checkScript({
     name: 'gate', lang, code: lang === 'lua'
