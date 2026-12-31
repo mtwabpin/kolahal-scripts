@@ -13,7 +13,7 @@
    ```
 
    Then, as it needs them: `@command` and `@usage`, `@every` or `@at` and `@notify`, `@on`, `@uses`,
-   `@secret`, `@option`, `@widget`, `@page`, `@shaders`, `@web`, `@modules`, `@gives`, `@icon`, `@tags`, `@connects` and the service's lines
+   `@secret`, `@option`, `@widget`, `@page`, `@shaders`, `@web`, `@modules`, `@data`, `@setup`, `@gives`, `@icon`, `@tags`, `@connects` and the service's lines
    ([below](#a-plugin-that-uses-the-internet)), and `@requires` with the oldest Kolahal it works with.
    [Describing a plugin](https://mtwabpin.github.io/kolahal/scripting/overview/#describing-a-plugin)
    explains each one. [scripts/moon](scripts/moon/moon.lua) is a small example.
@@ -128,6 +128,27 @@ with it.
 
 3. Keep the header in the main file. A header line in a module counts for nothing, and the check reports it.
 4. Raise `@version` when only a module changes too.
+
+## A plugin with data files
+
+A plugin can bring a list that is too long for its code: words, birds, recipes. Kolahal downloads its data files when the plugin
+is set up, and the plugin puts them in a database that it only reads after.
+[Data files and setup](https://mtwabpin.github.io/kolahal/scripting/api/#data-files-and-setup) has a complete example.
+
+1. Put them beside the plugin, as `scripts/<name>/data/<file>`: small letters, digits and `-`, up to 40, then `.json` (a list of
+   objects, or an object) or `.jsonl` (one object on each line). At most 20 files, 64 MB each and 256 MB together. GitHub warns from 50 MB for a file on.
+2. Name them all in the plugin's header, with the Kolahal they need:
+
+   ```lua
+   -- @data words.json, birds.jsonl
+   -- @setup
+   -- @requires 1.28.0
+   ```
+
+3. In the setup, `event.name` is `"setup"`: make the tables with `db.exec("CREATE TABLE data.words …")` and fill them with `db.load`.
+4. Say in the README or in `@desc` where the data comes from, and only use data whose license allows it.
+5. Keep the files small: leave out fields the plugin doesn't use. Each branch of this repository publishes its own copy.
+6. When a data file changes, raise `@version`, and phones set the plugin up again. When only the setup's code changes, raise the number too: `@setup 2`.
 
 ## Pictures
 
@@ -272,6 +293,8 @@ whole site, a folder for each version branch, as GitHub publishes it.
   `power-saver`, `airplane`, `theme`, `alarm`, `todo` and `reminder`.
 - `@requires 1.17.0` or newer for an `@modules` line, which names each file in the plugin's `modules` folder and no other.
   Each is taken in with `require` somewhere, and has no header lines.
+- `@requires 1.28.0` or newer for an `@data` or `@setup` line, `db.load()`, `db.read()` and `setup.step()`. The `@data` line names each
+  file in the plugin's `data` folder and no other. The check reads each file: it has to be JSON.
 - `@requires 1.9.0` or newer for `@uses termux`, `@requires 1.12.0` for `@uses backup` and `@uses schedule`,
   and `@requires 1.13.0` for `@uses files` and `@uses wallpaper` (`1.15.0` for the `home` of `wallpaper.set()`).
 - `@requires 0.5.23` or newer for a `versus` side's `clock` or `lines`. The check looks for each in a

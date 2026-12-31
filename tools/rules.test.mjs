@@ -358,9 +358,53 @@ test('a feature that a comment or a text names isn\'t used', () => {
   deepStrictEqual(issues('-- @requires 0.4.0\nlocal k = secrets.get("MY KEY")', 'lua'), ['2: secrets.get("MY KEY") needs a `@secret MY KEY <site> <description>` line']);
 });
 
+test('data files and a setup need Kolahal 1.28.0', () => {
+  const issues = (code, requires) => said(checkScript({ name: 'gate', lang: 'lua', code: `-- @requires ${requires}\n${code}` }).library).filter((x) => x.includes('@requires 1.28.0'));
+  for (const [code, count] of [
+    ['-- @data words.json', 1], ['-- @setup', 1], ['-- @data words.json\n-- @setup 2', 2],
+    ['db.load("words.json", sql, f)', 1], ['log(db.read("words.json"))', 1], ['setup.step("Reading")', 1],
+    ['log("setup.step(a)") -- db.load(a)', 0], ['local s = [[\n// @data electrons 8\n]]', 0],
+  ]) {
+    deepStrictEqual(issues(code, '1.27.0').length, count, code);
+    deepStrictEqual(issues(code, '1.28.0'), [], code);
+  }
+});
+
+test('only a data file named by a plain text is looked for on the @data line', () => {
+  const issues = (call, lang) => said(checkScript({ name: 'gate', lang, code: `${lang === 'lua' ? '--' : '//'} @data words.json\n${call}` }).kolahal);
+  const no = ["2: db.read: 'bird.json' isn't on the @data line"];
+  for (const call of ['db.read(`${s.id}.json`);', 'db.read(name);', 'db.read("bird" + n);', 'db.read("words.json");']) deepStrictEqual(issues(call, 'js'), [], call);
+  for (const call of ['db.read("bird" .. n)', 'db.read(n .. ".json")', 'db.read(name)', 'db.read "words.json"']) deepStrictEqual(issues(call, 'lua'), [], call);
+  for (const call of ['db.read("bird.json");', 'db.read( `bird.json` );', "db.read('bird.json' );"]) deepStrictEqual(issues(call, 'js'), no, call);
+  deepStrictEqual(issues('db.read "bird.json"', 'lua'), no);
+});
+
+test('what Kolahal reads of the data files and the setup', () => {
+  const read = (code) => { const h = scriptHeader(code); return [h.data, h.setup]; };
+  deepStrictEqual(read('-- @data words.json, Birds.jsonl words.csv\n-- @data words.json, a.json\n-- @setup'), [['words.json', 'birds.jsonl', 'a.json'], 1]);
+  deepStrictEqual(read('// @setup 12'), [[], 12]);
+  deepStrictEqual(read('// @setup later'), [[], 1]);
+  deepStrictEqual(read('-- @title T'), [[], null]);
+  deepStrictEqual(read('-- @title T\nlog(1)\n-- @setup\n-- @data a.json'), [[], null]);
+  const many = Array.from({ length: 21 }, (_, i) => `a${i}.json`);
+  deepStrictEqual(said(checkScript({ name: 'gate', lang: 'lua', code: `-- @data ${many.join(', ')}` }).kolahal), ['1: @data names 21 files: at most 20']);
+});
+
+test('the data files of a plugin are those on its @data line, and have limits', () => {
+  const mb = 1024 * 1024;
+  const issues = (names, files) => said(packIssues(`-- @data ${names}`, [], [], files.map(([name, bytes]) => ({ name, bytes }))));
+  deepStrictEqual(issues('a.json, b.jsonl', [['a.json', 64 * mb], ['b.jsonl', 1]]), []);
+  deepStrictEqual(issues('a.json', []), ['1: @data names a.json, and there is no data/a.json']);
+  deepStrictEqual(issues('a.json', [['a.json', 1], ['b.json', 1]]), ["1: data/b.json isn't on the plugin's @data line"]);
+  deepStrictEqual(issues('a.json', [['a.json', 0]]), ['1: data/a.json is empty']);
+  deepStrictEqual(issues('a.json', [['a.json', 64 * mb + 1]]).length, 1);
+  const five = ['a', 'b', 'c', 'd', 'e'].map((n) => `${n}.json`);
+  deepStrictEqual(issues(five.join(', '), five.map((n) => [n, 52 * mb])).length, 1);
+});
+
 test('odd text is checked in a moment', () => {
   for (const unit of ['(/[', '\n', ' ', 'http.request(', 'http.request{save="', 'cards={', 'page.show ', 'kind="table" ', '{kind="table",', 'local ', '[=', "'\\\n", '`${',
-    '{"a" ', '--[[', '/*', '"a":', '}/', 'options.a ', 'http.zz ', 'status :', 'shader.give("', 'files.zip({"', 'wallpaper.set(a, {', 'secrets.get("a")\n', '-- @uses\n', '1e', '{,', 'require ', 'require("a', 'sleep(1', 'sleep ']) {
+    '{"a" ', '--[[', '/*', '"a":', '}/', 'options.a ', 'http.zz ', 'status :', 'shader.give("', 'files.zip({"', 'wallpaper.set(a, {', 'db.load("a"', 'setup.step ', 'db=1 db.load ', 'secrets.get("a")\n', '-- @uses\n', '1e', '{,', 'require ', 'require("a', 'sleep(1', 'sleep ']) {
     for (const lang of ['lua', 'js']) {
       const start = Date.now();
       for (const head of ['', lang === 'lua' ? '-- @widget chart\n' : '// @widget chart\n', lang === 'lua' ? '-- @modules a\n' : '// @modules a\n']) checkScript({ name: 'odd', lang, code: head + unit.repeat(64 * 1024 / unit.length), api: { names: ['http.get', 'http.post'], namespaces: ['http'] } });
