@@ -1,0 +1,349 @@
+<!-- One molecule, to turn with a finger: the model, its name, its formula, a sentence and what the colors mean.
+     molecules.lua hands over the words, shapes.js and dna.js have the shapes, and draw.js draws them. -->
+<style>
+  body { padding: 8px 16px 16px; }
+  /* Every drag on the model turns it. The words under it are there to scroll by. */
+  #stage { position: relative; height: 320px; max-width: 420px; margin: 0 auto; overflow: hidden; touch-action: none;
+    user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+  canvas { display: block; width: 100%; height: 100%; }
+  #ring { position: absolute; left: 0; top: 0; box-sizing: border-box; border: 2px solid var(--text); border-radius: 50%; }
+  #label { position: absolute; left: 0; top: 0; padding: 4px 12px; border-radius: 12px; background: linear-gradient(var(--tile), var(--tile)), var(--card); color: var(--text);
+    font-size: calc(var(--text-size) * .875); line-height: 1.45; width: max-content; max-width: 100%; box-sizing: border-box; }
+  #hint { text-align: center; color: var(--muted);
+    font-size: calc(var(--text-size) * .875); line-height: 1.45; transition: opacity .3s; }
+  #hint.gone { opacity: 0; }
+  [hidden] { display: none; }
+  p { margin: 0; }
+  #name { margin: 8px 0 0; font-size: calc(var(--text-size) * 1.375); line-height: 1.3; }
+  #formula { color: var(--accent); }
+  #fact { margin-top: 8px; }
+  #legend { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 12px 0 0; padding: 0; list-style: none; color: var(--muted);
+    font-size: calc(var(--text-size) * .875); }
+  #legend li { display: flex; align-items: center; gap: 8px; }
+  #legend i { flex: none; width: 12px; height: 12px; border-radius: 50%; box-sizing: border-box; border: 1px solid var(--line); }
+  @media (prefers-reduced-motion: reduce) { #hint { transition: none; } }
+</style>
+
+<div id="stage">
+  <canvas role="img"></canvas>
+  <div id="ring" hidden></div>
+  <div id="label" aria-live="polite" hidden></div>
+</div>
+<div id="hint">Drag to turn it, tap an atom for its name</div>
+<h2 id="name"></h2>
+<p id="formula"></p>
+<p id="fact"></p>
+<ul id="legend"></ul>
+
+<script src="shapes.js"></script>
+<script src="dna.js"></script>
+<script src="draw.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const stage = $('stage'), still = matchMedia('(prefers-reduced-motion: reduce)');
+const NAMES = { H: 'Hydrogen', C: 'Carbon', N: 'Nitrogen', O: 'Oxygen', P: 'Phosphorus' };
+// The color of each element, the same in every theme but a little darker on a light one. "base" is the carbon in DNA's bases.
+const COLORS = {
+  dark: { C: '#8a86a8', H: '#f0eefc', N: '#9ccfd8', O: '#eb6f92', P: '#f6c177', base: '#c4a7e7' },
+  light: { C: '#7d789c', H: '#bcb1c2', N: '#3f8ba6', O: '#c4506f', P: '#e0993a', base: '#a58fcb' },
+};
+// In angstroms: the radius of an atom, of a hydrogen and of a bond, and of those in a large molecule. Real atoms are larger.
+const SIZES = { ball: 0.47, hydrogen: 0.31, bar: 0.13 }, LARGE = { ball: 0.62, hydrogen: 0.31, bar: 0.2 };
+const TURNS = 0.35, TURNS_FOR = 10; // it turns by itself: radians in a second, and for how many seconds
+const DRAG = 0.009; // radians for each pixel of a drag
+
+// ---- The theme ----
+
+const probe = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+const rgb = (color) => {
+  probe.fillStyle = color;
+  probe.fillRect(0, 0, 1, 1);
+  return [...probe.getImageData(0, 0, 1, 1).data].slice(0, 3).map((v) => v / 255);
+};
+const themed = (name) => rgb(getComputedStyle(document.documentElement).getPropertyValue(name).trim());
+let look, colors;
+function readTheme() {
+  const card = themed('--card'), text = themed('--text'), dark = 0.299 * card[0] + 0.587 * card[1] + 0.114 * card[2] < 0.5;
+  const toward = dark ? text.map((v, k) => v * [0.85, 0.8, 1][k]) : [1, 1, 1];
+  look = { dark, card, glow: card.map((v, k) => v + (toward[k] - v) * (dark ? 0.15 : 0.6)) };
+  colors = COLORS[dark ? 'dark' : 'light'];
+}
+
+// ---- The molecule ----
+
+const add = (a, b, t = 1) => a.map((v, k) => v + b[k] * t), length = (a) => Math.hypot(...a);
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const unit = (a) => { const l = length(a); return l > 1e-4 ? a.map((v) => v / l) : null; };
+
+let shown, words, atoms = [], painter;
+
+// The shape as the painter takes it: around its middle, and as large as a sphere of radius 1 holds however it is turned.
+function build() {
+  const { atoms: list, bonds, beads = [], large } = SHAPES[shown], sizes = large ? LARGE : SIZES;
+  atoms = list.map((a) => ({ element: a[0], tint: a.tint ?? a[0], part: a.part, p: a.slice(1), near: [],
+    r: a[0] === 'H' ? sizes.hydrogen : sizes.ball }));
+  // The middle of the smallest sphere around them, by going toward the farthest atom in ever smaller steps.
+  let middle = [0, 0, 0], around = 0;
+  const farthest = () => atoms.reduce((far, a) => {
+    const d = length(add(a.p, middle, -1)) + a.r;
+    return d > far.d ? { d, a } : far;
+  }, { d: 0 });
+  for (let i = 1; i <= 300; i++) middle = add(middle, add(farthest().a.p, middle, -1), 1 / (i + 1));
+  around = Math.max(farthest().d, 1.5); // so the atoms of a small one don't fill the card
+  const place = (p) => add(p, middle, -1).map((v) => v / around);
+  for (const a of atoms) [a.p, a.r] = [place(a.p), a.r / around];
+  for (const [i, j] of bonds) { atoms[i].near.push(j); atoms[j].near.push(i); }
+  const color = {};
+  for (const k in colors) color[k] = rgb(colors[k]);
+  const bars = [];
+  for (const [i, j, order] of bonds) {
+    const x = atoms[i], y = atoms[j], bar = (offset, r) =>
+      bars.push({ a: add(x.p, offset), b: add(y.p, offset), r: r / around, from: color[x.tint], to: color[y.tint], hidden: [x.r, y.r] });
+    if (order === 1) { bar([0, 0, 0], sizes.bar); continue; }
+    // The two bars of a double bond lie beside each other in the plane of the atoms around them.
+    const along = add(y.p, x.p, -1), other = x.near.find((k) => k !== j) ?? y.near.find((k) => k !== i);
+    const flat = other === undefined ? null : unit(cross(along, add(atoms[other].p, x.p, -1)));
+    const side = unit(cross(flat ?? [0, 0, 1], along)) ?? [1, 0, 0];
+    for (const s of [1, -1]) bar(side.map((v) => v * s * sizes.bar * 1.25 / around), sizes.bar * 0.62);
+  }
+  const balls = atoms.map((a) => ({ p: a.p, r: a.r, color: color[a.tint] }));
+  for (const p of beads) balls.push({ p: place(p), r: 0.15 / around, color: color.H });
+  return { balls, bars };
+}
+
+// ---- Turning ----
+
+let turn = [1, 0, 0, 0, 1, 0, 0, 0, 1], grow = 1, spin = [0, 0], left = 0, held = null, moves = [], picked = -1;
+let asked = 0, last = 0, dirty = true;
+// On a phone that draws it slowly, a moving picture has fewer pixels: late is by how many milliseconds a picture usually
+// comes too late, and share the part of the pixels each way.
+let late = 0, moving = 1, share = 1;
+
+// Turns it by a around the upright axis and by b around the level one, as the eye sees them.
+function rotate(a, b) {
+  const [ca, sa, cb, sb] = [Math.cos(a), Math.sin(a), Math.cos(b), Math.sin(b)];
+  const by = [ca, sb * sa, -cb * sa, 0, cb, sb, sa, -sb * ca, cb * ca], columns = [];
+  for (const i of [0, 3, 6]) columns.push(turned(by, turn.slice(i, i + 3)));
+  // Straightened, so that many small turns don't bend it.
+  const x = unit(columns[0]), z = unit(cross(x, columns[1])), y = cross(z, x);
+  turn = [...x, ...y, ...z];
+}
+
+// Where a point of the molecule is on the stage, in CSS pixels, how near, and how large a length of 1 is there.
+function see(p) {
+  const v = turned(turn, p).map((k) => k * grow), { clientWidth: w, clientHeight: h } = stage, s = zoomOf(w, h) / (EYE - v[2]);
+  return { x: w / 2 + v[0] * s, y: h / 2 - v[1] * s, z: v[2], s: s * grow };
+}
+
+// A picture is drawn only while something moves or has changed. At rest nothing runs.
+function wake() {
+  if (!asked && !document.hidden) asked = requestAnimationFrame(frame);
+}
+function frame(now) {
+  asked = 0;
+  const turning = left > 0 || length(spin) > 0 || grow < 1, slow = left > 0 && !held && grow === 1;
+  // By itself it turns slowly, and 30 pictures a second are enough.
+  if (last && !(now - last > (slow && !dirty ? 30 : 12))) return wake();
+  if (last) late += (Math.min(now - last, 100) - (slow ? 33 : 17) - late) * 0.1;
+  if (late > 16) moving = 0.6;
+  const part = turning || held ? moving : 1;
+  if (part !== share) {
+    share = part;
+    size();
+    dirty = true;
+  }
+  const dt = last ? Math.min((now - last) / 1000, 0.05) : 1 / 60;
+  if (left > 0) {
+    left = Math.max(0, left - dt);
+    rotate(TURNS * Math.min(1, left / 2) * dt, 0);
+  }
+  if (length(spin) > 0) {
+    rotate(spin[0] * dt, spin[1] * dt);
+    spin = spin.map((v) => v * Math.exp(-2.6 * dt));
+    if (length(spin) < 0.04) spin = [0, 0];
+  }
+  if (grow < 1) grow = grow > 0.995 ? 1 : grow + (1 - grow) * Math.min(dt * 7, 1);
+  if (turning || dirty) paint();
+  dirty = false;
+  const more = left > 0 || length(spin) > 0 || grow < 1;
+  last = more ? now : 0;
+  // The last picture, once it is at rest, has them all.
+  if (more || share < 1 && !held) wake();
+}
+function paint() {
+  painter.draw(turn, grow, look);
+  mark();
+}
+function change() {
+  dirty = true;
+  wake();
+}
+
+// ---- The atom that was tapped ----
+
+function atomAt(x, y) {
+  let on = -1, front = -9, near = -1, least = 20;
+  atoms.forEach((a, i) => {
+    const s = see(a.p), d = Math.hypot(s.x - x, s.y - y);
+    if (d <= a.r * s.s && s.z > front) [on, front] = [i, s.z];
+    if (d - a.r * s.s < least) [near, least] = [i, d - a.r * s.s];
+  });
+  return on >= 0 ? on : near;
+}
+function pick(i) {
+  picked = i;
+  const a = atoms[i];
+  if (a) {
+    const n = a.near.length;
+    $('label').textContent = NAMES[a.element] + (a.part ? ` in ${a.part}` : `, bonded to ${n} ${n === 1 ? 'atom' : 'atoms'}`);
+  }
+  $('ring').hidden = $('label').hidden = !a;
+  mark();
+}
+// Puts the ring around the atom and its name over it, or under it near the top.
+function mark() {
+  const a = atoms[picked];
+  if (!a) return;
+  const s = see(a.p), r = a.r * s.s + 3, label = $('label'), w = label.offsetWidth, h = label.offsetHeight;
+  const x = Math.max(0, Math.min(stage.clientWidth - w, s.x - w / 2)), y = s.y - r - h - 6;
+  $('ring').style.cssText = `width:${2 * r}px;height:${2 * r}px;transform:translate(${s.x - r}px,${s.y - r}px)`;
+  label.style.transform = `translate(${x}px,${y < 0 ? Math.min(s.y + r + 6, stage.clientHeight - h) : y}px)`;
+}
+
+// ---- The finger ----
+
+stage.addEventListener('pointerdown', (e) => {
+  if (held || e.button) return;
+  held = { id: e.pointerId, x: e.clientX, y: e.clientY, far: 0 };
+  stage.setPointerCapture(e.pointerId);
+  moves = [];
+  // It holds still under the finger.
+  spin = [0, 0];
+  left = 0;
+  $('hint').classList.add('gone');
+});
+stage.addEventListener('pointermove', (e) => {
+  if (held?.id !== e.pointerId) return;
+  const dx = e.clientX - held.x, dy = e.clientY - held.y;
+  held.far += Math.hypot(dx, dy);
+  [held.x, held.y] = [e.clientX, e.clientY];
+  if (held.far < 8) return; // still a tap
+  moves.push({ at: e.timeStamp, dx, dy });
+  rotate(dx * DRAG, dy * DRAG);
+  change();
+});
+const release = (e) => {
+  if (held?.id !== e.pointerId) return;
+  const tap = held.far < 8;
+  held = null;
+  change();
+  if (e.type === 'pointercancel') return;
+  if (tap) {
+    const box = stage.getBoundingClientRect(), i = atomAt(e.clientX - box.left, e.clientY - box.top);
+    return pick(i === picked ? -1 : i);
+  }
+  // It goes on at the speed the finger last had, unless that one rested before it let go.
+  const end = moves.at(-1)?.at ?? 0, recent = moves.filter((m) => end - m.at < 120);
+  if (still.matches || recent.length < 2 || e.timeStamp - end > 100) return;
+  const seconds = Math.max(end - recent[0].at, 8) / 1000, sum = (k) => recent.slice(1).reduce((t, m) => t + m[k], 0);
+  spin = [sum('dx'), sum('dy')].map((v) => v * DRAG / seconds);
+  const speed = length(spin);
+  if (speed > 9) spin = spin.map((v) => v * 9 / speed);
+  if (speed < 0.2) spin = [0, 0];
+};
+stage.addEventListener('pointerup', release);
+stage.addEventListener('pointercancel', release);
+
+// ---- The words ----
+
+function legend() {
+  const items = atoms[0].part
+    ? [['C', 'carbon in the strands'], ['base', 'carbon in the bases'], ['N', 'nitrogen'], ['O', 'oxygen'], ['P', 'phosphorus'], ['H', 'hydrogen bonds']]
+    : Object.keys(NAMES).filter((k) => atoms.some((a) => a.element === k)).map((k) => [k, NAMES[k].toLowerCase()]);
+  $('legend').replaceChildren(...items.map(([k, name]) => {
+    const li = document.createElement('li'), dot = document.createElement('i');
+    dot.style.background = colors[k];
+    li.append(dot, name);
+    return li;
+  }));
+  if (atoms[0].part) $('legend').append(Object.assign(document.createElement('li'), { textContent: "Its hydrogen atoms aren't shown" }));
+}
+
+// ---- Putting it together ----
+
+// Less than half the screen, so Kolahal leaves it every drag on a small one and on one lying on its side too.
+function room() {
+  stage.style.height = `${Math.round(Math.min(340, (screen.height || 800) * 0.46))}px`;
+}
+function size() {
+  const { clientWidth: w, clientHeight: h } = stage, sharp = Math.min(devicePixelRatio || 1, 3) * share;
+  if (w && h) painter.size(Math.round(w * sharp), Math.round(h * sharp));
+}
+// Another canvas for the plain painter: one that WebGL had takes nothing else.
+function plain() {
+  const canvas = stage.querySelector('canvas'), other = canvas.cloneNode();
+  canvas.replaceWith(other);
+  painter = flatPainter(other);
+  size();
+}
+function start() {
+  const canvas = stage.querySelector('canvas');
+  try {
+    painter = glPainter(canvas);
+    if (painter) size();
+  } catch { painter = null; }
+  if (!painter) return plain();
+  // Android can take the graphics memory of a page. It is all made again when it is given back, or drawn without.
+  let lost;
+  canvas.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
+    painter = { size() {}, load() {}, draw() {} };
+    lost = setTimeout(() => {
+      plain();
+      painter.load(build());
+      change();
+    }, 2000);
+  }, { once: true });
+  canvas.addEventListener('webglcontextrestored', () => {
+    if (!canvas.isConnected) return;
+    clearTimeout(lost);
+    start();
+    painter.load(build());
+    change();
+  }, { once: true });
+}
+
+function show(data) {
+  if (!data || !SHAPES[data.id]) return;
+  words = data;
+  const other = shown !== data.id;
+  shown = data.id;
+  for (const k of ['name', 'formula', 'fact']) $(k).textContent = data[k];
+  stage.querySelector('canvas').setAttribute('aria-label', `A model of ${data.name}, with its atoms as balls and its bonds as sticks`);
+  painter.load(build());
+  legend();
+  if (other) {
+    pick(-1);
+    turn = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+    rotate(-0.42, data.id === 'dna' ? 0.15 : 0.42);
+    spin = [0, 0];
+    left = still.matches ? 0 : TURNS_FOR;
+    grow = still.matches ? 1 : 0.82;
+  }
+  change();
+}
+
+readTheme();
+room();
+start();
+show(kolahal.data);
+kolahal.ondata = show;
+new ResizeObserver(() => { size(); change(); }).observe(stage);
+document.addEventListener('visibilitychange', () => { last = 0; if (!document.hidden) change(); });
+// Kolahal writes a new theme into the page's head.
+new MutationObserver(() => {
+  const before = String([look.card, look.glow]);
+  readTheme();
+  if (String([look.card, look.glow]) !== before) show(words);
+}).observe(document.head, { childList: true, characterData: true, subtree: true });
+</script>
