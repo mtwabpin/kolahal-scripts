@@ -44,6 +44,8 @@ shows, and installs it. It leaves one that you edited as it is.
 - `elements` shows the 118 chemical elements, one each day: the electron shells and the crystal lattice as moving
   pictures, the periodic table, the facts, and a still picture as the wallpaper, each day if you like (Kolahal 1.15.0;
   the pictures need Android 13).
+- `molecules` has twelve molecules, from water to DNA, as models you turn with a finger, each with its formula and a
+  fact (Kolahal 1.15.0; the models need Android 11). [Where the shapes come from](scripts/molecules/README.md).
 - `math` has nine short lessons, each a drawing you move with a finger and three questions: the sine wave, the circle,
   Pythagoras, the straight line, the parabola, slope, area, growth and chance (Kolahal 1.15.0; the drawings need
   Android 11).
