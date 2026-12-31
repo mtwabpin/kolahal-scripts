@@ -97,13 +97,17 @@ A plugin's page can have [web cards](https://mtwabpin.github.io/kolahal/scriptin
 JavaScript of its own, for a lesson, a diagram or a quiz. Its files are installed, updated and deleted with it.
 
 1. Put them beside the plugin, as `scripts/<name>/web/<file>`: small letters, digits and `-`, up to 40, then `.html`, `.css`,
-   `.js` or `.svg`. At most 12 files, 64 KB each and 256 KB together, all UTF-8 text.
-2. Name them all in the plugin's header, with the Kolahal they need:
+   `.js` or `.svg`. As many as you like, up to 1 MB each and 16 MB together, all UTF-8 text.
+2. Name them all in the plugin's header, with the Kolahal they need. A line has at most 300 characters: many names go on
+   several `@web` lines.
 
    ```lua
    -- @web lesson.html, lesson.css, quiz.js
    -- @requires 1.15.0
    ```
+
+   More than 12 files, a file over 64 KB, or more than 256 KB together need `@requires 1.28.0`: an older Kolahal doesn't
+   install such a plugin.
 
 3. Show one with a card: `{ kind = "web", file = "lesson.html", data = { … }, alt = "What it shows" }`.
 4. Nothing in them loads from the web: no library or font from another site. Write the code to be read, not minified.

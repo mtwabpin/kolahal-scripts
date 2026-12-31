@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import { deepStrictEqual } from 'node:assert';
 import { examples } from './examples.mjs';
-import { EVENTS, EVENTS_NEW, EVENTS_NEW_USES, PACK_BYTES, USES, checkScript, checkShader, codeOnly, commentLang, languageOf, namesIn, packIssues, scriptHeader, shaderHeader } from './rules.mjs';
+import { EVENTS, EVENTS_NEW, EVENTS_NEW_USES, PACK_BYTES, USES, WEB_BYTES, WEB_FILE_BYTES, checkScript, checkShader, codeOnly, commentLang, languageOf, namesIn, packIssues, scriptHeader, shaderHeader } from './rules.mjs';
 
 const said = (issues) => issues.map((x) => `${x.line}: ${x.text}`);
 
@@ -127,7 +127,31 @@ test('a plugin\'s @web line and its web files are the same', () => {
     '2: @web names quiz.js, and there is no web/quiz.js',
     '2: web/photo.png isn\'t on the plugin\'s @web line',
   ]);
-  deepStrictEqual(issues(['lesson.html', 70000], ['quiz.js']), ['2: web/lesson.html is 70000 bytes\nA file has 1 to 65536']);
+  deepStrictEqual(issues(['lesson.html', 0], ['quiz.js']), [`2: web/lesson.html is 0 bytes\nA file has 1 to ${WEB_FILE_BYTES}`]);
+});
+
+test('more or larger web files than before need @requires 1.28.0', () => {
+  const header = (names, requires, lang = 'lua') => ['title T', 'desc D', 'author a', 'version 1.0', `requires ${requires}`, ...names.map((n) => `web ${n}`)]
+    .map((l) => `${lang === 'lua' ? '--' : '//'} @${l}\n`).join('');
+  const names = (count) => Array.from({ length: count }, (_, i) => `f${i + 1}.html`);
+  // Their number, from the header alone. There is no most, and the names can be on several lines.
+  const library = (count, requires, lang = 'lua') => said(checkScript({ name: 'atoms', code: header(names(count), requires, lang), lang }).library);
+  deepStrictEqual(library(12, '1.15.0'), []);
+  deepStrictEqual(library(13, '1.27.0'), ['5: It brings 13 web files, more than 12, so it needs `-- @requires 1.28.0` or newer']);
+  deepStrictEqual(library(13, '1.27.0', 'js'), ['5: It brings 13 web files, more than 12, so it needs `// @requires 1.28.0` or newer']);
+  deepStrictEqual(library(300, '1.28.0'), []);
+  // Their sizes, from the files.
+  const files = (requires, ...sizes) => said(packIssues(header(names(sizes.length), requires), [], sizes.map((bytes, i) => ({ name: `f${i + 1}.html`, bytes }))));
+  const [KB, MB] = [1024, 1024 * 1024];
+  deepStrictEqual(files('1.15.0', 64 * KB, 64 * KB, 64 * KB, 64 * KB), []);
+  deepStrictEqual(files('1.27.0', 64 * KB + 1), ['5: web/f1.html is over 64 KB, so it needs `-- @requires 1.28.0` or newer']);
+  deepStrictEqual(files('1.27.0', 64 * KB, 64 * KB, 64 * KB, 64 * KB, 1), ['5: The web files are over 256 KB together, so it needs `-- @requires 1.28.0` or newer']);
+  deepStrictEqual(files('1.28.0', ...Array(16).fill(MB)), []);
+  deepStrictEqual(files('1.28.0', ...Array(300).fill(4 * KB)), []);
+  deepStrictEqual(files('1.28.0', MB + 1), [`6: web/f1.html is ${MB + 1} bytes\nA file has 1 to ${WEB_FILE_BYTES}`]);
+  deepStrictEqual(files('1.28.0', ...Array(16).fill(MB), 1), [`6: The web files are ${WEB_BYTES + 1} bytes together\nThe library takes at most ${WEB_BYTES}`]);
+  // Without a @requires line, it is said at the @web line.
+  deepStrictEqual(said(packIssues('// @title T\n// @web a.js\n', [], [{ name: 'a.js', bytes: 70000 }])), ['2: web/a.js is over 64 KB, so it needs `// @requires 1.28.0` or newer']);
 });
 
 const LONG = 'x'.repeat(200) + '\n';
