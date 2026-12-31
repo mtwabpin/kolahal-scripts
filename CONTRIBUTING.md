@@ -97,17 +97,23 @@ A plugin's page can have [web cards](https://mtwabpin.github.io/kolahal/scriptin
 JavaScript of its own, for a lesson, a diagram or a quiz. Its files are installed, updated and deleted with it.
 
 1. Put them beside the plugin, as `scripts/<name>/web/<file>`: small letters, digits and `-`, up to 40, then `.html`, `.css`,
-   `.js` or `.svg`. At most 12 files, 64 KB each and 256 KB together, all UTF-8 text.
-2. Name them all in the plugin's header, with the Kolahal they need:
+   `.js` or `.svg`. As many as you like, up to 1 MB each and 16 MB together, all UTF-8 text.
+2. Name them all in the plugin's header, with the Kolahal they need. A line has at most 300 characters: many names go on
+   several `@web` lines.
 
    ```lua
    -- @web lesson.html, lesson.css, quiz.js
    -- @requires 1.15.0
    ```
 
+   More than 12 files, a file over 64 KB, or more than 256 KB together need `@requires 1.28.0`: an older Kolahal doesn't
+   install such a plugin.
+
 3. Show one with a card: `{ kind = "web", file = "lesson.html", data = { … }, alt = "What it shows" }`.
 4. Nothing in them loads from the web: no library or font from another site. Write the code to be read, not minified.
 5. Use the theme's colors (`var(--text)`, `var(--accent)`), so the page looks right in every theme.
+6. A page whose code uses `kolahal.get`, `kolahal.set` or `kolahal.query` needs `@requires 1.28.0`. The check doesn't read web
+   files for this, so mind it yourself.
 
 Raise the plugin's `@version` when only a web file changes, too.
 
@@ -289,6 +295,7 @@ whole site, a folder for each version branch, as GitHub publishes it.
 - An `@shaders` line that names each file in the plugin's `shaders` folder, and an `@web` line that names each in its `web`
   folder, and no other.
 - `@requires 1.26.0` or newer for a `shader.picture()` with a `text` or `tall`: an older Kolahal stops at it.
+- `@requires 1.28.0` or newer for a page's card of kind `contents`: an older Kolahal refuses the page.
 - `@requires 1.17.0` or newer for a plugin on one of the events `battery`, `screen-off`, `do-not-disturb`, `ringer`,
   `power-saver`, `airplane`, `theme`, `alarm`, `todo` and `reminder`.
 - `@requires 1.17.0` or newer for an `@modules` line, which names each file in the plugin's `modules` folder and no other.
