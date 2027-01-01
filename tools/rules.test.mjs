@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import { deepStrictEqual } from 'node:assert';
 import { examples } from './examples.mjs';
-import { EVENTS, EVENTS_NEW, EVENTS_NEW_USES, PACK_BYTES, USES, checkScript, checkShader, codeOnly, commentLang, languageOf, namesIn, packIssues, scriptHeader, shaderHeader } from './rules.mjs';
+import { EVENTS, EVENTS_NEW, EVENTS_NEW_USES, PACK_BYTES, USES, WEB_BYTES, WEB_FILE_BYTES, checkScript, checkShader, codeOnly, commentLang, languageOf, namesIn, packIssues, scriptHeader, shaderHeader } from './rules.mjs';
 
 const said = (issues) => issues.map((x) => `${x.line}: ${x.text}`);
 
@@ -127,7 +127,31 @@ test('a plugin\'s @web line and its web files are the same', () => {
     '2: @web names quiz.js, and there is no web/quiz.js',
     '2: web/photo.png isn\'t on the plugin\'s @web line',
   ]);
-  deepStrictEqual(issues(['lesson.html', 70000], ['quiz.js']), ['2: web/lesson.html is 70000 bytes\nA file has 1 to 65536']);
+  deepStrictEqual(issues(['lesson.html', 0], ['quiz.js']), [`2: web/lesson.html is 0 bytes\nA file has 1 to ${WEB_FILE_BYTES}`]);
+});
+
+test('more or larger web files than before need @requires 1.28.0', () => {
+  const header = (names, requires, lang = 'lua') => ['title T', 'desc D', 'author a', 'version 1.0', `requires ${requires}`, ...names.map((n) => `web ${n}`)]
+    .map((l) => `${lang === 'lua' ? '--' : '//'} @${l}\n`).join('');
+  const names = (count) => Array.from({ length: count }, (_, i) => `f${i + 1}.html`);
+  // Their number, from the header alone. There is no most, and the names can be on several lines.
+  const library = (count, requires, lang = 'lua') => said(checkScript({ name: 'atoms', code: header(names(count), requires, lang), lang }).library);
+  deepStrictEqual(library(12, '1.15.0'), []);
+  deepStrictEqual(library(13, '1.27.0'), ['5: It brings 13 web files, more than 12, so it needs `-- @requires 1.28.0` or newer']);
+  deepStrictEqual(library(13, '1.27.0', 'js'), ['5: It brings 13 web files, more than 12, so it needs `// @requires 1.28.0` or newer']);
+  deepStrictEqual(library(300, '1.28.0'), []);
+  // Their sizes, from the files.
+  const files = (requires, ...sizes) => said(packIssues(header(names(sizes.length), requires), [], sizes.map((bytes, i) => ({ name: `f${i + 1}.html`, bytes }))));
+  const [KB, MB] = [1024, 1024 * 1024];
+  deepStrictEqual(files('1.15.0', 64 * KB, 64 * KB, 64 * KB, 64 * KB), []);
+  deepStrictEqual(files('1.27.0', 64 * KB + 1), ['5: web/f1.html is over 64 KB, so it needs `-- @requires 1.28.0` or newer']);
+  deepStrictEqual(files('1.27.0', 64 * KB, 64 * KB, 64 * KB, 64 * KB, 1), ['5: The web files are over 256 KB together, so it needs `-- @requires 1.28.0` or newer']);
+  deepStrictEqual(files('1.28.0', ...Array(16).fill(MB)), []);
+  deepStrictEqual(files('1.28.0', ...Array(300).fill(4 * KB)), []);
+  deepStrictEqual(files('1.28.0', MB + 1), [`6: web/f1.html is ${MB + 1} bytes\nA file has 1 to ${WEB_FILE_BYTES}`]);
+  deepStrictEqual(files('1.28.0', ...Array(16).fill(MB), 1), [`6: The web files are ${WEB_BYTES + 1} bytes together\nThe library takes at most ${WEB_BYTES}`]);
+  // Without a @requires line, it is said at the @web line.
+  deepStrictEqual(said(packIssues('// @title T\n// @web a.js\n', [], [{ name: 'a.js', bytes: 70000 }])), ['2: web/a.js is over 64 KB, so it needs `// @requires 1.28.0` or newer']);
 });
 
 const LONG = 'x'.repeat(200) + '\n';
@@ -274,6 +298,32 @@ test('a page button\'s main needs Kolahal 1.24.0', () => {
   deepStrictEqual(issues('icon = "main"', '1.23.0'), []);
 });
 
+test('a page\'s back needs Kolahal 1.28.0', () => {
+  const issues = (field, requires = '1.28.0') => said(checkScript({
+    name: 'gate', lang: 'lua',
+    code: `-- @command\n-- @page x\n-- @requires ${requires}\nlocal p = { title = "a", ${field} }\nif args[1] == "x" and not page.show(p) then page.log(p) end\n`,
+  }).library).filter((x) => x.includes('back'));
+  deepStrictEqual(issues('back = { args = "list" }'), []);
+  deepStrictEqual(issues('back = { args = "list" }', '1.27.0').length, 1);
+  deepStrictEqual(issues('subtitle = "back = {"', '1.27.0'), []);
+  deepStrictEqual(issues('icon = back', '1.27.0'), []);
+});
+
+test('a page\'s contents card needs Kolahal 1.28.0', () => {
+  const issues = (cards, requires = '1.28.0', lang = 'lua') => said(checkScript({
+    name: 'gate', lang,
+    code: lang === 'lua'
+      ? `-- @command\n-- @page x\n-- @requires ${requires}\nlocal p = { title = "a", cards = { ${cards} } }\nif args[1] == "x" and not page.show(p) then page.log(p) end\n`
+      : `// @command\n// @page x\n// @requires ${requires}\nconst p = { title: "a", cards: [ ${cards} ] };\nif (args[0] === "x" && !page.show(p)) page.log(p);\n`,
+  }).library).filter((x) => x.includes('contents card'));
+  deepStrictEqual(issues('{ kind = "contents", sections = {} }'), []);
+  deepStrictEqual(issues('{ kind: "contents", sections: [] }', '1.28.0', 'js'), []);
+  deepStrictEqual(issues('{ kind = "contents", sections = {} }', '1.27.0').length, 1);
+  deepStrictEqual(issues('{ kind: "contents", sections: [] }', '1.27.0', 'js').length, 1);
+  // The word alone asks for nothing.
+  deepStrictEqual(issues('{ kind = "text", text = "contents" }', '1.27.0'), []);
+});
+
 test('a page\'s pager is arrows or names, and needs Kolahal 1.15.0', () => {
   const issues = (field, requires = '1.15.0', lang = 'lua') => said(checkScript({
     name: 'gate', lang, code: lang === 'lua'
@@ -358,9 +408,53 @@ test('a feature that a comment or a text names isn\'t used', () => {
   deepStrictEqual(issues('-- @requires 0.4.0\nlocal k = secrets.get("MY KEY")', 'lua'), ['2: secrets.get("MY KEY") needs a `@secret MY KEY <site> <description>` line']);
 });
 
+test('data files and a setup need Kolahal 1.28.0', () => {
+  const issues = (code, requires) => said(checkScript({ name: 'gate', lang: 'lua', code: `-- @requires ${requires}\n${code}` }).library).filter((x) => x.includes('@requires 1.28.0'));
+  for (const [code, count] of [
+    ['-- @data words.json', 1], ['-- @setup', 1], ['-- @data words.json\n-- @setup 2', 2],
+    ['db.load("words.json", sql, f)', 1], ['log(db.read("words.json"))', 1], ['setup.step("Reading")', 1],
+    ['log("setup.step(a)") -- db.load(a)', 0], ['local s = [[\n// @data electrons 8\n]]', 0],
+  ]) {
+    deepStrictEqual(issues(code, '1.27.0').length, count, code);
+    deepStrictEqual(issues(code, '1.28.0'), [], code);
+  }
+});
+
+test('only a data file named by a plain text is looked for on the @data line', () => {
+  const issues = (call, lang) => said(checkScript({ name: 'gate', lang, code: `${lang === 'lua' ? '--' : '//'} @data words.json\n${call}` }).kolahal);
+  const no = ["2: db.read: 'bird.json' isn't on the @data line"];
+  for (const call of ['db.read(`${s.id}.json`);', 'db.read(name);', 'db.read("bird" + n);', 'db.read("words.json");']) deepStrictEqual(issues(call, 'js'), [], call);
+  for (const call of ['db.read("bird" .. n)', 'db.read(n .. ".json")', 'db.read(name)', 'db.read "words.json"']) deepStrictEqual(issues(call, 'lua'), [], call);
+  for (const call of ['db.read("bird.json");', 'db.read( `bird.json` );', "db.read('bird.json' );"]) deepStrictEqual(issues(call, 'js'), no, call);
+  deepStrictEqual(issues('db.read "bird.json"', 'lua'), no);
+});
+
+test('what Kolahal reads of the data files and the setup', () => {
+  const read = (code) => { const h = scriptHeader(code); return [h.data, h.setup]; };
+  deepStrictEqual(read('-- @data words.json, Birds.jsonl words.csv\n-- @data words.json, a.json\n-- @setup'), [['words.json', 'birds.jsonl', 'a.json'], 1]);
+  deepStrictEqual(read('// @setup 12'), [[], 12]);
+  deepStrictEqual(read('// @setup later'), [[], 1]);
+  deepStrictEqual(read('-- @title T'), [[], null]);
+  deepStrictEqual(read('-- @title T\nlog(1)\n-- @setup\n-- @data a.json'), [[], null]);
+  const many = Array.from({ length: 21 }, (_, i) => `a${i}.json`);
+  deepStrictEqual(said(checkScript({ name: 'gate', lang: 'lua', code: `-- @data ${many.join(', ')}` }).kolahal), ['1: @data names 21 files: at most 20']);
+});
+
+test('the data files of a plugin are those on its @data line, and have limits', () => {
+  const mb = 1024 * 1024;
+  const issues = (names, files) => said(packIssues(`-- @data ${names}`, [], [], files.map(([name, bytes]) => ({ name, bytes }))));
+  deepStrictEqual(issues('a.json, b.jsonl', [['a.json', 64 * mb], ['b.jsonl', 1]]), []);
+  deepStrictEqual(issues('a.json', []), ['1: @data names a.json, and there is no data/a.json']);
+  deepStrictEqual(issues('a.json', [['a.json', 1], ['b.json', 1]]), ["1: data/b.json isn't on the plugin's @data line"]);
+  deepStrictEqual(issues('a.json', [['a.json', 0]]), ['1: data/a.json is empty']);
+  deepStrictEqual(issues('a.json', [['a.json', 64 * mb + 1]]).length, 1);
+  const five = ['a', 'b', 'c', 'd', 'e'].map((n) => `${n}.json`);
+  deepStrictEqual(issues(five.join(', '), five.map((n) => [n, 52 * mb])).length, 1);
+});
+
 test('odd text is checked in a moment', () => {
   for (const unit of ['(/[', '\n', ' ', 'http.request(', 'http.request{save="', 'cards={', 'page.show ', 'kind="table" ', '{kind="table",', 'local ', '[=', "'\\\n", '`${',
-    '{"a" ', '--[[', '/*', '"a":', '}/', 'options.a ', 'http.zz ', 'status :', 'shader.give("', 'files.zip({"', 'wallpaper.set(a, {', 'secrets.get("a")\n', '-- @uses\n', '1e', '{,', 'require ', 'require("a', 'sleep(1', 'sleep ']) {
+    '{"a" ', '--[[', '/*', '"a":', '}/', 'options.a ', 'http.zz ', 'status :', 'shader.give("', 'files.zip({"', 'wallpaper.set(a, {', 'db.load("a"', 'setup.step ', 'db=1 db.load ', 'secrets.get("a")\n', '-- @uses\n', '1e', '{,', 'require ', 'require("a', 'sleep(1', 'sleep ']) {
     for (const lang of ['lua', 'js']) {
       const start = Date.now();
       for (const head of ['', lang === 'lua' ? '-- @widget chart\n' : '// @widget chart\n', lang === 'lua' ? '-- @modules a\n' : '// @modules a\n']) checkScript({ name: 'odd', lang, code: head + unit.repeat(64 * 1024 / unit.length), api: { names: ['http.get', 'http.post'], namespaces: ['http'] } });

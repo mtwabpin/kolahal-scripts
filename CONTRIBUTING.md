@@ -13,7 +13,7 @@
    ```
 
    Then, as it needs them: `@command` and `@usage`, `@every` or `@at` and `@notify`, `@on`, `@uses`,
-   `@secret`, `@option`, `@widget`, `@page`, `@shaders`, `@web`, `@modules`, `@gives`, `@icon`, `@tags`, `@connects` and the service's lines
+   `@secret`, `@option`, `@widget`, `@page`, `@shaders`, `@web`, `@modules`, `@data`, `@setup`, `@gives`, `@icon`, `@tags`, `@connects` and the service's lines
    ([below](#a-plugin-that-uses-the-internet)), and `@requires` with the oldest Kolahal it works with.
    [Describing a plugin](https://mtwabpin.github.io/kolahal/scripting/overview/#describing-a-plugin)
    explains each one. [scripts/moon](scripts/moon/moon.lua) is a small example.
@@ -97,17 +97,23 @@ A plugin's page can have [web cards](https://mtwabpin.github.io/kolahal/scriptin
 JavaScript of its own, for a lesson, a diagram or a quiz. Its files are installed, updated and deleted with it.
 
 1. Put them beside the plugin, as `scripts/<name>/web/<file>`: small letters, digits and `-`, up to 40, then `.html`, `.css`,
-   `.js` or `.svg`. At most 12 files, 64 KB each and 256 KB together, all UTF-8 text.
-2. Name them all in the plugin's header, with the Kolahal they need:
+   `.js` or `.svg`. As many as you like, up to 1 MB each and 16 MB together, all UTF-8 text.
+2. Name them all in the plugin's header, with the Kolahal they need. A line has at most 300 characters: many names go on
+   several `@web` lines.
 
    ```lua
    -- @web lesson.html, lesson.css, quiz.js
    -- @requires 1.15.0
    ```
 
+   More than 12 files, a file over 64 KB, or more than 256 KB together need `@requires 1.28.0`: an older Kolahal doesn't
+   install such a plugin.
+
 3. Show one with a card: `{ kind = "web", file = "lesson.html", data = { … }, alt = "What it shows" }`.
 4. Nothing in them loads from the web: no library or font from another site. Write the code to be read, not minified.
 5. Use the theme's colors (`var(--text)`, `var(--accent)`), so the page looks right in every theme.
+6. A page whose code uses `kolahal.get`, `kolahal.set` or `kolahal.query` needs `@requires 1.28.0`. The check doesn't read web
+   files for this, so mind it yourself.
 
 Raise the plugin's `@version` when only a web file changes, too.
 
@@ -128,6 +134,27 @@ with it.
 
 3. Keep the header in the main file. A header line in a module counts for nothing, and the check reports it.
 4. Raise `@version` when only a module changes too.
+
+## A plugin with data files
+
+A plugin can bring a list that is too long for its code: words, birds, recipes. Kolahal downloads its data files when the plugin
+is set up, and the plugin puts them in a database that it only reads after.
+[Data files and setup](https://mtwabpin.github.io/kolahal/scripting/api/#data-files-and-setup) has a complete example.
+
+1. Put them beside the plugin, as `scripts/<name>/data/<file>`: small letters, digits and `-`, up to 40, then `.json` (a list of
+   objects, or an object) or `.jsonl` (one object on each line). At most 20 files, 64 MB each and 256 MB together. GitHub warns from 50 MB for a file on.
+2. Name them all in the plugin's header, with the Kolahal they need:
+
+   ```lua
+   -- @data words.json, birds.jsonl
+   -- @setup
+   -- @requires 1.28.0
+   ```
+
+3. In the setup, `event.name` is `"setup"`: make the tables with `db.exec("CREATE TABLE data.words …")` and fill them with `db.load`.
+4. Say in the README or in `@desc` where the data comes from, and only use data whose license allows it.
+5. Keep the files small: leave out fields the plugin doesn't use. Each branch of this repository publishes its own copy.
+6. When a data file changes, raise `@version`, and phones set the plugin up again. When only the setup's code changes, raise the number too: `@setup 2`.
 
 ## Pictures
 
@@ -268,10 +295,13 @@ whole site, a folder for each version branch, as GitHub publishes it.
 - An `@shaders` line that names each file in the plugin's `shaders` folder, and an `@web` line that names each in its `web`
   folder, and no other.
 - `@requires 1.26.0` or newer for a `shader.picture()` with a `text` or `tall`: an older Kolahal stops at it.
+- `@requires 1.28.0` or newer for a page's card of kind `contents`: an older Kolahal refuses the page.
 - `@requires 1.17.0` or newer for a plugin on one of the events `battery`, `screen-off`, `do-not-disturb`, `ringer`,
   `power-saver`, `airplane`, `theme`, `alarm`, `todo` and `reminder`.
 - `@requires 1.17.0` or newer for an `@modules` line, which names each file in the plugin's `modules` folder and no other.
   Each is taken in with `require` somewhere, and has no header lines.
+- `@requires 1.28.0` or newer for an `@data` or `@setup` line, `db.load()`, `db.read()` and `setup.step()`. The `@data` line names each
+  file in the plugin's `data` folder and no other. The check reads each file: it has to be JSON.
 - `@requires 1.9.0` or newer for `@uses termux`, `@requires 1.12.0` for `@uses backup` and `@uses schedule`,
   and `@requires 1.13.0` for `@uses files` and `@uses wallpaper` (`1.15.0` for the `home` of `wallpaper.set()`).
 - `@requires 0.5.23` or newer for a `versus` side's `clock` or `lines`. The check looks for each in a
